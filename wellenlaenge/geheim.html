@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geheimfenster – Wellenlänge</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="wellenlaenge.css">
+</head>
+<body>
+  <main id="secret" class="secret">
+    <div class="announce">
+      <h1 id="title">Geheimfenster</h1>
+      <p id="text">Verbindung zum Spiel wird aufgebaut …</p>
+    </div>
+    <div class="board">
+      <div class="board-inner">
+        <div id="pole-left" class="pole pole-left"></div>
+        <div id="dial" class="dial"></div>
+        <div id="pole-right" class="pole pole-right"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="toggle" class="btn btn-main btn-big" disabled>Ziel zeigen</button>
+    </div>
+    <p class="hint secret-hint">Dieses Fenster gehört auf den Laptop, nicht auf den Beamer. Dafür den Bildschirm mit Windows+P auf „Erweitern“ stellen.</p>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="skala.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const dial = Skala.create($('dial'));
+      let game = null;
+      let connected = false;
+      let open = false;
+
+      function render() {
+        const ready = connected && game;
+        $('toggle').disabled = !ready;
+        $('dial').classList.toggle('hide-needle', !ready || game.phase === 'bereit' || game.phase === 'geheim');
+        if (!ready) {
+          $('title').textContent = 'Geheimfenster';
+          $('text').textContent = connected ? 'Gerade läuft kein Spiel.'
+            : 'Keine Verbindung zum Spiel. Bitte dieses Fenster aus dem Spiel heraus öffnen.';
+          $('pole-left').textContent = $('pole-right').textContent = '';
+          open = false;
+        } else {
+          document.documentElement.style.setProperty('--team', game.color);
+          $('title').textContent = `Runde ${game.round}: ${game.team}`;
+          $('text').textContent = 'Nenne einen Begriff, der genau in die Mitte der Zielzone passt.';
+          $('pole-left').textContent = game.pair[0];
+          $('pole-right').textContent = game.pair[1];
+          dial.setNeedle(game.needle);
+        }
+        const visible = Boolean(ready && (open || game.opened));
+        if (visible) dial.setTarget(game.target, game.zone);
+        dial.setOpen(visible, false);
+        if (!visible) dial.setTarget(null);
+        $('toggle').textContent = open ? 'Ziel verdecken' : 'Ziel zeigen';
+      }
+
+      $('toggle').addEventListener('click', () => { open = !open; render(); });
+
+      Basis.createClientLink('wellenlaenge-geheim', next => {
+        // Bei jeder neuen Runde und jedem neuen Schritt wieder verdecken
+        if (!game || !next || next.round !== game.round || next.phase !== game.phase) open = false;
+        game = next;
+        render();
+      }, value => {
+        if (value === connected) return;
+        connected = value;
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

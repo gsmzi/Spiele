@@ -1,0 +1,22 @@
+# Hinweise für KI-Agenten
+
+## Synchronisation zwischen Rechnern (Git)
+
+An diesem Repository wird auf mehreren Rechnern gearbeitet. Damit die Stände nicht auseinanderlaufen, gilt für jeden KI-Agenten, egal von welchem Hersteller oder Modell:
+
+- **Vor Arbeitsbeginn** den aktuellen Stand holen: `git pull --ff-only`. Liegen lokale, uncommittete Änderungen vor, die nicht von dir stammen, nichts überschreiben, sondern den Nutzer fragen.
+- **Nach jeder abgeschlossenen Änderung** committen und pushen (`git add -A`, `git commit`, `git push`), direkt auf dem aktuellen Branch. Commit-Nachrichten auf Deutsch und aussagekräftig.
+- Lehnt GitHub den Push ab, weil dort ein neuerer Stand liegt: `git pull --rebase`, danach erneut pushen. Bei Konflikten nichts erzwingen (kein `--force`, kein `reset --hard`), sondern den Nutzer informieren.
+- Vor jedem Commit prüfen, dass keine echten Personendaten, Schlüssel, Tokens oder Passwörter und nichts aus per `.gitignore` ausgeschlossenen Ordnern enthalten ist.
+- Ist `github.com` nicht erreichbar (z. B. im Schulnetz), den Proxy aus den Windows-Interneteinstellungen als `HTTPS_PROXY` setzen.
+- In Claude Code erledigt das ein Hook (`~/.claude/hooks/git-sync.ps1`) automatisch; für alle anderen Werkzeuge gilt diese Regel trotzdem.
+
+## Aufbau und Regeln der Spiele
+
+- Reines HTML, CSS und JavaScript ohne Build-Schritt, ohne Bibliotheken und ohne Module: Jedes Spiel muss per Doppelklick (`file://`) und ohne Internet laufen. Schriften kommen vom System, Töne entstehen im Browser.
+- Pro Spiel ein Ordner (klein, ohne Umlaute) mit `index.html`; dazu eine Kachel in der Start-`index.html` und eine Zeile in der Tabelle der `README.md`.
+- Gemeinsames gehört nach `gemeinsam/` (`window.Basis`): Speicher, Töne, Teams, Punktetafel, Dialog, Stoppuhr, Vollbild, zweites Fenster. Vor dem Neubauen dort nachsehen. Änderungen daran betreffen alle Spiele, also alle prüfen.
+- Gespielt wird am Beamer: Die Spielansicht passt ohne Scrollen auf 1024×768, 1366×768 und 1920×1080, Texte sind aus der letzten Reihe lesbar, Leertaste, Enter und Bild↓ führen weiter (Presenter), Strg+Z nimmt den letzten Schritt zurück.
+- Oberfläche und Kommentare auf Deutsch, Bezeichner im Code auf Englisch.
+- Texte aus Eingaben nur über `textContent` bzw. `Basis.el` einfügen, nie über `innerHTML`.
+- Inhalte (Fragen, Begriffe) stehen in einer eigenen Datendatei. Zahlen und Fakten müssen belegt sein; keine Inhalte aus Kaufspielen übernehmen.

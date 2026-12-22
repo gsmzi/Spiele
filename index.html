@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spiele für die Gruppe</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='7' fill='%23ffd658'/%3E%3Ccircle cx='11' cy='11' r='3' fill='%2315313a'/%3E%3Ccircle cx='21' cy='21' r='3' fill='%2315313a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="gemeinsam/basis.css">
+  <style>
+    main { max-width: 1100px; margin: 0 auto; padding: clamp(28px, 8vh, 90px) 28px 40px; }
+    h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); letter-spacing: -0.01em; }
+    .lead { max-width: 48ch; margin: 12px 0 36px; font-size: 1.25rem; color: var(--ink-soft); }
+    .games { display: grid; gap: 20px; }
+    .game {
+      display: grid;
+      grid-template-columns: minmax(180px, 320px) minmax(0, 1fr);
+      align-items: center;
+      gap: 32px;
+      padding: 26px 30px;
+      border: 3px solid transparent;
+      border-radius: 16px;
+      background: var(--panel);
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .game:hover, .game:focus-visible { border-color: var(--main); }
+    .game svg { display: block; width: 100%; }
+    .game h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+    .game p { margin-top: 8px; max-width: 46ch; }
+    .game .facts { color: var(--ink-soft); }
+    @media (max-width: 640px) { .game { grid-template-columns: 1fr; gap: 18px; padding: 20px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Spiele für die Gruppe</h1>
+    <p class="lead">Ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät.</p>
+
+    <div class="games">
+      <a class="game" href="wellenlaenge/index.html">
+        <svg viewBox="0 0 320 172" aria-hidden="true">
+          <path d="M4 160a156 156 0 0 1 312 0z" fill="#102730"/>
+          <path d="M20 160a140 140 0 0 1 280 0z" fill="#fff1d0"/>
+          <path d="M160 160 160.0 20.0A140 140 0 0 1 281.2 90.0Z" fill="#f6c64f"/>
+          <path d="M160 160 189.1 23.1A140 140 0 0 1 264.0 66.3Z" fill="#ee8a3a"/>
+          <path d="M160 160 216.9 32.1A140 140 0 0 1 242.3 46.7Z" fill="#d8404c"/>
+          <path d="M160 160 200.3 28.0" stroke="#14242a" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="160" cy="160" r="15" fill="#14242a"/>
+        </svg>
+        <div>
+          <h2>Wellenlänge</h2>
+          <p>Ein Hinweis, eine Skala, viel Diskussion: Wo zwischen „Peinlich“ und „Cool“ liegen Socken in Sandalen?</p>
+          <p class="facts">2 bis 6 Teams, kein Vorwissen nötig</p>
+        </div>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

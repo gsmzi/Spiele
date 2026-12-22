@@ -1,0 +1,8 @@
+# Lokale Einstellungen von Werkzeugen
+.claude/
+.vscode/
+
+# Betriebssystem
+Thumbs.db
+Desktop.ini
+.DS_Store

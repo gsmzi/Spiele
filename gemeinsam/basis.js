@@ -1,0 +1,358 @@
+/*
+ * Gemeinsame Bausteine aller Spiele: Speicher, Töne, Teams, Punktetafel,
+ * Dialog, Stoppuhr, Vollbild und zweites Fenster für die Spielleitung.
+ *
+ * Bewusst ein klassisches Skript ohne Module: So laufen die Spiele auch per
+ * Doppelklick auf die Datei, ohne Server und ohne Internet.
+ */
+window.Basis = (function () {
+  'use strict';
+
+  // ==================== SPEICHER ====================
+  const PREFIX = 'spiele.';
+
+  const store = {
+    get(key, fallback = null) {
+      try {
+        const raw = localStorage.getItem(PREFIX + key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (e) {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      try {
+        localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      } catch (e) { /* Ohne Speicher läuft das Spiel trotzdem */ }
+    },
+    remove(key) {
+      try {
+        localStorage.removeItem(PREFIX + key);
+      } catch (e) { /* siehe oben */ }
+    }
+  };
+
+  // ==================== DOM ====================
+  // Texte landen immer als Textknoten im Dokument, nie als HTML.
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'class') node.className = value;
+      else if (key === 'vars') {
+        for (const [name, v] of Object.entries(value)) node.style.setProperty(name, v);
+      } else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? '' : value);
+    }
+    node.append(...children.filter(c => c !== null && c !== undefined && c !== false));
+    return node;
+  }
+
+  // ==================== TÖNE ====================
+  // Alle Töne entstehen im Browser, es gibt keine Audiodateien.
+  let audioCtx = null;
+  let noiseBuffer = null;
+  let soundOn = store.get('ton', true);
+
+  function audio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function tone(ctx, { freq, at = 0, dur = 0.2, type = 'triangle', vol = 0.18, to = null }) {
+    const t = ctx.currentTime + at;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  function drumHit(ctx, at, vol) {
+    if (!noiseBuffer) {
+      noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const t = ctx.currentTime + at;
+    const src = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    src.buffer = noiseBuffer;
+    filter.type = 'lowpass';
+    filter.frequency.value = 1400;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+  }
+
+  const SOUNDS = {
+    tick: ctx => tone(ctx, { freq: 1250, dur: 0.03, type: 'square', vol: 0.025 }),
+    weiter: ctx => tone(ctx, { freq: 520, dur: 0.09, type: 'sine', vol: 0.09 }),
+    trommel: ctx => {
+      const hits = 36;
+      for (let i = 0; i < hits; i++) drumHit(ctx, i * 0.04, 0.05 + 0.3 * (i / hits));
+    },
+    volltreffer: ctx => [523, 659, 784, 1047].forEach((freq, i) =>
+      tone(ctx, { freq, at: i * 0.12, dur: i === 3 ? 0.8 : 0.18 })),
+    gut: ctx => {
+      tone(ctx, { freq: 660, dur: 0.16 });
+      tone(ctx, { freq: 880, at: 0.13, dur: 0.32 });
+    },
+    daneben: ctx => {
+      tone(ctx, { freq: 233, dur: 0.28, type: 'sawtooth', vol: 0.1, to: 208 });
+      tone(ctx, { freq: 196, at: 0.3, dur: 0.6, type: 'sawtooth', vol: 0.1, to: 131 });
+    },
+    zeit: ctx => [0, 0.22, 0.44].forEach(at => tone(ctx, { freq: 740, at, dur: 0.16, type: 'square', vol: 0.09 })),
+    ende: ctx => [523, 523, 523, 698, 880, 1047].forEach((freq, i) =>
+      tone(ctx, { freq, at: [0, 0.13, 0.26, 0.4, 0.58, 0.76][i], dur: i === 5 ? 1 : 0.17 }))
+  };
+
+  function play(name) {
+    if (!soundOn || !SOUNDS[name]) return;
+    try {
+      const ctx = audio();
+      if (ctx) SOUNDS[name](ctx);
+    } catch (e) { /* Ton ist nicht wichtig */ }
+  }
+
+  // ==================== WERKZEUGLEISTE (Ton, Vollbild) ====================
+  function toggleSound() {
+    soundOn = !soundOn;
+    store.set('ton', soundOn);
+    updateTools();
+    play('weiter');
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }
+
+  function updateTools() {
+    document.querySelectorAll('[data-tool="ton"]').forEach(b => {
+      b.textContent = soundOn ? 'Ton an' : 'Ton aus';
+      b.setAttribute('aria-pressed', String(soundOn));
+    });
+    document.querySelectorAll('[data-tool="vollbild"]').forEach(b => {
+      b.textContent = document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild';
+    });
+  }
+
+  function bindTools() {
+    document.querySelectorAll('[data-tool="ton"]').forEach(b => b.addEventListener('click', toggleSound));
+    document.querySelectorAll('[data-tool="vollbild"]').forEach(b => b.addEventListener('click', toggleFullscreen));
+    document.addEventListener('fullscreenchange', updateTools);
+    // Nach einem Mausklick den Fokus lösen, sonst löst die Leertaste den Knopf erneut aus.
+    document.addEventListener('click', e => {
+      const button = e.target.closest && e.target.closest('button');
+      if (button && e.detail > 0) button.blur();
+    });
+    updateTools();
+  }
+
+  // ==================== DIALOG ====================
+  function confirmDialog({ title, text, ok = 'OK', cancel = 'Abbrechen' }) {
+    return new Promise(resolve => {
+      const dialog = el('dialog', { class: 'dialog' },
+        el('h2', {}, title),
+        el('p', {}, text),
+        el('div', { class: 'dialog-actions' },
+          el('button', { class: 'btn', onclick: () => dialog.close('nein') }, cancel),
+          el('button', { class: 'btn btn-main', autofocus: true, onclick: () => dialog.close('ja') }, ok)));
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        resolve(dialog.returnValue === 'ja');
+      });
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  function dialogOpen() {
+    return Boolean(document.querySelector('dialog[open]'));
+  }
+
+  // ==================== TEAMS ====================
+  const TEAM_COLORS = ['#ff9068', '#6fcfff', '#ffd658', '#93e283', '#d8a6ff', '#ffa8cf'];
+
+  // Eingabe von Teamzahl und Namen; die Namen gelten für alle Spiele gemeinsam.
+  function createTeamSetup(container, { min = 2, max = TEAM_COLORS.length } = {}) {
+    const saved = store.get('teams', {}) || {};
+    const names = Array.from({ length: max }, (_, i) => String((saved.names || [])[i] || ''));
+    let count = Math.min(max, Math.max(min, Number(saved.count) || min));
+
+    const save = () => store.set('teams', { count, names });
+
+    function render() {
+      const counts = [];
+      for (let n = min; n <= max; n++) {
+        counts.push(el('button', {
+          class: 'choice', type: 'button', 'aria-pressed': String(n === count),
+          onclick: () => { count = n; save(); render(); }
+        }, String(n)));
+      }
+      const inputs = names.slice(0, count).map((name, i) => {
+        const input = el('input', {
+          type: 'text', maxlength: 24, placeholder: `Team ${i + 1}`, 'aria-label': `Name von Team ${i + 1}`,
+          oninput: e => { names[i] = e.target.value; save(); }
+        });
+        input.value = name;
+        return el('label', { class: 'team-input', vars: { '--team': TEAM_COLORS[i] } }, input);
+      });
+      container.replaceChildren(
+        el('div', { class: 'choices', role: 'group', 'aria-label': 'Anzahl der Teams' }, ...counts),
+        el('div', { class: 'team-inputs' }, ...inputs));
+    }
+
+    render();
+    return {
+      getTeams: () => names.slice(0, count).map((name, i) => ({
+        name: name.trim() || `Team ${i + 1}`,
+        color: TEAM_COLORS[i],
+        score: 0
+      }))
+    };
+  }
+
+  /*
+   * Punktetafel. shown(i) liefert die anzuzeigende Punktzahl, delta(i) den
+   * Zuwachs dieser Runde (oder null), extra(i) zusätzliche Bedienelemente.
+   */
+  function renderScoreboard(container, teams, { active = -1, shown, delta = () => null, extra = () => null, onAdjust }) {
+    container.style.setProperty('--teams', teams.length);
+    container.replaceChildren(...teams.map((team, i) => {
+      const gain = delta(i);
+      return el('div', { class: 'team' + (i === active ? ' is-active' : ''), vars: { '--team': team.color } },
+        el('div', { class: 'team-name', title: team.name }, team.name),
+        el('div', { class: 'team-score' },
+          el('button', { class: 'adjust', title: 'Punkt abziehen', 'aria-label': `${team.name}: Punkt abziehen`, onclick: () => onAdjust(i, -1) }, '−'),
+          el('span', { class: 'score' }, String(shown ? shown(i) : team.score)),
+          el('button', { class: 'adjust', title: 'Punkt dazugeben', 'aria-label': `${team.name}: Punkt dazugeben`, onclick: () => onAdjust(i, 1) }, '+'),
+          gain === null ? null : el('span', { class: 'gain' + (gain > 0 ? ' is-plus' : '') }, gain > 0 ? `+${gain}` : '0')),
+        extra(i));
+    }));
+  }
+
+  // Rangliste mit geteilten Plätzen bei Gleichstand (1, 1, 3 …)
+  function ranking(teams) {
+    const sorted = [...teams].sort((a, b) => b.score - a.score);
+    return sorted.map(team => ({ ...team, rank: sorted.findIndex(t => t.score === team.score) + 1 }));
+  }
+
+  // ==================== STOPPUHR ====================
+  function createTimer(onChange, onEnd) {
+    let left = 0;      // Millisekunden
+    let endAt = 0;
+    let handle = null;
+
+    function halt() {
+      clearInterval(handle);
+      handle = null;
+    }
+    function tick() {
+      left = Math.max(0, endAt - performance.now());
+      if (left === 0) {
+        halt();
+        onChange();
+        onEnd();
+      } else onChange();
+    }
+    return {
+      reset(seconds) { halt(); left = seconds * 1000; onChange(); },
+      toggle() {
+        if (handle) {
+          left = Math.max(0, endAt - performance.now());
+          halt();
+        } else if (left > 0) {
+          endAt = performance.now() + left;
+          handle = setInterval(tick, 200);
+        }
+        onChange();
+      },
+      get running() { return handle !== null; },
+      get seconds() { return Math.ceil(left / 1000); }
+    };
+  }
+
+  // ==================== ZWEITES FENSTER ====================
+  /*
+   * Das Spielfenster (Beamer) schickt seinen Stand an ein Fenster, das es selbst
+   * geöffnet hat (Laptop). postMessage klappt auch bei lokal geöffneten Dateien,
+   * bei denen direkte Zugriffe zwischen Fenstern gesperrt sind. Das zweite Fenster
+   * meldet sich jede Sekunde; so findet es nach einem Neuladen wieder Anschluss.
+   */
+  const HELLO_MS = 1000;
+  const LOST_MS = 3500;
+
+  function createHostLink(channel, getState, onConnection) {
+    let client = null;
+    let lastHello = 0;
+    let connected = false;
+
+    function setConnected(value) {
+      if (connected === value) return;
+      connected = value;
+      onConnection(value);
+    }
+    function push() {
+      if (client && !client.closed) client.postMessage({ channel, kind: 'state', state: getState() }, '*');
+    }
+    window.addEventListener('message', e => {
+      if (!e.data || e.data.channel !== channel || e.data.kind !== 'hello') return;
+      if (!e.source || e.source.opener !== window) return; // nur selbst geöffnete Fenster
+      client = e.source;
+      lastHello = Date.now();
+      push();
+      setConnected(true);
+    });
+    setInterval(() => {
+      if (connected && (client.closed || Date.now() - lastHello > LOST_MS)) setConnected(false);
+    }, 500);
+
+    return {
+      push,
+      open(url, features) {
+        const win = window.open(url, channel, features);
+        if (win) win.focus();
+        return Boolean(win);
+      },
+      get connected() { return connected; }
+    };
+  }
+
+  function createClientLink(channel, onState, onConnection) {
+    let lastState = 0;
+    const hello = () => {
+      if (window.opener && !window.opener.closed) window.opener.postMessage({ channel, kind: 'hello' }, '*');
+      onConnection(Date.now() - lastState < LOST_MS);
+    };
+    window.addEventListener('message', e => {
+      if (e.source !== window.opener || !e.data || e.data.channel !== channel || e.data.kind !== 'state') return;
+      lastState = Date.now();
+      onState(e.data.state);
+      onConnection(true);
+    });
+    setInterval(hello, HELLO_MS);
+    hello();
+  }
+
+  return {
+    store, el, play, bindTools, toggleSound, toggleFullscreen,
+    confirmDialog, dialogOpen,
+    createTeamSetup, renderScoreboard, ranking, createTimer,
+    createHostLink, createClientLink
+  };
+})();

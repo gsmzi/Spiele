@@ -1,0 +1,178 @@
+/*
+ * Gemeinsames Aussehen aller Spiele. Ein Spiel passt nur die Farben unter :root an
+ * und ergänzt in seiner eigenen CSS-Datei, was es zusätzlich braucht.
+ * Schriften kommen vom System, damit alles ohne Internet läuft.
+ */
+:root {
+  --bg: #15313a;
+  --panel: #1e424d;
+  --panel-deep: #102730;
+  --line: #3d6672;
+  --ink: #fff6e2;
+  --ink-soft: #b9d0d2;
+  --main: #ffd658;
+  --main-ink: #1c2a2e;
+  --font: "Bahnschrift", "DIN Alternate", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+h1, h2, h3 { line-height: 1.12; font-weight: 700; text-wrap: balance; }
+
+a { color: var(--main); }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ==================== KNÖPFE ==================== */
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+
+.btn {
+  padding: 0.55em 1.1em;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink-soft); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+.btn-main {
+  background: var(--main);
+  border-color: var(--main);
+  color: var(--main-ink);
+}
+.btn-main:hover:not(:disabled) { background: #ffe38b; border-color: #ffe38b; }
+
+.btn-small { padding: 0.35em 0.8em; font-size: 0.85rem; border-width: 1px; }
+
+/* ==================== EINGABEN ==================== */
+input[type="text"], textarea {
+  width: 100%;
+  padding: 0.5em 0.7em;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-deep);
+  color: var(--ink);
+  font: inherit;
+}
+input::placeholder, textarea::placeholder { color: var(--ink-soft); opacity: 0.75; }
+
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.choice {
+  min-width: 2.7em;
+  padding: 0.4em 0.85em;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+.choice:hover { border-color: var(--ink-soft); }
+.choice[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--main-ink); }
+
+.team-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.team-input input { border-left: 12px solid var(--team); }
+
+/* ==================== PUNKTETAFEL ==================== */
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(var(--teams, 2), minmax(0, 1fr));
+  gap: 12px;
+}
+
+.team {
+  min-width: 0;
+  padding: 8px 12px 10px;
+  border-radius: 10px;
+  background: var(--panel-deep);
+  border: 3px solid transparent;
+  text-align: center;
+}
+.team.is-active { border-color: var(--team); }
+
+.team-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--team);
+  font-weight: 700;
+  font-size: clamp(1rem, 1.7vw, 1.6rem);
+}
+
+.team-score { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+.score {
+  min-width: 1.6em;
+  font-size: clamp(1.7rem, 3.2vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.adjust {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.adjust:hover { color: var(--ink); border-color: var(--ink-soft); }
+
+.gain {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 0.45em;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: clamp(1rem, 1.7vw, 1.6rem);
+}
+.gain.is-plus { background: var(--team); color: var(--main-ink); }
+
+/* ==================== DIALOG ==================== */
+.dialog {
+  max-width: 480px;
+  padding: 26px 28px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.dialog::backdrop { background: rgba(5, 16, 20, 0.7); }
+.dialog h2 { margin-bottom: 10px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
