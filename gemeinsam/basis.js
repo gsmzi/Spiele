@@ -113,6 +113,11 @@ window.Basis = (function () {
       tone(ctx, { freq: 233, dur: 0.28, type: 'sawtooth', vol: 0.1, to: 208 });
       tone(ctx, { freq: 196, at: 0.3, dur: 0.6, type: 'sawtooth', vol: 0.1, to: 131 });
     },
+    aufdecken: ctx => {
+      tone(ctx, { freq: 988, dur: 0.12, type: 'sine', vol: 0.2 });
+      tone(ctx, { freq: 1319, at: 0.09, dur: 0.6, type: 'sine', vol: 0.2 });
+    },
+    falsch: ctx => [98, 104, 147].forEach(freq => tone(ctx, { freq, dur: 0.75, type: 'sawtooth', vol: 0.13 })),
     zeit: ctx => [0, 0.22, 0.44].forEach(at => tone(ctx, { freq: 740, at, dur: 0.16, type: 'square', vol: 0.09 })),
     ende: ctx => [523, 523, 523, 698, 880, 1047].forEach((freq, i) =>
       tone(ctx, { freq, at: [0, 0.13, 0.26, 0.4, 0.58, 0.76][i], dur: i === 5 ? 1 : 0.17 }))
@@ -278,6 +283,21 @@ window.Basis = (function () {
     }, String(label))));
   }
 
+  // Große Auswahl zwischen Spielarten; modes: [[Wert, Titel, Beschreibung], …]
+  function renderModes(container, modes, current, onPick) {
+    container.replaceChildren(...modes.map(([value, title, text]) => el('button', {
+      class: 'mode', type: 'button', 'aria-pressed': String(value === current), onclick: () => onPick(value)
+    }, el('strong', {}, title), el('span', {}, text))));
+  }
+
+  // Von einem Tippfeld (.tip-input) zum Feld des nächsten Teams; false beim letzten
+  function nextTipField(field) {
+    const fields = [...document.querySelectorAll('.tip-input')];
+    const next = fields[fields.indexOf(field) + 1];
+    if (next) next.focus();
+    return Boolean(next);
+  }
+
   function confirmNewGame() {
     return confirmDialog({
       title: 'Neues Spiel starten?',
@@ -423,11 +443,12 @@ window.Basis = (function () {
    * geöffnet hat (Laptop). postMessage klappt auch bei lokal geöffneten Dateien,
    * bei denen direkte Zugriffe zwischen Fenstern gesperrt sind. Das zweite Fenster
    * meldet sich jede Sekunde; so findet es nach einem Neuladen wieder Anschluss.
+   * Mit send(action) kann es Knopfdrücke an das Spiel schicken (dort: onAction).
    */
   const HELLO_MS = 1000;
   const LOST_MS = 3500;
 
-  function createHostLink(channel, getState, onConnection) {
+  function createHostLink(channel, getState, onConnection, onAction = () => {}) {
     let client = null;
     let lastHello = 0;
     let connected = false;
@@ -441,8 +462,10 @@ window.Basis = (function () {
       if (client && !client.closed) client.postMessage({ channel, kind: 'state', state: getState() }, '*');
     }
     window.addEventListener('message', e => {
-      if (!e.data || e.data.channel !== channel || e.data.kind !== 'hello') return;
+      if (!e.data || e.data.channel !== channel) return;
       if (!e.source || e.source.opener !== window) return; // nur selbst geöffnete Fenster
+      if (e.data.kind === 'action' && e.source === client) onAction(e.data.action || {});
+      if (e.data.kind !== 'hello') return;
       client = e.source;
       lastHello = Date.now();
       push();
@@ -465,8 +488,11 @@ window.Basis = (function () {
 
   function createClientLink(channel, onState, onConnection) {
     let lastState = 0;
+    const post = message => {
+      if (window.opener && !window.opener.closed) window.opener.postMessage({ channel, ...message }, '*');
+    };
     const hello = () => {
-      if (window.opener && !window.opener.closed) window.opener.postMessage({ channel, kind: 'hello' }, '*');
+      post({ kind: 'hello' });
       onConnection(Date.now() - lastState < LOST_MS);
     };
     window.addEventListener('message', e => {
@@ -477,12 +503,13 @@ window.Basis = (function () {
     });
     setInterval(hello, HELLO_MS);
     hello();
+    return { send: action => post({ kind: 'action', action }) };
   }
 
   return {
     store, el, play, bindTools, confirmDialog, confirmNewGame,
-    createTeamSetup, renderScoreboard, renderRanking, listNames, renderChoices,
-    createHistory, createSequence, drawUnused, bindGameKeys,
+    createTeamSetup, renderScoreboard, renderRanking, listNames, renderChoices, renderModes,
+    createHistory, createSequence, drawUnused, bindGameKeys, nextTipField,
     createTimer, clockText, renderTimerButton,
     createHostLink, createClientLink
   };

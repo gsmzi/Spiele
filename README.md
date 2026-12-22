@@ -8,7 +8,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 |---|---|---|
 | Wellenlänge | [`wellenlaenge/`](wellenlaenge/) | spielbar |
 | Schätz-Duell (mit „Mehr oder weniger?“) | [`schaetzduell/`](schaetzduell/) | spielbar |
-| Familienduell / Herdentrieb | | geplant |
+| Familienduell (mit „Herdentrieb“ und Umfrage-Werkstatt) | [`familienduell/`](familienduell/) | spielbar |
 | Tabu-Sprint | | geplant |
 
 ## Wellenlänge
@@ -48,6 +48,32 @@ Die letzte Runde zählt auf Wunsch doppelt.
 | Leertaste, Enter, Bild↓ | weiter |
 | Enter im Tippfeld | zum nächsten Team |
 | T | Beratungszeit starten oder anhalten |
+| Strg+Z | letzten Schritt zurücknehmen |
+| F / M | Vollbild / Ton |
+
+## Familienduell
+
+Zwei Spielarten, wählbar im Startmenü:
+
+- **Familienduell:** Auf der Tafel sind die häufigsten Antworten auf eine Frage verdeckt. Reihum spielt ein Team; jeder Treffer wird aufgedeckt, jede andere Antwort gibt ein X. Nach dem dritten X dürfen die anderen Teams klauen, der Reihe nach mit je einem Tipp. In jeder Tafel stecken 100 Punkte, verteilt nach Häufigkeit. Wer klaut, bekommt alle aufgedeckten Punkte, sonst behält sie das spielende Team.
+- **Herdentrieb** (ab drei Teams): Alle Teams schreiben geheim eine Antwort auf. Punkte gibt es für Einigkeit: Jedes Team bekommt so viele Punkte, wie Teams dieselbe Antwort haben. Wer allein dasteht, geht leer aus.
+
+Der letzte Durchgang zählt auf Wunsch doppelt.
+
+- **Antworten prüfen:** Genannte Antwort eintippen und Enter drücken. Tippfehler, Mehrzahl und gängige andere Namen („Spatz“ für „Haussperling“) erkennt das Spiel. Hat es sich geirrt: `Strg+Z` und das richtige Feld anklicken.
+- **Laptop-Fenster:** Zeigt der Spielleitung alle Antworten zum Anklicken, dann muss niemand tippen. Das Fenster auf dem Laptop lassen, das Spiel auf den Beamer ziehen (Windows+P → „Erweitern“).
+- **Buzzer-Duell:** Vor der ersten Antwort auf „spielt“ bei dem Team klicken, das schneller war.
+- **Tafeln:** stehen in [`familienduell/tafeln.js`](familienduell/tafeln.js), jede mit echten Zahlen und Quelle. Nach Änderungen `node werkzeuge/tafeln-pruefen.mjs` ausführen.
+- **Eigene Umfrage:** Die Umfrage-Werkstatt im Startmenü druckt einen Fragebogen ohne Namen, zählt die eingetippten Antworten und macht daraus Tafeln. Die Punkte entsprechen den Prozenten. Die Ergebnisse liegen nur in diesem Browser; mit „In Datei sichern“ und „Aus Datei laden“ kommen sie auf einen anderen Rechner.
+- **Fragen für Herdentrieb und Umfragen:** stehen in [`familienduell/fragen.js`](familienduell/fragen.js), eigene lassen sich im Startmenü eintippen.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | weiter |
+| Enter im Antwortfeld | Antwort prüfen; `x` steht für einen Fehler, `1` bis `8` deckt das Feld auf |
+| Esc | Antwortfeld verlassen, dann gelten die Tasten direkt |
+| 1 bis 8 / X | Feld aufdecken / Fehler (auch im Laptop-Fenster) |
+| T | Beratungszeit starten oder anhalten (Herdentrieb) |
 | Strg+Z | letzten Schritt zurücknehmen |
 | F / M | Vollbild / Ton |
 

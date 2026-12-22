@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Familienduell</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312254d'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='%23ff5a5f' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="familienduell.css">
+</head>
+<body>
+
+  <!-- ==================== START ==================== -->
+  <main id="view-start" class="start">
+    <header class="start-head">
+      <a class="back" href="../index.html">Alle Spiele</a>
+      <h1>Familienduell</h1>
+      <p class="lead">Nicht die klügste Antwort gewinnt, sondern die häufigste.</p>
+    </header>
+
+    <div id="mode-choices" class="modes" role="group" aria-label="Spielart"></div>
+
+    <div class="start-grid">
+      <section class="block">
+        <h2>Teams</h2>
+        <div id="team-setup"></div>
+
+        <h2>Themen</h2>
+        <div id="topic-choices" class="choices" role="group" aria-label="Themen"></div>
+        <p id="topic-info" class="hint" aria-live="polite"></p>
+        <details id="own-details">
+          <summary>Eigene Fragen</summary>
+          <label class="hint" for="own-questions">Eine Frage pro Zeile. Gut sind Fragen, auf die man mit einem Wort antworten kann.</label>
+          <textarea id="own-questions" rows="4" spellcheck="true" placeholder="Nenne einen guten Ort für den Wandertag."></textarea>
+        </details>
+      </section>
+
+      <section class="block">
+        <h2 id="round-title"></h2>
+        <div id="round-choices" class="choices" role="group" aria-labelledby="round-title"></div>
+
+        <div id="time-section">
+          <h2>Zeit zum Beraten</h2>
+          <div id="time-choices" class="choices" role="group" aria-label="Beratungszeit"></div>
+        </div>
+
+        <h2 id="double-title"></h2>
+        <div id="double-choices" class="choices" role="group" aria-labelledby="double-title"></div>
+
+        <div id="survey-section">
+          <h2>Eigene Umfrage</h2>
+          <p>Eure Schule als Datenquelle: Fragebogen drucken, Antworten auszählen und das Ergebnis als Tafel spielen.</p>
+          <p id="survey-info" class="hint"></p>
+          <button id="btn-survey" class="btn">Umfrage-Werkstatt öffnen</button>
+        </div>
+      </section>
+
+      <section class="block rules">
+        <h2>So geht eine Runde</h2>
+        <div id="rules-duell">
+          <ol>
+            <li>Auf der Tafel sind die häufigsten Antworten verdeckt. Reihum spielt immer ein Team.</li>
+            <li>Jeder Treffer wird aufgedeckt. Steht eine Antwort nicht auf der Tafel, gibt es ein X.</li>
+            <li>Nach dem dritten X dürfen die anderen klauen, der Reihe nach und mit einem einzigen Tipp pro Team.</li>
+          </ol>
+          <p><strong>100 Punkte</strong> stecken in jeder Tafel, häufige Antworten sind mehr wert. Wer klaut, bekommt alle aufgedeckten Punkte. Schafft das niemand, behält sie das Team, das gespielt hat.</p>
+        </div>
+        <div id="rules-herde">
+          <ol>
+            <li>Alle Teams schreiben geheim eine Antwort auf. Richtig oder falsch gibt es nicht.</li>
+            <li>Auf Kommando halten alle ihre Zettel hoch, die Spielleitung tippt die Antworten ein.</li>
+            <li>Gleiche Antworten finden von selbst zusammen. Was dasselbe meint, legt die Spielleitung mit zwei Klicks zusammen.</li>
+          </ol>
+          <p><strong>1 Punkt</strong> gibt es für jedes Team mit derselben Antwort: Sind sich drei Teams einig, bekommt jedes 3 Punkte. Wer allein dasteht, geht leer aus.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="start-actions">
+      <button id="btn-start" class="btn btn-main btn-big">Neues Spiel starten</button>
+      <button id="btn-resume" class="btn btn-big" hidden></button>
+    </div>
+  </main>
+
+  <!-- ==================== UMFRAGE-WERKSTATT ==================== -->
+  <main id="view-survey" class="start survey" hidden>
+    <header class="survey-head">
+      <h1>Umfrage-Werkstatt</h1>
+      <div class="survey-tools">
+        <button id="survey-undo" class="btn btn-small" title="Strg+Z">Rückgängig</button>
+        <button id="survey-import" class="btn btn-small">Aus Datei laden</button>
+        <button id="survey-export" class="btn btn-small">In Datei sichern</button>
+        <button id="survey-print" class="btn btn-small">Fragebogen drucken</button>
+        <button id="survey-close" class="btn btn-main btn-small">Fertig</button>
+      </div>
+    </header>
+    <input id="survey-file" type="file" accept=".json,application/json" hidden>
+
+    <div class="survey-grid">
+      <section class="block">
+        <h2>Fragen</h2>
+        <div id="survey-list" class="survey-list"></div>
+        <form id="survey-new" class="survey-new">
+          <label class="hint" for="survey-question">Neue Frage eintippen oder eine vorschlagen lassen</label>
+          <input id="survey-question" type="text" maxlength="140" autocomplete="off" placeholder="Nenne einen Grund, zu spät zu kommen.">
+          <div class="survey-row">
+            <button type="button" id="survey-suggest" class="btn btn-small">Vorschlag</button>
+            <button class="btn btn-small">Frage hinzufügen</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="survey-detail" class="block"></section>
+    </div>
+    <p id="survey-status" class="survey-status" role="status"></p>
+  </main>
+  <div id="sheet" class="sheet" aria-hidden="true"></div>
+
+  <!-- ==================== SPIEL ==================== -->
+  <main id="view-game" class="stage" hidden>
+    <header class="bar">
+      <span id="round-info" class="round-info"></span>
+      <div class="bar-tools">
+        <button id="btn-secret" class="btn btn-small" title="Zweites Fenster für den Laptop mit allen Antworten"></button>
+        <button id="btn-undo" class="btn btn-small" title="Strg+Z">Rückgängig</button>
+        <button class="btn btn-small" data-tool="ton" title="Taste M"></button>
+        <button class="btn btn-small" data-tool="vollbild" title="Taste F"></button>
+        <button id="btn-menu" class="btn btn-small" title="Der Spielstand bleibt gespeichert">Menü</button>
+      </div>
+    </header>
+
+    <div class="announce" aria-live="polite">
+      <h1 id="announce-title"></h1>
+      <p id="announce-text"></p>
+    </div>
+
+    <div id="pot-row" class="pot-row">
+      <div id="lamps" class="lamps"></div>
+      <div id="pot" class="pot"></div>
+      <div id="pot-note" class="pot-note"></div>
+    </div>
+
+    <div class="board">
+      <div id="flaps" class="flaps"></div>
+      <div id="prompt" class="prompt">
+        <div id="prompt-text" class="prompt-text"></div>
+        <div id="prompt-clock" class="prompt-clock"></div>
+      </div>
+      <div id="herd" class="herd"></div>
+    </div>
+
+    <p id="source" class="hint source"></p>
+    <div id="actions" class="actions"></div>
+    <div id="scoreboard" class="scoreboard"></div>
+    <div id="strike" class="strike" aria-hidden="true"></div>
+  </main>
+
+  <!-- ==================== SPIELENDE ==================== -->
+  <main id="view-end" class="end" hidden>
+    <h1 id="end-title"></h1>
+    <ol id="end-list" class="end-list"></ol>
+    <div class="start-actions">
+      <button id="btn-again" class="btn btn-main btn-big">Noch ein Spiel</button>
+      <button id="btn-end-undo" class="btn btn-big">Zurück zur letzten Runde</button>
+      <button id="btn-end-menu" class="btn btn-big">Zum Menü</button>
+    </div>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="tafeln.js"></script>
+  <script src="fragen.js"></script>
+  <script src="antworten.js"></script>
+  <script src="umfragen.js"></script>
+  <script src="spiel.js"></script>
+</body>
+</html>

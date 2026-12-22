@@ -93,10 +93,7 @@
     const compare = settings.mode === 'vergleich';
     const own = ownQuestions();
 
-    $('mode-choices').replaceChildren(...MODES.map(([id, title, text]) => el('button', {
-      class: 'mode', type: 'button', 'aria-pressed': String(settings.mode === id),
-      onclick: () => change(() => { settings.mode = id; })
-    }, el('strong', {}, title), el('span', {}, text))));
+    Basis.renderModes($('mode-choices'), MODES, settings.mode, id => change(() => { settings.mode = id; }));
 
     const topics = SCHAETZDUELL_DATEN.filter(t => !compare || t.compare).map(t => [t.id, t.name]);
     if (!compare && own.questions.length) topics.push([OWN_TOPIC, 'Eigene Fragen']);
@@ -591,11 +588,7 @@
     undo,
     onKey(e) {
       if (e.target.classList.contains('tip-input')) {
-        // Enter springt zum nächsten Team, beim letzten verlässt es das Feld.
-        const fields = [...document.querySelectorAll('.tip-input')];
-        const next = fields[fields.indexOf(e.target) + 1];
-        if (next) next.focus();
-        return Boolean(next);
+        return Basis.nextTipField(e.target);   // beim letzten Team verlässt Enter das Feld
       }
       if (e.key.toLowerCase() === 't' && state.phase === 'frage' && state.seconds) {
         if (!e.repeat) timer.toggle();

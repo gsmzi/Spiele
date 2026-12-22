@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laptop-Fenster – Familienduell</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="familienduell.css">
+  <style>
+    .stage { grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: 0; }
+    .announce h1 { font-size: 1.7rem; }
+    .announce p { color: var(--team); font-weight: 700; }
+    .list { display: grid; align-content: start; gap: 6px; min-height: 0; overflow-y: auto; }
+    .row { display: grid; grid-template-columns: 2em minmax(0, 1fr) 3em; align-items: center; gap: 10px; padding: 3px 14px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); text-align: left; }
+    .row:hover:not(:disabled) { border-color: var(--main); }
+    .row:disabled { opacity: 0.5; cursor: default; }
+    .row strong { font-size: 1.15rem; }
+    .row b { color: var(--main); font-size: 1.25rem; text-align: right; }
+    .foot { text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="announce">
+      <h1 id="title"></h1>
+      <p id="text"></p>
+    </div>
+    <div id="list" class="list"></div>
+    <div class="actions">
+      <button id="undo" class="btn btn-big">Rückgängig</button>
+      <button id="miss" class="btn btn-big btn-cross">Falsch</button>
+      <button id="next" class="btn btn-main btn-big"></button>
+    </div>
+    <p id="foot" class="hint foot"></p>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const { el } = Basis;
+      const $ = id => document.getElementById(id);
+      let game = null;
+      let connected = false;
+
+      function render() {
+        const ready = Boolean(connected && game);
+        document.documentElement.style.setProperty('--team', ready && game.color ? game.color : 'var(--ink)');
+        $('title').textContent = ready ? game.question : 'Laptop-Fenster';
+        $('text').textContent = ready ? game.text
+          : connected ? 'Gerade läuft keine Runde im Familienduell.' : 'Keine Verbindung zum Spiel. Bitte dieses Fenster aus dem Spiel heraus öffnen.';
+        $('list').replaceChildren(...(ready ? game.answers : []).map((a, i) => el('button', { class: 'row', disabled: a.open, onclick: () => link.send({ type: 'open', index: i }) },
+          el('span', { class: 'hint' }, `${i + 1}`),
+          el('span', {}, el('strong', {}, a.text), el('span', { class: 'hint' }, ` ${a.value}${a.also.length ? ` · auch: ${a.also.join(', ')}` : ''}`)),
+          el('b', {}, String(a.points)))));
+        $('undo').disabled = !ready || !game.canUndo;
+        $('miss').hidden = !ready || !game.guessing;
+        $('miss').textContent = ready && game.wrong < 3 ? `Falsch (bisher ${game.wrong})` : 'Falsch';
+        $('next').hidden = !ready || !game.next;
+        if (ready && game.next) {
+          $('next').textContent = game.next.label;
+          $('next').disabled = game.next.disabled;
+        }
+        $('foot').textContent = ready ? `Anklicken deckt eine Antwort auf dem Beamer auf. ${game.source}`
+          : 'Dieses Fenster gehört auf den Laptop, nicht auf den Beamer. Dafür den Bildschirm mit Windows+P auf „Erweitern“ stellen.';
+      }
+
+      const link = Basis.createClientLink('familienduell-geheim', next => {
+        if (JSON.stringify(next) === JSON.stringify(game)) return;   // sonst verliert ein Knopf jede Sekunde den Fokus
+        game = next;
+        render();
+      }, value => {
+        if (value === connected) return;
+        connected = value;
+        render();
+      });
+
+      $('undo').addEventListener('click', () => link.send({ type: 'undo' }));
+      $('miss').addEventListener('click', () => link.send({ type: 'miss' }));
+      $('next').addEventListener('click', () => link.send({ type: 'next' }));
+
+      Basis.bindTools();
+      Basis.bindGameKeys({
+        active: () => Boolean(connected && game),
+        primary: () => link.send({ type: 'next' }),
+        undo: () => link.send({ type: 'undo' }),
+        onKey(e) {
+          const key = e.key.toLowerCase();
+          if (e.repeat || !/^[1-8x]$/.test(key)) return false;
+          link.send(key === 'x' ? { type: 'miss' } : { type: 'open', index: key - 1 });
+          return true;
+        }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
