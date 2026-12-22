@@ -7,7 +7,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 | Spiel | Ordner | Stand |
 |---|---|---|
 | Wellenlänge | [`wellenlaenge/`](wellenlaenge/) | spielbar |
-| Schätz-Duell (mit „Mehr oder weniger?“) | | geplant |
+| Schätz-Duell (mit „Mehr oder weniger?“) | [`schaetzduell/`](schaetzduell/) | spielbar |
 | Familienduell / Herdentrieb | | geplant |
 | Tabu-Sprint | | geplant |
 
@@ -26,6 +26,27 @@ Eine Person sieht geheim, wo auf der Skala die Zielzone liegt, und nennt einen B
 | Leertaste, Enter, Bild↓ | weiter |
 | Leertaste halten | Ziel zeigen (nur beim geheimen Blick) |
 | ← / → | Zeiger drehen, mit Umschalttaste schneller |
+| T | Beratungszeit starten oder anhalten |
+| Strg+Z | letzten Schritt zurücknehmen |
+| F / M | Vollbild / Ton |
+
+## Schätz-Duell
+
+Zwei Spielarten mit denselben Daten, wählbar im Startmenü:
+
+- **Schätzen am Maßband:** Alle Teams schreiben ihre Zahl geheim auf und halten die Zettel gleichzeitig hoch. Die Spielleitung tippt die Zahlen ein, dann erscheinen die Tipps auf dem Maßband und zuletzt die Lösung. 3 Punkte für den besten Tipp, 1 für den zweitbesten (ab drei Tipps), 2 zusätzlich für jede Punktlandung (höchstens 5 % daneben, bei Jahreszahlen höchstens 2 Jahre).
+- **Mehr oder weniger?:** Links steht etwas mit seiner Zahl, rechts fehlt sie. Entweder tippen die Teams (1 Punkt je richtigem Tipp), oder die ganze Klasse steht auf, und wer falsch liegt, setzt sich.
+
+Die letzte Runde zählt auf Wunsch doppelt.
+
+- **Zahlen eintippen:** `1.234,5`, `1,5 Mio` und `ca. 300 km` werden verstanden. Unter dem Feld steht sofort, wie die Eingabe gelesen wurde.
+- **Fragen:** stehen in [`schaetzduell/daten.js`](schaetzduell/daten.js), jede mit Quelle. Nach Änderungen `node werkzeuge/schaetzdaten-pruefen.mjs` ausführen: Das vergleicht die Zahlen mit Wikipedia und Weltbank.
+- **Eigene Fragen:** im Startmenü eintippen, z. B. `Wie viele Fenster hat unsere Schule? | 412 | Fenster`. Bei Jahreszahlen als Einheit `Jahr` schreiben.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | weiter |
+| Enter im Tippfeld | zum nächsten Team |
 | T | Beratungszeit starten oder anhalten |
 | Strg+Z | letzten Schritt zurücknehmen |
 | F / M | Vollbild / Ton |

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schätz-Duell</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='9' width='30' height='14' rx='3' fill='%23ffd658'/%3E%3Cpath d='M6 9v7M11 9v4M16 9v7M21 9v4M26 9v7' stroke='%232b1e3a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="schaetzduell.css">
+</head>
+<body>
+
+  <!-- ==================== START ==================== -->
+  <main id="view-start" class="start">
+    <header class="start-head">
+      <a class="back" href="../index.html">Alle Spiele</a>
+      <h1>Schätz-Duell</h1>
+      <p class="lead">Niemand muss die Antwort wissen. Hauptsache, ihr liegt näher dran als die anderen.</p>
+    </header>
+
+    <div id="mode-choices" class="modes" role="group" aria-label="Spielart"></div>
+
+    <div class="start-grid">
+      <section class="block">
+        <h2>Teams</h2>
+        <div id="team-setup"></div>
+
+        <h2>Themen</h2>
+        <div id="topic-choices" class="choices" role="group" aria-label="Themen"></div>
+        <p id="topic-info" class="hint" aria-live="polite"></p>
+        <details id="own-details">
+          <summary>Eigene Fragen</summary>
+          <label class="hint" for="own-questions">Eine Frage pro Zeile: Frage | Zahl | Einheit. Bei Jahreszahlen als Einheit „Jahr“ schreiben.</label>
+          <textarea id="own-questions" rows="5" spellcheck="true" placeholder="Wie viele Fenster hat unsere Schule? | 412 | Fenster"></textarea>
+          <p id="own-info" class="hint" aria-live="polite"></p>
+        </details>
+      </section>
+
+      <section class="block">
+        <h2>Runden</h2>
+        <div id="round-choices" class="choices" role="group" aria-label="Anzahl der Runden"></div>
+
+        <div id="time-section">
+          <h2>Zeit zum Beraten</h2>
+          <div id="time-choices" class="choices" role="group" aria-label="Beratungszeit"></div>
+        </div>
+
+        <div id="vote-section">
+          <h2>Wer rät mit?</h2>
+          <div id="vote-choices" class="choices" role="group" aria-label="Wertung"></div>
+          <p id="vote-info" class="hint"></p>
+        </div>
+
+        <div id="double-section">
+          <h2>Letzte Runde</h2>
+          <div id="double-choices" class="choices" role="group" aria-label="Punkte in der letzten Runde"></div>
+        </div>
+      </section>
+
+      <section class="block rules">
+        <h2>So geht eine Runde</h2>
+        <div id="rules-schaetzen">
+          <ol>
+            <li>Alle Teams beraten und schreiben ihre Zahl geheim auf einen Zettel.</li>
+            <li>Auf Kommando halten alle ihre Zettel hoch, die Spielleitung tippt die Zahlen ein.</li>
+            <li>Die Tipps erscheinen auf dem Maßband, dann kommt die Lösung.</li>
+          </ol>
+          <p><strong>3 Punkte</strong> für den besten Tipp, <strong>1 Punkt</strong> für den zweitbesten (ab drei Tipps). Dazu <strong>2 Extrapunkte</strong> für jede Punktlandung: höchstens 5 % daneben, bei Jahreszahlen höchstens 2 Jahre.</p>
+        </div>
+        <div id="rules-vergleich">
+          <ol>
+            <li>Links steht etwas mit seiner Zahl, rechts fehlt die Zahl.</li>
+            <li>Ist sie größer oder kleiner? Alle legen sich gleichzeitig fest.</li>
+            <li>Nach der Auflösung rückt die rechte Karte nach links, und eine neue kommt dazu.</li>
+          </ol>
+          <p><strong>1 Punkt</strong> für jedes Team, das richtig liegt. Beim Aufstehen setzt sich, wer falsch lag. Wer am Ende noch steht, holt den Punkt für sein Team.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="start-actions">
+      <button id="btn-start" class="btn btn-main btn-big">Neues Spiel starten</button>
+      <button id="btn-resume" class="btn btn-big" hidden></button>
+    </div>
+  </main>
+
+  <!-- ==================== SPIEL ==================== -->
+  <main id="view-game" class="stage" hidden>
+    <header class="bar">
+      <span id="round-info" class="round-info"></span>
+      <div class="bar-tools">
+        <button id="btn-undo" class="btn btn-small" title="Strg+Z">Rückgängig</button>
+        <button class="btn btn-small" data-tool="ton" title="Taste M"></button>
+        <button class="btn btn-small" data-tool="vollbild" title="Taste F"></button>
+        <button id="btn-menu" class="btn btn-small" title="Der Spielstand bleibt gespeichert">Menü</button>
+      </div>
+    </header>
+
+    <div class="announce" aria-live="polite">
+      <h1 id="announce-title"></h1>
+      <p id="announce-text"></p>
+    </div>
+
+    <div class="board">
+      <div id="prompt" class="prompt">
+        <div id="prompt-unit" class="prompt-unit"></div>
+        <div id="prompt-clock" class="prompt-clock"></div>
+      </div>
+      <div id="line" class="line"></div>
+      <div id="duel" class="duel"></div>
+    </div>
+
+    <p id="source" class="hint source"></p>
+    <div id="actions" class="actions"></div>
+    <div id="scoreboard" class="scoreboard"></div>
+  </main>
+
+  <!-- ==================== SPIELENDE ==================== -->
+  <main id="view-end" class="end" hidden>
+    <h1 id="end-title"></h1>
+    <ol id="end-list" class="end-list"></ol>
+    <div class="start-actions">
+      <button id="btn-again" class="btn btn-main btn-big">Noch ein Spiel</button>
+      <button id="btn-end-undo" class="btn btn-big">Zurück zur letzten Runde</button>
+      <button id="btn-end-menu" class="btn btn-big">Zum Menü</button>
+    </div>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="daten.js"></script>
+  <script src="zahlen.js"></script>
+  <script src="zahlenstrahl.js"></script>
+  <script src="spiel.js"></script>
+</body>
+</html>

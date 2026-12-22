@@ -15,8 +15,8 @@ An diesem Repository wird auf mehreren Rechnern gearbeitet. Damit die Stände ni
 
 - Reines HTML, CSS und JavaScript ohne Build-Schritt, ohne Bibliotheken und ohne Module: Jedes Spiel muss per Doppelklick (`file://`) und ohne Internet laufen. Schriften kommen vom System, Töne entstehen im Browser.
 - Pro Spiel ein Ordner (klein, ohne Umlaute) mit `index.html`; dazu eine Kachel in der Start-`index.html` und eine Zeile in der Tabelle der `README.md`.
-- Gemeinsames gehört nach `gemeinsam/` (`window.Basis`): Speicher, Töne, Teams, Punktetafel, Dialog, Stoppuhr, Vollbild, zweites Fenster. Vor dem Neubauen dort nachsehen. Änderungen daran betreffen alle Spiele, also alle prüfen.
+- Gemeinsames gehört nach `gemeinsam/` (`window.Basis`): Speicher, Töne, Teams, Punktetafel, Siegerehrung, Startmenü, Dialog, Stoppuhr, Tastatur, Rückgängig, Vollbild, zweites Fenster. Vor dem Neubauen dort nachsehen. Änderungen daran betreffen alle Spiele, also alle prüfen.
 - Gespielt wird am Beamer: Die Spielansicht passt ohne Scrollen auf 1024×768, 1366×768 und 1920×1080, Texte sind aus der letzten Reihe lesbar, Leertaste, Enter und Bild↓ führen weiter (Presenter), Strg+Z nimmt den letzten Schritt zurück.
 - Oberfläche und Kommentare auf Deutsch, Bezeichner im Code auf Englisch.
 - Texte aus Eingaben nur über `textContent` bzw. `Basis.el` einfügen, nie über `innerHTML`.
-- Inhalte (Fragen, Begriffe) stehen in einer eigenen Datendatei. Zahlen und Fakten müssen belegt sein; keine Inhalte aus Kaufspielen übernehmen.
+- Inhalte (Fragen, Begriffe) stehen in einer eigenen Datendatei. Zahlen und Fakten müssen belegt sein (Schätz-Duell: nach Änderungen an `daten.js` `node werkzeuge/schaetzdaten-pruefen.mjs` ausführen); keine Inhalte aus Kaufspielen übernehmen.

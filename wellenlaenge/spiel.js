@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  const { store, el, play, confirmDialog } = Basis;
+  const { store, el, play } = Basis;
   const $ = id => document.getElementById(id);
 
   const KEY = {
@@ -23,7 +23,6 @@
   const HOLD_MS = 350;
   const DRUM_MS = 1450;
   const SCORE_MS = 900;
-  const MAX_UNDO = 40;
 
   // ==================== EINSTELLUNGEN ====================
   const CYCLES = [1, 2, 3, 4, 5];
@@ -61,10 +60,7 @@
   const teamSetup = Basis.createTeamSetup($('team-setup'));
 
   function renderChoices(container, options, isOn, onPick) {
-    container.replaceChildren(...options.map(([value, label]) => el('button', {
-      class: 'choice', type: 'button', 'aria-pressed': String(isOn(value)),
-      onclick: () => { onPick(value); saveSettings(); renderStart(); }
-    }, String(label))));
+    Basis.renderChoices(container, options, isOn, value => { onPick(value); saveSettings(); renderStart(); });
   }
 
   function renderStart() {
@@ -99,12 +95,12 @@
 
   // ==================== SPIELSTAND ====================
   let state = null;
-  let undoStack = [];
   let peeking = false;       // Ziel ist gerade im Spielfenster zu sehen
   let seen = false;          // Ziel wurde in dieser Runde schon angesehen
   let opened = false;        // Abdeckung ist bei der Auflösung offen
   let scored = false;        // Punkte der Auflösung werden schon angezeigt
-  let revealTimers = [];
+  const history = Basis.createHistory();
+  const sequence = Basis.createSequence();
 
   function isRunning(s) {
     return Boolean(s && Array.isArray(s.teams) && s.pair && s.phase !== 'ende');
@@ -118,16 +114,11 @@
     store.set(KEY.game, state);
   }
 
-  function pushUndo() {
-    undoStack.push(JSON.stringify(state));
-    if (undoStack.length > MAX_UNDO) undoStack.shift();
-  }
-
   function undo() {
-    if (!undoStack.length) return;
+    if (!history.size) return;
     const before = state.phase;
-    state = JSON.parse(undoStack.pop());
-    cancelReveal();
+    state = history.pop();
+    sequence.cancel();
     // Eine schon aufgelöste Runde erscheint sofort fertig, ohne neuen Trommelwirbel.
     opened = scored = state.phase === 'aufloesen';
     peeking = false;
@@ -137,26 +128,10 @@
     show('game');
   }
 
-  function cancelReveal() {
-    revealTimers.forEach(clearTimeout);
-    revealTimers = [];
-  }
-
   const pairId = pair => pair.join('|');
 
-  // Schon gespielte Paare kommen erst wieder dran, wenn alle ausgewählten durch sind.
-  function drawPair(pool, current) {
-    const used = new Set(store.get(KEY.used, []));
-    let fresh = pool.filter(p => !used.has(pairId(p)));
-    if (!fresh.length) {
-      pool.forEach(p => used.delete(pairId(p)));
-      fresh = pool.filter(p => !current || pairId(p) !== pairId(current));
-      if (!fresh.length) fresh = pool;
-    }
-    const pair = fresh[Math.floor(Math.random() * fresh.length)];
-    used.add(pairId(pair));
-    store.set(KEY.used, [...used]);
-    return pair;
+  function drawPair() {
+    return Basis.drawUnused(state.pool, pairId, KEY.used, state.pair && pairId(state.pair));
   }
 
   // Die Mitte der Zielzone bleibt vom Rand weg, damit sie immer erreichbar ist.
@@ -166,7 +141,7 @@
 
   function setupRound() {
     state.phase = 'bereit';
-    state.pair = drawPair(state.pool, state.pair);
+    state.pair = drawPair();
     state.target = drawTarget();
     state.needle = 90;
     state.clue = '';
@@ -177,8 +152,8 @@
 
   function newGame() {
     const teams = teamSetup.getTeams();
-    cancelReveal();
-    undoStack = [];
+    sequence.cancel();
+    history.clear();
     state = {
       teams, active: 0, round: 1,
       cycles: settings.cycles, seconds: settings.seconds, zone: settings.zone,
@@ -191,21 +166,14 @@
   }
 
   async function startClicked() {
-    if (isRunning(state || store.get(KEY.game))) {
-      const ok = await confirmDialog({
-        title: 'Neues Spiel starten?',
-        text: 'Das laufende Spiel und seine Punkte gehen dabei verloren.',
-        ok: 'Neu starten'
-      });
-      if (!ok) return;
-    }
+    if (isRunning(state || store.get(KEY.game)) && !(await Basis.confirmNewGame())) return;
     newGame();
   }
 
   function resume() {
     if (!state) {
       state = store.get(KEY.game);
-      undoStack = [];
+      history.clear();
       timer.reset(state.seconds);
     }
     opened = scored = state.phase === 'aufloesen';
@@ -215,7 +183,7 @@
 
   // ==================== RUNDENABLAUF ====================
   function goTo(phase) {
-    pushUndo();
+    history.push(state);
     state.phase = phase;
     if (phase === 'geheim') seen = false;
     if (phase === 'raten') timer.reset(state.seconds);
@@ -225,8 +193,8 @@
   }
 
   function otherPair() {
-    pushUndo();
-    state.pair = drawPair(state.pool, state.pair);
+    history.push(state);
+    state.pair = drawPair();
     persist();
     play('weiter');
     render();
@@ -269,7 +237,7 @@
   }
 
   function setBet(team, side) {
-    pushUndo();
+    history.push(state);
     if (state.bets[team] === side) delete state.bets[team];
     else state.bets[team] = side;
     persist();
@@ -278,7 +246,7 @@
   }
 
   function reveal() {
-    pushUndo();
+    history.push(state);
     if (timer.running) timer.toggle();
     const points = Skala.pointsFor(state.needle, state.target, state.zone);
     const side = state.target < state.needle ? 'links' : 'rechts';
@@ -294,18 +262,18 @@
     render();
 
     play('trommel');
-    revealTimers = [
-      setTimeout(() => { opened = true; renderDial(true); link.push(); }, DRUM_MS),
-      setTimeout(() => {
+    sequence.run([
+      [DRUM_MS, () => { opened = true; renderDial(true); link.push(); }],
+      [DRUM_MS + SCORE_MS, () => {
         scored = true;
         play(points === 4 ? 'volltreffer' : points > 0 ? 'gut' : 'daneben');
         render();
-      }, DRUM_MS + SCORE_MS)
-    ];
+      }]
+    ]);
   }
 
   function nextRound() {
-    pushUndo();
+    history.push(state);
     if (state.round >= totalRounds()) {
       state.phase = 'ende';
       persist();
@@ -322,7 +290,7 @@
   }
 
   function adjustScore(team, delta) {
-    pushUndo();
+    history.push(state);
     state.teams[team].score += delta;
     persist();
     render();
@@ -347,14 +315,7 @@
   const timer = Basis.createTimer(renderTimer, () => play('zeit'));
 
   function renderTimer() {
-    const button = document.querySelector('.timer');
-    if (!button) return;
-    const s = timer.seconds;
-    const clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    button.textContent = s === 0 ? 'Zeit ist um' : timer.running ? clock : `${clock} starten`;
-    button.classList.toggle('is-running', timer.running);
-    button.classList.toggle('is-over', s === 0);
-    button.disabled = s === 0;
+    Basis.renderTimerButton(document.querySelector('.timer'), timer);
   }
 
   // ==================== ANZEIGE ====================
@@ -379,12 +340,8 @@
     window.scrollTo(0, 0);
     if (view === 'start') renderStart();
     if (view === 'game') render();
-    if (view === 'end') renderEnd();
+    if (view === 'end') Basis.renderRanking($('end-title'), $('end-list'), state.teams);
     link.push();
-  }
-
-  function listNames(names) {
-    return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
   }
 
   function announcement() {
@@ -408,7 +365,7 @@
         const winners = state.teams.filter((_, i) => i !== state.active && gains[i] > 0).map(t => t.name);
         const title = points === 0 ? 'Daneben!' : points === 3 ? 'Ganz knapp dran!' : 'Getroffen!';
         const own = points === 0 ? `Keine Punkte für ${team}.` : `${points} Punkte für ${team}.`;
-        const bets = winners.length ? ` Richtig auf ${side} getippt: ${listNames(winners)}.` : '';
+        const bets = winners.length ? ` Richtig auf ${side} getippt: ${Basis.listNames(winners)}.` : '';
         return [title, own + bets];
       }
     }
@@ -479,7 +436,7 @@
     stage.style.setProperty('--team', active.color);
 
     $('round-info').textContent = `Runde ${state.round} von ${totalRounds()}`;
-    $('btn-undo').disabled = undoStack.length === 0;
+    $('btn-undo').disabled = history.size === 0;
     $('btn-secret').textContent = link.connected ? 'Geheimfenster verbunden' : 'Geheimfenster';
     $('btn-secret').classList.toggle('is-connected', link.connected);
 
@@ -508,18 +465,6 @@
     link.push();
   }
 
-  function renderEnd() {
-    const list = Basis.ranking(state.teams);
-    const winners = list.filter(t => t.rank === 1).map(t => t.name);
-    $('end-title').textContent = winners.length === 1 ? `Sieg für ${winners[0]}!` : `Gleichstand: ${listNames(winners)}`;
-    const top = Math.max(1, ...list.map(t => t.score));
-    $('end-list').replaceChildren(...list.map(team =>
-      el('li', { class: 'end-row' + (team.rank === 1 ? ' is-first' : ''), vars: { '--team': team.color, '--share': Math.max(0, team.score) / top } },
-        el('span', { class: 'end-rank' }, `${team.rank}.`),
-        el('span', { class: 'end-name' }, team.name),
-        el('span', { class: 'end-score' }, team.score === 1 ? '1 Punkt' : `${team.score} Punkte`))));
-  }
-
   // ==================== EREIGNISSE ====================
   function openSecretWindow() {
     const ok = link.open('geheim.html', 'width=980,height=760');
@@ -530,7 +475,7 @@
   }
 
   function openMenu() {
-    cancelReveal();
+    sequence.cancel();
     if (state.phase === 'aufloesen') opened = scored = true;
     holdEnd();
     if (timer.running) timer.toggle();
@@ -564,41 +509,26 @@
     persistSoon();
   });
 
-  document.addEventListener('keydown', e => {
-    if ($('view-game').hidden || Basis.dialogOpen()) return;
-    const typing = e.target.closest('input, textarea');
-    if (typing) {
-      if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-      e.preventDefault();
-      undo();
-      return;
-    }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-    if (e.key === ' ' && state.phase === 'geheim') {
-      e.preventDefault();
-      if (!e.repeat) holdStart();
-      return;
-    }
-    const onButton = e.target.closest('button, a, summary');
-    if (((e.key === ' ' || e.key === 'Enter') && !onButton) || e.key === 'PageDown') {
-      e.preventDefault();
-      if (!e.repeat) primary();
-      return;
-    }
-    if (state.phase === 'raten' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      e.preventDefault();
-      moveNeedle(state.needle + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 5 : 1));
-      return;
-    }
-    if (e.repeat) return;
-    switch (e.key.toLowerCase()) {
-      case 'f': Basis.toggleFullscreen(); break;
-      case 'm': Basis.toggleSound(); break;
-      case 't': if (state.phase === 'raten') timer.toggle(); break;
+  Basis.bindGameKeys({
+    active: () => !$('view-game').hidden,
+    primary,
+    undo,
+    onKey(e) {
+      if (e.target === $('clue')) return false;
+      if (e.key === ' ' && state.phase === 'geheim') {
+        if (!e.repeat) holdStart();
+        return true;
+      }
+      if (state.phase !== 'raten') return false;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        moveNeedle(state.needle + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 5 : 1));
+        return true;
+      }
+      if (e.key.toLowerCase() === 't') {
+        if (!e.repeat) timer.toggle();
+        return true;
+      }
+      return false;
     }
   });
   document.addEventListener('keyup', e => {

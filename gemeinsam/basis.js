@@ -246,10 +246,126 @@ window.Basis = (function () {
     }));
   }
 
+  // "A", "A und B", "A, B und C"
+  function listNames(names) {
+    return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
+  }
+
   // Rangliste mit geteilten Plätzen bei Gleichstand (1, 1, 3 …)
   function ranking(teams) {
     const sorted = [...teams].sort((a, b) => b.score - a.score);
     return sorted.map(team => ({ ...team, rank: sorted.findIndex(t => t.score === team.score) + 1 }));
+  }
+
+  // Siegerehrung: Überschrift und Liste mit Balken im Verhältnis zum ersten Platz
+  function renderRanking(title, list, teams) {
+    const rows = ranking(teams);
+    const winners = rows.filter(t => t.rank === 1).map(t => t.name);
+    title.textContent = winners.length === 1 ? `Sieg für ${winners[0]}!` : `Gleichstand: ${listNames(winners)}`;
+    const top = Math.max(1, ...rows.map(t => t.score));
+    list.replaceChildren(...rows.map(team =>
+      el('li', { class: 'end-row' + (team.rank === 1 ? ' is-first' : ''), vars: { '--team': team.color, '--share': Math.max(0, team.score) / top } },
+        el('span', { class: 'end-rank' }, `${team.rank}.`),
+        el('span', { class: 'end-name' }, team.name),
+        el('span', { class: 'end-score' }, team.score === 1 ? '1 Punkt' : `${team.score} Punkte`))));
+  }
+
+  // ==================== SPIELABLAUF ====================
+  // Auswahlknöpfe im Startmenü; options: [[Wert, Beschriftung], …]
+  function renderChoices(container, options, isOn, onPick) {
+    container.replaceChildren(...options.map(([value, label]) => el('button', {
+      class: 'choice', type: 'button', 'aria-pressed': String(isOn(value)), onclick: () => onPick(value)
+    }, String(label))));
+  }
+
+  function confirmNewGame() {
+    return confirmDialog({
+      title: 'Neues Spiel starten?',
+      text: 'Das laufende Spiel und seine Punkte gehen dabei verloren.',
+      ok: 'Neu starten'
+    });
+  }
+
+  // Schritte zum Zurücknehmen: ganze Spielstände als Text
+  function createHistory(max = 40) {
+    let steps = [];
+    return {
+      push(state) {
+        steps.push(JSON.stringify(state));
+        if (steps.length > max) steps.shift();
+      },
+      pop: () => JSON.parse(steps.pop()),
+      clear() { steps = []; },
+      get size() { return steps.length; }
+    };
+  }
+
+  // Zeitlich gestaffelte Schritte einer Auflösung; run([[Millisekunden, Funktion], …])
+  function createSequence() {
+    let handles = [];
+    const cancel = () => {
+      handles.forEach(clearTimeout);
+      handles = [];
+    };
+    return {
+      cancel,
+      run(steps) {
+        cancel();
+        handles = steps.map(([ms, step]) => setTimeout(step, ms));
+      }
+    };
+  }
+
+  /*
+   * Zieht zufällig etwas, das noch nicht dran war. Bereits Gespieltes merkt sich der
+   * Browser unter key; es kommt erst wieder, wenn alles aus pool durch ist.
+   */
+  function drawUnused(pool, idOf, key, currentId = null) {
+    const used = new Set(store.get(key, []));
+    let fresh = pool.filter(x => !used.has(idOf(x)));
+    if (!fresh.length) {
+      pool.forEach(x => used.delete(idOf(x)));
+      fresh = pool.filter(x => idOf(x) !== currentId);
+      if (!fresh.length) fresh = pool;
+    }
+    const pick = fresh[Math.floor(Math.random() * fresh.length)];
+    used.add(idOf(pick));
+    store.set(key, [...used]);
+    return pick;
+  }
+
+  /*
+   * Tastatur und Presenter während des Spiels. onKey(e) kommt zuerst dran und
+   * meldet mit true, dass die Taste erledigt ist.
+   */
+  function bindGameKeys({ active, primary, undo, onKey = () => false }) {
+    document.addEventListener('keydown', e => {
+      if (!active() || dialogOpen()) return;
+      if (e.target.closest('input, textarea')) {
+        if (e.key === 'Escape') e.target.blur();
+        else if (e.key === 'Enter' && !onKey(e)) e.target.blur();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (onKey(e)) {
+        e.preventDefault();
+        return;
+      }
+      const onButton = e.target.closest('button, a, summary');
+      if (((e.key === ' ' || e.key === 'Enter') && !onButton) || e.key === 'PageDown') {
+        e.preventDefault();
+        if (!e.repeat) primary();
+        return;
+      }
+      if (e.repeat) return;
+      if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      if (e.key.toLowerCase() === 'm') toggleSound();
+    });
   }
 
   // ==================== STOPPUHR ====================
@@ -285,6 +401,20 @@ window.Basis = (function () {
       get running() { return handle !== null; },
       get seconds() { return Math.ceil(left / 1000); }
     };
+  }
+
+  function clockText(seconds) {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  // Knopf, der die Stoppuhr anzeigt und schaltet
+  function renderTimerButton(button, timer) {
+    if (!button) return;
+    const s = timer.seconds;
+    button.textContent = s === 0 ? 'Zeit ist um' : timer.running ? clockText(s) : `${clockText(s)} starten`;
+    button.classList.toggle('is-running', timer.running);
+    button.classList.toggle('is-over', s === 0);
+    button.disabled = s === 0;
   }
 
   // ==================== ZWEITES FENSTER ====================
@@ -350,9 +480,10 @@ window.Basis = (function () {
   }
 
   return {
-    store, el, play, bindTools, toggleSound, toggleFullscreen,
-    confirmDialog, dialogOpen,
-    createTeamSetup, renderScoreboard, ranking, createTimer,
+    store, el, play, bindTools, confirmDialog, confirmNewGame,
+    createTeamSetup, renderScoreboard, renderRanking, listNames, renderChoices,
+    createHistory, createSequence, drawUnused, bindGameKeys,
+    createTimer, clockText, renderTimerButton,
     createHostLink, createClientLink
   };
 })();

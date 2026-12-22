@@ -7,70 +7,13 @@
   --zone-3: #ee8a3a;
   --zone-4: #d8404c;
   --needle: #14242a;
-  --team: var(--main);
-}
-
-.btn-big { padding: 0.6em 1.3em; font-size: clamp(1.05rem, 1.7vw, 1.6rem); }
-
-.hint { color: var(--ink-soft); font-size: 0.95rem; }
-
-/* ==================== START ==================== */
-.start { max-width: 1240px; margin: 0 auto; padding: 28px 28px 0; }
-
-.start-head h1 { margin: 10px 0 8px; font-size: clamp(2.6rem, 6vw, 4.6rem); letter-spacing: -0.01em; }
-.back { font-size: 0.95rem; }
-.lead { max-width: 46ch; font-size: 1.25rem; color: var(--ink-soft); }
-
-.start-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 20px;
-  margin-top: 28px;
-}
-
-.block { padding: 20px 22px 22px; border-radius: 14px; background: var(--panel); }
-.block h2 { margin: 26px 0 10px; font-size: 1.25rem; }
-.block h2:first-child { margin-top: 0; }
-.block .hint { margin: 8px 0; }
-
-details { margin-top: 12px; }
-summary { cursor: pointer; font-weight: 600; }
-details textarea { resize: vertical; }
-
-.rules ol { margin: 0 0 14px; padding-left: 1.3em; }
-.rules li { margin-bottom: 8px; }
-
-.start-actions {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 20px 0 24px;
-  background: var(--bg);
 }
 
 /* ==================== SPIEL ==================== */
-.stage, .secret {
-  --gap: clamp(6px, 1.3vh, 16px);
-  display: grid;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 520px;
-  padding: clamp(10px, 1.6vh, 20px) clamp(14px, 2vw, 32px);
-  gap: var(--gap);
-}
 .stage { grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; }
 .secret { grid-template-rows: auto minmax(0, 1fr) auto auto; }
 
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
-.round-info { color: var(--ink-soft); font-size: 1.05rem; font-weight: 600; }
-.bar-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn.is-connected { border-color: var(--zone-2); color: var(--zone-2); }
-
-.announce { text-align: center; }
-.announce h1 { font-size: clamp(1.7rem, min(4.2vw, 6.4vh), 4rem); color: var(--team); overflow-wrap: anywhere; }
-.announce p { margin-top: 4px; font-size: clamp(1rem, min(1.8vw, 3vh), 1.7rem); text-wrap: balance; }
 
 /*
  * Skala mit ihren beiden Enden. Auf breiten Bildschirmen stehen die Enden direkt
@@ -118,30 +61,8 @@ details textarea { resize: vertical; }
 .clue input:read-only { border-color: transparent; background: transparent; }
 .clue.is-empty { visibility: hidden; }
 
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-
 .btn-hold { border-color: var(--zone-3); user-select: none; touch-action: none; }
 .btn-hold.is-held { background: var(--zone-3); color: var(--main-ink); }
-
-.timer { min-width: 9em; font-variant-numeric: tabular-nums; }
-.timer.is-running { border-color: var(--main); color: var(--main); }
-.timer.is-over { opacity: 1; background: var(--zone-4); border-color: var(--zone-4); color: #fff; }
-
-.bets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.bet {
-  min-width: 0;
-  padding: 0.35em 0.2em;
-  border: 2px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  font-size: clamp(0.85rem, 1.35vw, 1.3rem);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.bet:hover:not(:disabled) { border-color: var(--team); }
-.bet:disabled { cursor: default; }
-.bet:disabled[aria-pressed="false"] { opacity: 0.35; }
-.bet[aria-pressed="true"] { background: var(--team); border-color: var(--team); color: var(--main-ink); }
 
 /* Während des Tippens und Auflösens braucht niemand die Punktekorrektur neben den Tipps */
 .stage[data-phase="tippen"] .adjust { visibility: hidden; }
@@ -184,41 +105,9 @@ details textarea { resize: vertical; }
 /* ==================== GEHEIMFENSTER ==================== */
 .secret-hint { text-align: center; }
 
-/* ==================== SPIELENDE ==================== */
-.end { max-width: 1100px; margin: 0 auto; padding: clamp(24px, 7vh, 80px) 28px 0; }
-.end h1 { font-size: clamp(2.4rem, 6vw, 5rem); color: var(--main); }
-.end-list { list-style: none; margin: 36px 0 12px; padding: 0; display: grid; gap: 12px; }
-.end-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.2em minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--panel-deep);
-  font-size: clamp(1.2rem, 2.4vw, 2rem);
-  font-weight: 700;
-}
-/* Balken im Hintergrund: Länge entspricht den Punkten im Vergleich zum ersten Platz */
-.end-row::before {
-  content: "";
-  position: absolute;
-  left: 0; bottom: 0;
-  width: calc(100% * var(--share));
-  height: 7px;
-  background: var(--team);
-}
-.end-row.is-first { background: var(--panel); }
-.end-name { color: var(--team); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.end-score { font-variant-numeric: tabular-nums; }
-
 @media (max-width: 720px) {
-  .stage { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto auto auto auto; align-content: start; }
+  .stage { grid-template-rows: none; }
   .board { height: 75vw; }
   .pole { font-size: 1.05rem; }
   .clue.is-empty { display: none; }
-  .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .start { padding: 18px 16px 0; }
 }

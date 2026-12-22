@@ -1,0 +1,206 @@
+/* Schätz-Duell: gelbes Maßband auf Aubergine */
+:root {
+  --bg: #2b1e3a;
+  --panel: #3d2c52;
+  --panel-deep: #1e1529;
+  --line: #6a5585;
+  --ink: #fff6e8;
+  --ink-soft: #cfc1de;
+  --main-ink: #2b1e3a;
+  --tape: #ffd658;
+  --bet-min: 5.2em;
+}
+
+/* ==================== START ==================== */
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 28px; }
+.mode {
+  display: grid;
+  gap: 4px;
+  padding: 18px 22px;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+}
+.mode strong { font-size: 1.5rem; line-height: 1.2; }
+.mode span { color: var(--ink-soft); }
+.mode:hover { border-color: var(--ink-soft); }
+.mode[aria-pressed="true"] { border-color: var(--tape); background: var(--panel); }
+.mode[aria-pressed="true"] strong { color: var(--tape); }
+.start-grid { margin-top: 20px; }
+
+/* ==================== SPIEL ==================== */
+.stage { grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; }
+.announce h1 { font-size: clamp(1.5rem, min(3.4vw, 5.6vh), 3.4rem); max-width: 34em; margin: 0 auto; }
+.source { text-align: center; line-height: 1.2; }
+.board { min-height: 0; container-type: size; }
+
+.prompt { display: grid; height: 100%; align-content: center; justify-items: center; gap: 2cqh; }
+.prompt-unit {
+  padding: 0.1em 0.7em;
+  border-radius: 14px;
+  background: var(--tape);
+  color: var(--main-ink);
+  font-size: clamp(2rem, min(9cqw, 30cqh), 7rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+.prompt-clock {
+  font-size: clamp(1.8rem, min(8cqw, 26cqh), 6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.prompt-clock:empty { display: none; }
+.prompt-clock.is-over { color: #ff8d95; }
+
+/* ==================== TIPPS EINTRAGEN ==================== */
+.tip { margin-top: 8px; }
+input.tip-input { text-align: center; font-size: clamp(1rem, 1.7vw, 1.6rem); font-weight: 700; }
+input.tip-input.is-invalid { border-color: var(--alert); }
+.tip-preview { margin-top: 4px; min-height: 1.3em; color: var(--ink-soft); font-size: clamp(0.85rem, 1.2vw, 1.15rem); line-height: 1.3; overflow-wrap: anywhere; }
+.stage[data-phase="tipps"] .adjust { visibility: hidden; }
+
+/* ==================== MASSBAND ==================== */
+.line {
+  --tape-height: clamp(44px, 17cqh, 84px);
+  --flag-height: clamp(48px, 20cqh, 100px);
+  position: relative;
+  height: 100%;
+  margin: 0 clamp(28px, 4cqw, 70px);
+}
+.tape {
+  position: absolute;
+  inset: auto calc(-1 * clamp(28px, 4cqw, 70px)) 0;
+  height: var(--tape-height);
+  border-radius: 6px;
+  background: var(--tape);
+  color: var(--main-ink);
+}
+.tape-ticks { position: absolute; inset: 0 clamp(28px, 4cqw, 70px); }
+.tick { position: absolute; left: var(--x); top: 0; }
+.tick::before { content: ""; position: absolute; left: -1.5px; top: 0; width: 3px; height: calc(var(--tape-height) * 0.38); background: var(--main-ink); }
+.tick span {
+  position: absolute;
+  top: calc(var(--tape-height) * 0.42);
+  transform: translateX(-50%);
+  font-size: clamp(0.8rem, min(1.7cqw, 7cqh), 1.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.lanes {
+  position: absolute;
+  inset: var(--flag-height) 0 var(--tape-height);
+  display: grid;
+  grid-template-rows: repeat(var(--lanes, 1), minmax(0, 1fr));
+  z-index: 1;   /* Beschriftungen liegen vor der Lösungslinie */
+}
+.lane { position: relative; min-height: 0; }
+.marker {
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  transition: left 0.8s cubic-bezier(0.3, 0, 0.2, 1);
+  animation: marker-in 0.45s ease-out;
+}
+@keyframes marker-in { from { opacity: 0; transform: translateY(-40px); } }
+.marker-dot {
+  --size: clamp(14px, 6cqh, 28px);
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) / -2);
+  border-radius: 50%;
+  background: var(--team);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.marker-label {
+  position: absolute;
+  left: 24px;
+  padding: 0 0.5em;
+  border-radius: 8px;
+  background: var(--team);
+  color: var(--main-ink);
+  font-size: clamp(0.85rem, min(2cqw, 7cqh), 1.9rem);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.marker.is-flipped .marker-label { left: auto; right: 24px; }
+/* Lange Teamnamen kürzen, damit Zahl und Abstand immer auf den Bildschirm passen */
+.marker-name { display: inline-block; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.marker-diff { margin-left: 0.6em; font-weight: 400; }
+.marker.is-dim .marker-label { background: var(--panel); color: var(--team); }
+
+.solution {
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  bottom: calc(var(--tape-height) * 0.6);
+  width: 0;
+  border-left: 5px solid var(--ink);
+  margin-left: -2.5px;
+  transition: left 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.solution.is-aus { display: none; }
+.solution.is-sucht { animation: search 1.1s ease-in-out infinite alternate; }
+@keyframes search { from { left: 4%; } to { left: 96%; } }
+.flag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 0.05em 0.5em;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--main-ink);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.flag-value { display: block; font-size: clamp(1.4rem, min(4cqw, 13cqh), 3.6rem); }
+.flag-note { display: block; font-size: clamp(0.8rem, min(1.4cqw, 5cqh), 1.2rem); font-weight: 400; }
+.flag-note:empty { display: none; }
+.solution.is-left .flag { transform: translateX(-12%); }
+.solution.is-right .flag { transform: translateX(-88%); }
+
+/* ==================== MEHR ODER WENIGER ==================== */
+.duel { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2cqw, 32px); height: 100%; }
+.duel-card {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
+  gap: 3cqh;
+  padding: 12px;
+  border: 4px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  text-align: center;
+}
+.duel-card:last-child { border-color: var(--tape); }
+.duel-name { font-size: clamp(1.3rem, min(4cqw, 14cqh), 3.6rem); font-weight: 700; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+.duel-value {
+  padding: 0 0.4em;
+  border-radius: 12px;
+  background: var(--tape);
+  color: var(--main-ink);
+  font-size: clamp(1.6rem, min(4.6cqw, 19cqh), 4.6rem);
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.duel-note { color: var(--ink-soft); font-size: clamp(1rem, min(2cqw, 8cqh), 1.8rem); line-height: 1.2; }
+.duel-card.is-solved .duel-note { color: var(--tape); font-weight: 700; font-size: clamp(1.2rem, min(3cqw, 11cqh), 2.6rem); }
+
+@media (max-width: 720px) {
+  .stage { grid-template-rows: none; }
+  .board { height: 78vw; }
+}
