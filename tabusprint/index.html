@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tabu-Sprint</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='22' rx='4' fill='%23fff3e6'/%3E%3Cpath d='M7 12h18' stroke='%233b1220' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M9 20h14' stroke='%23c4212f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="tabusprint.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
+</head>
+<body>
+
+  <!-- ==================== START ==================== -->
+  <main id="view-start" class="start">
+    <header class="start-head">
+      <a class="back" href="../index.html">Alle Spiele</a>
+      <h1>Tabu-Sprint</h1>
+      <p class="lead">Alle sehen den Begriff, nur die Person auf dem heißen Stuhl nicht. Wie viele errät sie, bevor die Zeit um ist?</p>
+      <div class="designs" data-design-choices></div>
+    </header>
+
+    <div class="start-grid">
+      <section class="block">
+        <h2>Teams</h2>
+        <div id="team-setup"></div>
+
+        <h2>Begriffe</h2>
+        <div id="pack-choices" class="choices" role="group" aria-label="Themen"></div>
+        <h2>Fachbegriffe</h2>
+        <div id="subject-choices" class="choices" role="group" aria-label="Fächer"></div>
+        <p id="pack-info" class="hint" aria-live="polite"></p>
+        <details id="own-details">
+          <summary>Eigene Begriffe</summary>
+          <label class="hint" for="own-cards">Ein Begriff pro Zeile. Nach dem senkrechten Strich stehen die verbotenen Wörter, sie dürfen auch fehlen.</label>
+          <textarea id="own-cards" rows="6" spellcheck="true" placeholder="Gleichgewichtsreaktion | Pfeil, hin und zurück, Konzentration"></textarea>
+          <p id="own-info" class="hint" aria-live="polite"></p>
+        </details>
+      </section>
+
+      <section class="block">
+        <h2>Spiellänge</h2>
+        <p class="hint">So oft ist jedes Team dran:</p>
+        <div id="cycle-choices" class="choices" role="group" aria-label="Runden"></div>
+
+        <h2>Zeit für einen Sprint</h2>
+        <div id="time-choices" class="choices" role="group" aria-label="Zeit"></div>
+
+        <h2>Verbotene Wörter</h2>
+        <div id="taboo-choices" class="choices" role="group" aria-label="Verbotene Wörter"></div>
+        <p id="taboo-info" class="hint" aria-live="polite"></p>
+      </section>
+
+      <section class="block rules">
+        <h2>So geht eine Runde</h2>
+        <ol>
+          <li><strong>Eine Person</strong> aus dem Team setzt sich auf den heißen Stuhl, mit dem Rücken zum Bild.</li>
+          <li><strong>Ihr Team</strong> sieht den Begriff und erklärt ihn. Verboten sind der Begriff selbst, Teile davon und die Wörter darunter.</li>
+          <li><strong>Die Spielleitung</strong> drückt nach jedem Begriff: richtig oder passen. Sofort kommt der nächste.</li>
+          <li><strong>Die anderen Teams</strong> hören genau hin und rufen „Tabu!“, wenn etwas Verbotenes fällt.</li>
+        </ol>
+        <p>Jeder erratene Begriff bringt <strong>1 Punkt</strong>, jedes „Tabu!“ kostet <strong>1 Punkt</strong>. Passen kostet nur Zeit.</p>
+        <p>Nach dem Sprint stehen alle Begriffe noch einmal da. War etwas falsch gedrückt, einfach antippen.</p>
+      </section>
+    </div>
+
+    <div class="start-actions">
+      <button id="btn-start" class="btn btn-main btn-big">Neues Spiel starten</button>
+      <button id="btn-resume" class="btn btn-big" hidden></button>
+    </div>
+  </main>
+
+  <!-- ==================== SPIEL ==================== -->
+  <main id="view-game" class="stage" hidden>
+    <header class="bar">
+      <span id="round-info" class="round-info"></span>
+      <div class="bar-tools">
+        <button id="btn-undo" class="btn btn-small" title="Strg+Z">Rückgängig</button>
+        <button class="btn btn-small" data-tool="punkte" title="Punkte von Hand korrigieren; gezählt werden sie automatisch"></button>
+        <button class="btn btn-small" data-tool="ton" title="Taste M"></button>
+        <button class="btn btn-small" data-tool="vollbild" title="Taste F"></button>
+        <button id="btn-menu" class="btn btn-small" title="Der Spielstand bleibt gespeichert">Menü</button>
+      </div>
+    </header>
+
+    <div class="announce" aria-live="polite">
+      <h1 id="announce-title"></h1>
+      <p id="announce-text"></p>
+    </div>
+
+    <div class="board">
+      <div id="card" class="card"></div>
+      <div id="side" class="side">
+        <div class="countdown"><span id="countdown"></span></div>
+        <p id="hits" class="hits"></p>
+      </div>
+      <div id="log" class="log"></div>
+    </div>
+
+    <div id="actions" class="actions"></div>
+    <div id="scoreboard" class="scoreboard"></div>
+  </main>
+
+  <!-- ==================== SPIELENDE ==================== -->
+  <main id="view-end" class="end" hidden>
+    <h1 id="end-title"></h1>
+    <ol id="end-list" class="end-list"></ol>
+    <div class="start-actions">
+      <button id="btn-again" class="btn btn-main btn-big">Noch ein Spiel</button>
+      <button id="btn-end-undo" class="btn btn-big">Zurück zur letzten Runde</button>
+      <button id="btn-end-menu" class="btn btn-big">Zum Menü</button>
+    </div>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="../gemeinsam/funk.js"></script>
+  <script src="../gemeinsam/fernseher.js"></script>
+  <script src="begriffe.js"></script>
+  <script src="karten.js"></script>
+  <script src="spiel.js"></script>
+</body>
+</html>

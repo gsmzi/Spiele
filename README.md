@@ -11,7 +11,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 | Wellenlänge | [`wellenlaenge/`](wellenlaenge/) | spielbar |
 | Schätz-Duell (mit „Mehr oder weniger?“) | [`schaetzduell/`](schaetzduell/) | spielbar |
 | Familienduell (mit „Herdentrieb“ und Umfrage-Werkstatt) | [`familienduell/`](familienduell/) | spielbar |
-| Tabu-Sprint | | geplant |
+| Tabu-Sprint | [`tabusprint/`](tabusprint/) | spielbar |
 
 Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „Punkte ändern“: Dann erscheinen Plus und Minus bei jedem Team, „Fertig“ versteckt sie wieder.
 
@@ -19,7 +19,7 @@ Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „P
 
 ## Mit Fernseher und Handy
 
-Alle drei Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Handy steuern, ohne App und ohne Anmeldung. Der Fernseher braucht einen Internet-Browser, sonst geht auch ein PC am Fernseher.
+Alle vier Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Handy steuern, ohne App und ohne Anmeldung. Der Fernseher braucht einen Internet-Browser, sonst geht auch ein PC am Fernseher.
 
 1. Am Fernseher <https://gsmzi.github.io/Spiele/> öffnen. Samsung, LG und Fire TV zeigen gleich die Auswahl für den Fernseher, an anderen Geräten „Fernseher und Handy“ anklicken oder `?tv` an die Adresse hängen.
 2. Ein Spiel aussuchen. Das schaltet Vollbild und Ton ein und zeigt den QR-Code.
@@ -100,6 +100,27 @@ Der letzte Durchgang zählt auf Wunsch doppelt.
 | 1 bis 8 / X | Feld aufdecken / Fehler (auch im Laptop-Fenster) |
 | T | Beratungszeit starten oder anhalten (Herdentrieb) |
 | Strg+Z | letzten Schritt zurücknehmen |
+| F / M | Vollbild / Ton |
+
+## Tabu-Sprint
+
+Eine Person sitzt auf dem heißen Stuhl, mit dem Rücken zum Bild. Alle anderen sehen den Begriff, und ihr Team erklärt ihn, bis sie ihn errät. Wie viele schafft sie, bevor die Zeit um ist?
+
+- **Punkte:** 1 für jeden erratenen Begriff. Jedes „Tabu!“ kostet 1 Punkt, Passen kostet nur Zeit. Unter 0 fällt ein Sprint nie.
+- **Verboten:** der Begriff selbst, Teile davon und die drei Wörter darunter. Die drei Wörter lassen sich im Startmenü abschalten, gut für jüngere Klassen.
+- **Während des Sprints:** Die Spielleitung drückt nur Leertaste (richtig) oder Rücktaste (passen). Die anderen Teams passen auf verbotene Wörter auf, dann `X`. In der Pause ist der Begriff verdeckt.
+- **Nach dem Sprint:** Alle Begriffe stehen noch einmal da. Falsch Gedrücktes durch Antippen ändern, auch den letzten Begriff, falls er gerade noch erraten war. „Sprint wiederholen“ gibt demselben Team neue Begriffe.
+- **Mit Fernseher und Handy:** Das Handy hat große Knöpfe für „Richtig“, „Passen“ und „Tabu!“. Es zeigt den Begriff auch, also nicht zum heißen Stuhl halten.
+- **Begriffe:** über 800 in neun allgemeinen Themen und sechs Fächern (Chemie, Biologie, Physik, Mathe, Informatik, Geschichte und Erdkunde). Sie stehen in [`tabusprint/begriffe.js`](tabusprint/begriffe.js). Nach Änderungen `node werkzeuge/begriffe-pruefen.mjs` ausführen.
+- **Eigene Begriffe:** im Startmenü eintippen, z. B. `Gleichgewichtsreaktion | Pfeil, hin und zurück, Konzentration`. Die verbotenen Wörter dürfen fehlen, und Zeilen aus einer Tabelle lassen sich direkt einfügen.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | weiter, im Sprint: richtig |
+| Rücktaste, Bild↑ | passen |
+| X | Tabu! |
+| T | Sprint anhalten oder fortsetzen |
+| Strg+Z | letzten Schritt zurücknehmen, im Sprint läuft die Uhr dabei weiter |
 | F / M | Vollbild / Ton |
 
 ## Ein neues Spiel hinzufügen

@@ -1,0 +1,178 @@
+/* Tabu-Sprint: helle Karte auf dunklem Weinrot, rechts daneben die Uhr */
+:root {
+  --bg: #3b1220;
+  --panel: #54202f;
+  --panel-deep: #290b15;
+  --line: #8a4a5b;
+  --ink: #fff3e6;
+  --ink-soft: #e6c3c6;
+  --main-ink: #2b0e17;
+  --cross: #ff8d95;
+  --card: #fff3e6;          /* Karte: Fläche, Schrift, Nebensächliches, verbotene Wörter, Erratenes */
+  --card-ink: #2b0e17;
+  --card-soft: #6f4c55;
+  --card-cross: #b8182a;
+  --card-ok: #1f7a3a;
+  --low: #ff8d95;           /* Uhr in den letzten Sekunden */
+  --fit: 170;               /* gleicht aus, wie breit die Schrift läuft: Schriftgröße = Kartenbreite × fit / Textbreite */
+}
+
+/* ==================== SPIEL ==================== */
+.stage { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+/* Im Sprint gehört der ganze Platz der Karte */
+.stage[data-phase="sprint"] { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.stage[data-phase="sprint"] .announce { display: none; }
+
+.board { display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 21vw, 420px); gap: clamp(12px, 2vw, 36px); min-height: 0; }
+
+.card {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--card-ink);
+}
+/* So groß, wie die längste Zeile (--len, geschätzte Breite in Zeichen) und die Zahl der Zeilen es zulassen */
+.term {
+  display: grid;
+  justify-items: inherit;
+  font-size: min(calc(var(--fit) * 1cqw / var(--len)), calc(42cqh / var(--lines)));
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.taboo {
+  display: grid;
+  justify-items: start;
+  margin: 6cqh 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--card-cross);
+  font-size: min(calc(var(--fit) * 0.72cqw / var(--len)), calc(32cqh / var(--words)));
+  font-weight: 700;
+  line-height: 1.16;
+  white-space: nowrap;
+}
+.taboo li { display: flex; align-items: center; gap: 0.45em; }
+.taboo li::before, .mark {
+  content: "";
+  flex: none;
+  width: 0.6em;
+  height: 0.6em;
+  background: currentColor;
+  clip-path: polygon(16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%, 0 16%);
+}
+
+/* Verdeckt: Anleitung vor dem Sprint, „Pause“ mittendrin */
+.card.is-covered { background: var(--panel); color: var(--ink); }
+.brief { display: grid; gap: 4cqh; width: 100%; padding: 0 5cqw; font-size: min(5cqw, 9.4cqh); line-height: 1.22; text-wrap: balance; }
+.brief strong { color: var(--main); }
+
+/* ==================== UHR ==================== */
+.side { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1.4vh; min-width: 0; min-height: 0; }
+.countdown {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--panel-deep);
+}
+.countdown span { position: relative; font-size: min(calc(124cqw / var(--digits, 2)), 80cqh); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+/* Füllstand: sinkt mit der Zeit */
+.countdown::before { content: ""; position: absolute; inset: auto 0 0; height: calc(100% * var(--time, 1)); background: var(--panel); transition: height 0.2s linear; }
+.is-low[data-phase="sprint"] .countdown { color: var(--low); }
+.hits { font-size: clamp(1.3rem, min(3vw, 5vh), 3rem); font-weight: 700; line-height: 1.15; text-align: center; }
+.stage:not([data-phase="sprint"]) .hits { color: var(--ink-soft); font-weight: 600; }
+
+/* ==================== AUSWERTUNG ==================== */
+.log {
+  --gap: clamp(6px, 1.2vh, 14px);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  grid-auto-flow: row;
+  align-content: center;
+  gap: var(--gap);
+  min-height: 0;
+  container-type: size;
+}
+.entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  max-height: 110px;
+  padding: 0 0.8em;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--card-ink);
+  font-size: min(calc(var(--fit) * 0.72cqw / var(--columns) / var(--len)), calc(52cqh / var(--rows)), 2.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: left;
+  white-space: nowrap;
+}
+.entry:hover { border-color: var(--main); }
+.entry small { font-size: max(0.5em, 0.8rem); font-weight: 600; white-space: normal; }
+.entry .mark { width: 0.75em; height: 0.75em; }
+.entry[data-result="richtig"] .mark { color: var(--card-ok); }
+.entry[data-result="richtig"] .mark { clip-path: polygon(12% 46%, 38% 70%, 88% 12%, 100% 26%, 39% 98%, 0 60%); }
+.entry[data-result="tabu"] .mark { color: var(--card-cross); }
+.entry:is([data-result="passen"], [data-result="offen"]) { background: var(--panel); color: var(--ink); }
+.entry[data-result="offen"] small { color: var(--ink-soft); }
+.entry[data-result="passen"] .mark { clip-path: inset(40% 0); }
+.entry[data-result="offen"] { border: 3px dashed var(--ink-soft); }
+.entry[data-result="offen"] .mark { clip-path: circle(28%); }
+
+/* ==================== KNÖPFE ==================== */
+.actions kbd { margin-left: 0.7em; font: inherit; font-size: 0.62em; font-weight: 600; opacity: 0.75; }
+.btn-cross { border-color: var(--cross); color: var(--cross); }
+
+/* ==================== FERNSEHER ==================== */
+.is-display .actions { display: none; }
+.is-display .stage { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.is-display .stage[data-phase="sprint"] { grid-template-rows: auto minmax(0, 1fr) auto; }
+
+/* ==================== HANDY ==================== */
+/* Die Karte bleibt lesbar für die Spielleitung, die Knöpfe sind so groß, dass man nicht hinsehen muss */
+html.is-remote .board { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.is-remote .card { order: 1; height: min(46vw, 260px); }
+.is-remote .stage[data-phase="bereit"] .card { height: auto; container-type: normal; padding: 18px 16px; }
+.is-remote .brief { gap: 10px; padding: 0; font-size: 1.05rem; line-height: 1.35; }
+.is-remote .side { grid-template: none / 1fr 1fr; align-items: center; }
+.is-remote .countdown { height: 64px; }
+.is-remote .countdown span { font-size: 2.6rem; }
+.is-remote .hits { font-size: 1.5rem; }
+.is-remote .log { grid-template: none / minmax(0, 1fr); container-type: normal; }
+.is-remote .entry { min-height: 48px; font-size: 1.1rem; white-space: normal; }
+.is-remote .actions kbd { display: none; }
+.is-remote .stage[data-phase="sprint"]:not(.is-paused) .actions .btn-main { padding: 1.5em 1em; font-size: 1.5rem; }
+.is-remote .stage[data-phase="sprint"] .actions .btn { padding-block: 1em; }
+
+@media (max-width: 720px) {
+  html:not(.is-display) .stage { grid-template-rows: none; }
+  html:not(.is-display) .board { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  html:not(.is-display) .card { order: 1; height: min(46vw, 260px); }
+  html:not(.is-display) .stage[data-phase="bereit"] .card { height: auto; container-type: normal; padding: 18px 16px; }
+  html:not(.is-display) .brief { gap: 10px; padding: 0; font-size: 1.05rem; line-height: 1.35; }
+  html:not(.is-display) .side { grid-template: none / 1fr 1fr; align-items: center; }
+  html:not(.is-display) .countdown { height: 64px; }
+  html:not(.is-display) .countdown span { font-size: 2.6rem; }
+  html:not(.is-display) .log { grid-template: none / minmax(0, 1fr); container-type: normal; }
+  html:not(.is-display) .entry { min-height: 48px; font-size: 1.1rem; white-space: normal; }
+  html:not(.is-display) .actions kbd { display: none; }
+  html:not(.is-display) .stage[data-phase="sprint"] .actions .btn { flex: 1 1 auto; }
+  html:not(.is-display) .stage[data-phase="sprint"] .actions .btn-main { flex-basis: 100%; padding: 1.1em 1em; font-size: 1.4rem; }
+}

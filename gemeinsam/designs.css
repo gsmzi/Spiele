@@ -96,6 +96,12 @@ html:is([data-design="blau"], [data-design="team"]) .pot { order: 3; }
 html:is([data-design="blau"], [data-design="team"]) .flap:not(.is-open)::after { content: none; }
 html:is([data-design="blau"], [data-design="team"]) .flap-number { justify-self: start; padding-left: 0.6em; color: inherit; }
 
+/* Karte im Tabu-Sprint: Begriff links, bis an den Bildschirmrand */
+@media (min-width: 721px) {
+  html:is([data-design="blau"], [data-design="team"]):not(.is-remote) .card { justify-items: start; margin-left: calc(-1 * var(--px)); padding-left: var(--px); }
+  html:is([data-design="blau"], [data-design="team"]):not(.is-remote) .brief { padding-left: 0; }
+}
+
 /* Fehlerlampen als Kreuze */
 html:is([data-design="blau"], [data-design="team"]) .lamp { border: 0; border-radius: 0; background: var(--ink); opacity: 0.25; clip-path: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%); }
 html:is([data-design="blau"], [data-design="team"]) .lamp.is-on { opacity: 1; }
@@ -119,6 +125,11 @@ html[data-design="blau"] {
   --face: #fff;
   --cover: #fff;
   --needle: #0a1a2c;
+  --card: #fff;
+  --card-ink: #0a1a2c;
+  --card-cross: #b3121c;
+  --low: #ffcc00;
+  --fit: 188;
   --font: "Barlow Semi Condensed", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
 }
 html[data-design="blau"] .announce h1 { color: var(--ink); }
@@ -151,6 +162,7 @@ html[data-design="blau"] .flap.is-late { background: #c6d6e6; }
 html[data-design="blau"] :is(.flap-points, .flap.is-late .flap-points) { background: transparent; }
 html[data-design="blau"] .group.is-alone { background: #c6d6e6; }
 html[data-design="blau"] .group.is-selected { outline-color: var(--main); }
+html[data-design="blau"] .countdown { background: none; }
 html[data-design="blau"] :is(.end-name, .result-gain) { color: var(--ink); }
 html[data-design="blau"] .end-row::before { height: 9px; }
 html[data-design="blau"] .marker.is-dim .marker-label { background: var(--panel-deep); }
@@ -176,6 +188,11 @@ html[data-design="team"] {
   --face: #fff;
   --cover: #fff;
   --needle: #151515;
+  --card: #fff;
+  --card-ink: #151515;
+  --card-cross: #b3121c;
+  --low: #b3121c;
+  --fit: 150;
   --font: "Roboto Slab", "Rockwell", system-ui, sans-serif;
 }
 html[data-design="team"] :is(.btn-main, .choice[aria-pressed="true"], .flag, .group-gain) { color: #fff; }
@@ -216,6 +233,8 @@ html[data-design="team"].has-turn .flap.is-open { box-shadow: none; }
 html[data-design="team"] .flap.is-late { background: #e2e2df; box-shadow: none; }
 html[data-design="team"] :is(.flap-points, .flap.is-late .flap-points) { background: transparent; }
 html[data-design="team"] .pot { padding: 0; background: none; color: var(--ink); font-size: 2.4em; text-align: right; }
+html[data-design="team"] .brief strong { color: var(--ink); }
+html[data-design="team"] .countdown { background: rgba(255, 255, 255, 0.25); }
 html[data-design="team"] .group { background: var(--panel); }
 html[data-design="team"] .group.is-alone { background: transparent; box-shadow: inset 0 0 0 3px var(--panel); }
 html[data-design="team"] :is(.end-name, .result-gain) { color: var(--ink); }
@@ -250,6 +269,11 @@ html[data-design="kreis"] {
   --face: #fff;
   --cover: #f04a0e;
   --needle: #1b1b1b;
+  --card: #1b1b1b;
+  --card-ink: #fff;
+  --card-cross: #ff9e73;
+  --card-ok: #8fe0a0;
+  --low: #fff;
   --font: "Cabin", "Gill Sans", system-ui, sans-serif;
 }
 html[data-design="kreis"] :is(.btn, .choice, .design-choice, .bet, .adjust, .tip-status, .gain, .marker-label, .flag, .duel-value, .chip, .pot, .group-gain, .seat, .prompt-unit) { border-radius: 999px; }
@@ -289,6 +313,22 @@ html[data-design="kreis"] .prompt-unit { max-width: 78%; padding: 0; background:
 html[data-design="kreis"] .prompt-unit.is-long { font-size: clamp(1.1rem, min(15cqh, 14cqw), 7rem); }
 html[data-design="kreis"] .prompt:has(.prompt-unit) .prompt-clock { color: #fff; font-size: clamp(1.2rem, min(11cqh, 10cqw), 5rem); }
 
+html[data-design="kreis"] :is(.card, .entry) { border-radius: 40px; }
+html[data-design="kreis"] .countdown { overflow: visible; border-radius: 0; background: none; }
+html[data-design="kreis"] .countdown::before { content: none; }
+html[data-design="kreis"] .countdown span {
+  display: grid;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  border-radius: 50%;
+  place-items: center;
+  background:
+    radial-gradient(closest-side, var(--main) 79%, transparent 79.5%),
+    conic-gradient(var(--main-pale) calc((1 - var(--time, 1)) * 100%), var(--main) 0);
+  color: #fff;
+  font-size: calc(88 * min(1cqw, 1cqh) / var(--digits, 2));
+}
+
 html[data-design="kreis"] .lamp { display: grid; border: 0; border-radius: 50%; background: #e4e4e2; place-items: center; }
 html[data-design="kreis"] .lamp.is-on { background: var(--ink); }
 html[data-design="kreis"] .lamp.is-on::after { content: ""; width: 0.8em; height: 0.8em; background: #fff; clip-path: polygon(16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%, 0 16%); }
@@ -323,31 +363,34 @@ html[data-design="kreis"] :is(.prompt-clock, .clock).is-over { color: var(--aler
 }
 
 /* ==================== BILDER AUF DER STARTSEITE ==================== */
-html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"]) { fill: #083f78; }
+html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"]) { fill: #083f78; }
 html[data-design="blau"] .game svg [fill="#0c1936"] { fill: #0b56a3; }
-html[data-design="blau"] .game svg :is([fill="#fff1d0"], [fill="#fff6e8"], [fill="#fff6e2"]) { fill: #fff; }
+html[data-design="blau"] .game svg :is([fill="#fff1d0"], [fill="#fff6e8"], [fill="#fff6e2"], [fill="#fff3e6"]) { fill: #fff; }
 html[data-design="blau"] .game svg [fill="#ffd658"] { fill: #ffcc00; }
 html[data-design="blau"] .game svg [stroke="#12254d"] { stroke: #083f78; }
 
 html[data-design="team"] .game:nth-child(1) { background: #ff9068; }
 html[data-design="team"] .game:nth-child(2) { background: #93e283; }
 html[data-design="team"] .game:nth-child(3) { background: #6fcfff; }
+html[data-design="team"] .game:nth-child(4) { background: #ffd658; }
 html[data-design="team"] .game .facts { color: var(--ink); }
-html[data-design="team"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"]) { fill: rgba(255, 255, 255, 0.55); }
+html[data-design="team"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"]) { fill: rgba(255, 255, 255, 0.55); }
 html[data-design="team"] .game svg [fill="#0c1936"] { fill: rgba(0, 0, 0, 0.18); }
-html[data-design="team"] .game svg :is([fill="#fff1d0"], [fill="#fff6e2"], [fill="#ffd658"]) { fill: #fff; }
+html[data-design="team"] .game svg :is([fill="#fff1d0"], [fill="#fff6e2"], [fill="#ffd658"], [fill="#fff3e6"]) { fill: #fff; }
+html[data-design="team"] .game svg .seat-person { fill: #151515; }
 html[data-design="team"] .game svg [fill="#fff6e8"] { fill: #151515; }
 html[data-design="team"] .game svg [stroke="#fff6e8"] { stroke: #151515; }
 html[data-design="team"] .game svg path[stroke="#2b1e3a"][fill="none"] { stroke: #fff; }
 html[data-design="team"] .game svg [stroke="#12254d"] { stroke: transparent; }
 
-html[data-design="kreis"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"]) { fill: #fff; }
+html[data-design="kreis"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"]) { fill: #fff; }
 html[data-design="kreis"] .game svg [fill="#0c1936"] { fill: #dcdcda; }
 html[data-design="kreis"] .game svg [fill="#fff1d0"] { fill: #f7f7f6; }
 html[data-design="kreis"] .game svg [fill="#ffd658"] { fill: #f04a0e; }
-html[data-design="kreis"] .game svg :is([fill="#fff6e8"], [fill="#fff6e2"]) { fill: #1b1b1b; }
+html[data-design="kreis"] .game svg :is([fill="#fff6e8"], [fill="#fff6e2"], [fill="#fff3e6"]) { fill: #1b1b1b; }
 html[data-design="kreis"] .game svg [stroke="#fff6e8"] { stroke: #1b1b1b; }
-html[data-design="kreis"] .game svg :is(path[stroke="#2b1e3a"][fill="none"], [stroke="#101d3d"]) { stroke: #fff; }
+html[data-design="kreis"] .game svg :is(path[stroke="#2b1e3a"][fill="none"], [stroke="#101d3d"], [stroke="#2b0e17"]) { stroke: #fff; }
+html[data-design="kreis"] .game svg [stroke="#c4212f"] { stroke: #ff9e73; }
 html[data-design="kreis"] .game svg [stroke="#12254d"] { stroke: transparent; }
 
 /* ==================== HANDY ==================== */
