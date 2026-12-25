@@ -44,6 +44,12 @@
           <div id="time-choices" class="choices" role="group" aria-label="Beratungszeit"></div>
         </div>
 
+        <div id="tips-section">
+          <h2>Antworten abgeben</h2>
+          <div id="tips-choices" class="choices" role="group" aria-label="Wer trägt die Antworten ein?"></div>
+          <p id="tips-info" class="hint" aria-live="polite"></p>
+        </div>
+
         <h2 id="double-title"></h2>
         <div id="double-choices" class="choices" role="group" aria-labelledby="double-title"></div>
 
@@ -67,8 +73,10 @@
         </div>
         <div id="rules-herde">
           <ol>
-            <li>Alle Teams schreiben geheim eine Antwort auf. Richtig oder falsch gibt es nicht.</li>
-            <li>Auf Kommando halten alle ihre Zettel hoch, die Spielleitung tippt die Antworten ein.</li>
+            <li data-tips="zettel">Alle Teams schreiben geheim eine Antwort auf. Richtig oder falsch gibt es nicht.</li>
+            <li data-tips="zettel">Auf Kommando halten alle ihre Zettel hoch, die Spielleitung tippt die Antworten ein.</li>
+            <li data-tips="handys">Jedes Team scannt den QR-Code mit einem Handy und tippt sein Team an.</li>
+            <li data-tips="handys">Alle Teams beraten und schicken geheim eine Antwort ab. Richtig oder falsch gibt es nicht.</li>
             <li>Gleiche Antworten finden von selbst zusammen. Was dasselbe meint, legt die Spielleitung mit zwei Klicks zusammen.</li>
           </ol>
           <p><strong>1 Punkt</strong> gibt es für jedes Team mit derselben Antwort: Sind sich drei Teams einig, bekommt jedes 3 Punkte. Wer allein dasteht, geht leer aus.</p>
@@ -121,6 +129,7 @@
     <header class="bar">
       <span id="round-info" class="round-info"></span>
       <div class="bar-tools">
+        <button id="btn-join" class="btn btn-small" title="Damit verbinden sich die Handys der Teams" hidden></button>
         <button id="btn-secret" class="btn btn-small" title="Zweites Fenster für den Laptop mit allen Antworten"></button>
         <button id="btn-undo" class="btn btn-small" title="Strg+Z">Rückgängig</button>
         <button class="btn btn-small" data-tool="ton" title="Taste M"></button>
@@ -142,6 +151,7 @@
 
     <div class="board">
       <div id="flaps" class="flaps"></div>
+      <div id="join" class="join" hidden></div>
       <div id="prompt" class="prompt">
         <div id="prompt-text" class="prompt-text"></div>
         <div id="prompt-clock" class="prompt-clock"></div>
@@ -169,6 +179,8 @@
   <script src="../gemeinsam/basis.js"></script>
   <script src="../gemeinsam/funk.js"></script>
   <script src="../gemeinsam/fernseher.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="../gemeinsam/qr.js"></script>
   <script src="tafeln.js"></script>
   <script src="fragen.js"></script>
   <script src="antworten.js"></script>

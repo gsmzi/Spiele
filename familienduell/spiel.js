@@ -2,6 +2,8 @@
  * Familienduell mit zwei Spielarten (state.mode) und ihren Phasen (state.phase):
  *   duell:  spielen (ein Team rät) → klauen (nach drei Fehlern) → fertig (Punkte sind vergeben)
  *   herde:  frage → antworten (eintragen) → gruppen (zusammenlegen) → fertig
+ * Antworten die Teams beim Herdentrieb am eigenen Handy (state.handys, siehe team.html), kommt vor
+ * der ersten Frage verbinden (QR-Code) dazu, und antworten entfällt, sobald alle Antworten da sind.
  */
 (function () {
   'use strict';
@@ -22,6 +24,7 @@
   const MIN_HERD = 3;       // mit zwei Teams hätten beide immer gleich viele Punkte
   const STRIKE_MS = 1300;   // so lange steht das große X im Bild
   const REVEAL_MS = 750;    // Abstand beim Aufdecken der restlichen Antworten
+  const MAX_ANSWER = 40;    // Zeichen beim Herdentrieb
 
   const MODES = [
     ['duell', 'Familienduell', 'Die häufigsten Antworten finden, drei Fehler, dann wird geklaut'],
@@ -67,12 +70,13 @@
   const settings = Object.assign({
     mode: 'duell',
     topics: { duell: FAMILIENDUELL_TAFELN.map(g => g.id), herde: FAMILIENDUELL_FRAGEN.map(g => g.id) },
-    turns: 2, rounds: 8, seconds: 60, doubleLast: true,
+    turns: 2, rounds: 8, seconds: 60, doubleLast: true, tips: 'zettel',
     answersOnPhone: true      // Handy als Steuerung: alle Antworten zeigen oder selbst mitraten
   }, store.get(KEY.settings, {}));
 
   const teamSetup = Basis.createTeamSetup($('team-setup'));
   const teamCount = () => teamSetup.getTeams().length;
+  const phoneSetting = TeamHandys.createSetting($('tips-choices'), $('tips-info'), settings, change);
 
   function change(update) {
     update();
@@ -115,10 +119,11 @@
     if (herd) renderChoices($('round-choices'), ROUNDS.map(n => [n, n]), n => n === settings.rounds, n => { settings.rounds = n; });
     else renderChoices($('round-choices'), TURNS.map(n => [n, `${n}-mal`]), n => n === settings.turns, n => { settings.turns = n; });
     renderChoices($('time-choices'), TIMES, s => s === settings.seconds, s => { settings.seconds = s; });
+    phoneSetting.render();
     $('double-title').textContent = herd ? 'Letzte Runde' : 'Letzter Durchgang';
     renderChoices($('double-choices'), DOUBLE, d => d === settings.doubleLast, d => { settings.doubleLast = d; });
 
-    $('own-details').hidden = $('time-section').hidden = $('rules-herde').hidden = !herd;
+    $('own-details').hidden = $('time-section').hidden = $('tips-section').hidden = $('rules-herde').hidden = !herd;
     $('survey-section').hidden = $('rules-duell').hidden = herd;
     const ready = Umfragen.boards().length;
     $('survey-info').textContent = Umfragen.size ? `${Umfragen.size === 1 ? '1 Frage' : `${Umfragen.size} Fragen`} angelegt, ${ready} davon spielbar.` : '';
@@ -150,6 +155,8 @@
   let notice = '';            // Meldung zur letzten Eingabe
   let revealing = false;      // Die restlichen Antworten klappen gerade auf
   let selected = null;        // Herdentrieb: angeklickte Gruppe
+  let joinOpen = false;       // Herdentrieb: QR-Code für die Handys der Teams ist mitten im Spiel eingeblendet
+  let fromHost = null;        // Anzeige am Fernseher: { url, counts, given } vom Gerät der Spielleitung
   let shownOpen = new Set();  // Diese Felder waren beim letzten Zeichnen schon offen
   const history = Basis.createHistory();
   const sequence = Basis.createSequence();
@@ -174,7 +181,7 @@
   function setupRound() {
     notice = '';
     selected = null;
-    revealing = false;
+    revealing = joinOpen = false;
     if (state.mode === 'duell') {
       state.board = Basis.drawUnused(boardsFor(state.topics), b => b.id, KEY.usedBoards, state.board && state.board.id);
       state.phase = 'spielen';
@@ -188,6 +195,7 @@
       state.question = Basis.drawUnused(questionsFor(state.topics), q => q.id, KEY.usedQuestions, state.question && state.question.id);
       state.phase = 'frage';
       state.answers = {};
+      state.sent = {};       // Teams, deren Antwort vom eigenen Handy kam
       state.groups = [];
       state.gains = null;
       timer.reset(state.seconds);
@@ -204,8 +212,15 @@
     const rounds = mode === 'duell'
       ? plannedRounds(teams.length, boardsFor(topics).length)
       : Math.min(settings.rounds, questionsFor(topics).length);
-    state = { mode, topics, teams, round: 1, rounds, seconds, doubleLast, board: null, question: null };
+    state = {
+      mode, topics, teams, round: 1, rounds, seconds, doubleLast, board: null, question: null,
+      game: Date.now(), handys: mode === 'herde' && phoneSetting.active
+    };
     setupRound();
+    if (state.handys) {
+      phones.open();
+      if (state.teams.some((_, i) => !phones.count(i))) state.phase = 'verbinden';
+    }
     persist();
     play('weiter');
     show('game');
@@ -222,6 +237,8 @@
       history.clear();
       timer.reset(state.seconds);
     }
+    // Kennt niemand mehr den alten QR-Code, erscheint gleich ein neuer.
+    if (state.handys) joinOpen = !phones.open() && state.phase !== 'verbinden';
     show('game');
   }
 
@@ -230,10 +247,19 @@
     sequence.cancel();
     clearStrike();
     const before = state.round;
+    const { answers, sent } = state;
+    const key = state.handys && questionKey();
     state = history.pop();
+    // Antworten vom Handy gehören dem Team: Bei derselben Frage bleiben sie, das Handy schickt sie nicht noch einmal.
+    if (key && state.handys && key === questionKey()) {
+      for (const i of Object.keys(sent)) {
+        state.sent[i] = true;
+        state.answers[i] = answers[i];
+      }
+    }
     notice = '';
     selected = null;
-    revealing = false;
+    revealing = joinOpen = false;
     if (state.round !== before) timer.reset(state.seconds);
     persist();
     show('game');
@@ -244,6 +270,7 @@
     history.push(state);
     notice = '';
     selected = null;
+    joinOpen = false;
     update();
     persist();
     if (sound) play(sound);
@@ -384,10 +411,12 @@
   function goTo(phase) {
     if (timer.running) timer.toggle();
     act(() => { state.phase = phase; });
-    if (phase === 'antworten') document.querySelector('.tip-input').focus();
+    const field = document.querySelector('.tip-input');
+    if (phase === 'antworten' && field) field.focus();
   }
 
   function showGroups() {
+    if (timer.running) timer.toggle();
     act(() => {
       state.phase = 'gruppen';
       state.groups = [];
@@ -434,6 +463,63 @@
     }, state.groups.some(g => g.members.length > 1) ? 'gut' : 'daneben');
   }
 
+  // ==================== HANDYS DER TEAMS (HERDENTRIEB) ====================
+  const phones = TeamHandys.createHost({ page: 'familienduell/team.html', view: teamView, onTip: receiveAnswer, onChange: refreshAnswers });
+  const phoneCount = i => (fromHost ? fromHost.counts[i] : phones.count(i));
+  const hasAnswer = i => (fromHost ? fromHost.given[i] : Boolean((state.answers[i] || '').trim()));
+  const allAnswered = () => state.teams.every((_, i) => hasAnswer(i));
+  const questionKey = () => `${state.game}:${state.round}:${state.question.id}`;
+  // Solange Antworten noch geheim sind, stehen sie weder am Fernseher noch auf fremden Handys.
+  const isSecret = () => state.handys && ['verbinden', 'frage', 'antworten'].includes(state.phase);
+
+  function receiveAnswer(team, key, text) {
+    if (!state || !state.handys || $('view-game').hidden || !state.teams[team] || key !== questionKey()) return false;
+    if (state.phase !== 'frage' && state.phase !== 'antworten') return false;
+    if (typeof text !== 'string' || !text.trim() || text.length > MAX_ANSWER) return false;
+    state.answers[team] = text;
+    state.sent[team] = true;
+    persist();
+    play('weiter');
+    refreshAnswers();
+    return true;
+  }
+
+  function refreshAnswers() {
+    if (!state || !state.handys || $('view-game').hidden) return;
+    TeamHandys.refreshCards($('scoreboard'), herdControls);
+    $('announce-text').textContent = announcement()[1];
+    updatePrimary();
+    sync();
+  }
+
+  function sync() {
+    Fernseher.push();
+    phones.push();
+  }
+
+  // Was die Handys der Teams sehen; fremde Antworten erst, wenn die Punkte vergeben sind
+  function teamView() {
+    if (!state) return { phase: 'pause', teams: [] };
+    if (!state.handys) return { phase: 'aus', teams: [] };
+    const teams = state.teams.map(({ name, color, score }, i) => ({ name, color, score, phones: phones.count(i) }));
+    if (!$('view-end').hidden) return { phase: 'ende', teams };
+    if ($('view-game').hidden) return { phase: 'pause', teams };
+    if (state.phase === 'verbinden') return { phase: 'verbinden', teams };
+    const next = {
+      phase: state.phase, teams, key: questionKey(), round: state.round, rounds: state.rounds, topic: state.question.topic,
+      title: state.question.text, given: teams.map((_, i) => hasAnswer(i)), seconds: state.seconds, timer: timer.save()
+    };
+    if (state.phase === 'fertig') {
+      const matesOf = i => (state.groups.find(g => g.members.some(m => m.team === i)) || { members: [] }).members.filter(m => m.team !== i);
+      next.result = {
+        title: state.question.text, gains: state.gains,
+        answers: teams.map((_, i) => (state.answers[i] || '').trim()),
+        herds: teams.map((_, i) => matesOf(i).map(m => teamName(m.team)))
+      };
+    }
+    return next;
+  }
+
   // ==================== WEITER ====================
   const restHidden = () => state.open.length + state.late.length < state.board.answers.length;
 
@@ -445,7 +531,9 @@
       return restHidden() || revealing ? ['Restliche Antworten zeigen', revealRest, revealing] : [further, nextRound, false];
     }
     switch (state.phase) {
-      case 'frage': return ['Zettel hoch!', () => goTo('antworten'), false];
+      case 'verbinden': return ['Los geht’s', () => goTo('frage'), false];
+      case 'frage': return [!state.handys ? 'Zettel hoch!' : allAnswered() ? 'Antworten vergleichen' : 'Fehlende Antworten eintragen',
+        () => (state.handys && allAnswered() ? showGroups() : goTo('antworten')), false];
       case 'antworten': return ['Antworten vergleichen', showGroups, written().length < 2];
       case 'gruppen': return ['Punkte vergeben', scoreGroups, false];
       default: return [further, nextRound, false];
@@ -460,7 +548,7 @@
   }
 
   // ==================== ANZEIGE ====================
-  const timer = Basis.createTimer(renderTimer, () => play('zeit'), Fernseher.push);
+  const timer = Basis.createTimer(renderTimer, () => play('zeit'), () => sync());
 
   function renderTimer() {
     Basis.renderTimerButton(document.querySelector('.timer'), timer);
@@ -485,16 +573,19 @@
     }
     if (view === 'end') Basis.renderRanking($('end-title'), $('end-list'), state.teams);
     link.push();
-    Fernseher.push();
+    sync();
   }
 
   function announcement() {
+    if (state.phase === 'verbinden') return TeamHandys.joinText();
     if (state.mode === 'herde') {
       const double = isDouble() ? 'Letzte Runde, doppelte Punkte! ' : '';
       const herd = state.phase === 'fertig' && state.groups[0].members;
       return [state.question.text, {
-        frage: `${double}Schreibt eine einzige Antwort auf.`,
-        antworten: 'Die Spielleitung trägt die Antworten ein, wer keine hat, bleibt leer.',
+        frage: double + (!state.handys ? 'Schreibt eine einzige Antwort auf.'
+          : allAnswered() ? 'Alle Antworten sind da!' : 'Beratet leise und schickt eine einzige Antwort vom Handy ab.'),
+        antworten: state.handys ? 'Wer noch nichts geschickt hat, sagt die Antwort jetzt der Spielleitung.'
+          : 'Die Spielleitung trägt die Antworten ein, wer keine hat, bleibt leer.',
         gruppen: Fernseher.isDisplay ? 'Was dasselbe meint, kommt zusammen.'
           : selected === null ? 'Meinen zwei Karten dasselbe? Nacheinander anklicken legt sie zusammen.'
           : 'Jetzt die Karte anklicken, die dasselbe meint.',
@@ -549,10 +640,13 @@
   }
 
   function renderHerd() {
-    const cards = state.phase === 'gruppen' || state.phase === 'fertig';
-    $('prompt').hidden = cards;
+    const joining = state.phase === 'verbinden' || joinOpen;
+    const cards = !joining && (state.phase === 'gruppen' || state.phase === 'fertig');
+    $('join').hidden = !joining;
+    $('prompt').hidden = joining || cards;
     $('herd').hidden = !cards;
-    $('prompt-text').textContent = state.phase === 'antworten' ? 'Zettel hoch!' : 'Was schreiben die anderen wohl auch?';
+    if (joining) TeamHandys.renderQr($('join'), fromHost ? fromHost.url : phones.url);
+    $('prompt-text').textContent = state.phase !== 'antworten' ? 'Was schreiben die anderen wohl auch?' : state.handys ? 'Wer fehlt noch?' : 'Zettel hoch!';
     if (!cards) return;
     $('herd').replaceChildren(...state.groups.map(({ members }, i) => {
       // Schreibweisen derselben Antwort erscheinen nur einmal, zusammengelegte nebeneinander
@@ -567,6 +661,13 @@
         el('div', { class: 'group-teams' }, ...members.map(m => el('span', { class: 'chip', vars: { '--team': state.teams[m.team].color } }, teamName(m.team)))),
         gain ? el('span', { class: 'group-gain' }, `+${gain}`) : null);
     }));
+  }
+
+  // Hauptknopf anpassen, ohne ihn neu zu erzeugen: Er könnte gerade gedrückt werden.
+  function updatePrimary() {
+    const [label, , disabled] = nextStep();
+    $('btn-primary').textContent = label;
+    $('btn-primary').disabled = disabled;
   }
 
   function renderActions() {
@@ -611,15 +712,24 @@
   }
 
   function tipField(i) {
-    const input = el('input', { class: 'tip-input', type: 'text', maxlength: 40, autocomplete: 'off', placeholder: 'Antwort', 'aria-label': `Antwort von ${teamName(i)}` });
+    const input = el('input', { class: 'tip-input', type: 'text', maxlength: MAX_ANSWER, autocomplete: 'off', placeholder: 'Antwort', 'aria-label': `Antwort von ${teamName(i)}` });
     input.value = state.answers[i] || '';
     input.addEventListener('input', () => {
       state.answers[i] = input.value;
       persist();
-      Fernseher.push();
-      $('btn-primary').disabled = written().length < 2;
+      sync();
+      updatePrimary();
     });
     return el('div', { class: 'tip' }, input);
+  }
+
+  // Eigene Handys: Die Spielleitung trägt nur für Teams ohne Handy ein, und das nur, wo es niemand sieht.
+  function herdControls(i) {
+    const enter = state.phase === 'antworten' || (isSecret() && state.phase === 'frage' && Fernseher.isRemote && !phoneCount(i));
+    if (isSecret() && (Fernseher.isDisplay || state.sent[i] || !enter)) {
+      return TeamHandys.status(phoneCount(i), { joining: state.phase === 'verbinden', ready: hasAnswer(i), given: 'Antwort ist da' });
+    }
+    return enter ? tipField(i) : null;
   }
 
   function gainOf(i) {
@@ -635,6 +745,8 @@
     $('round-info').textContent = `Runde ${state.round} von ${state.rounds} · ${(state.board || state.question).topic}`;
     $('btn-undo').disabled = history.size === 0;
     $('btn-secret').hidden = !duel;
+    $('btn-join').hidden = !state.handys || state.phase === 'verbinden';
+    $('btn-join').textContent = joinOpen ? 'QR-Code schließen' : 'QR-Code für Teams';
 
     const [title, text] = announcement();
     $('announce-title').textContent = title;
@@ -642,30 +754,34 @@
 
     $('flaps').hidden = !duel;
     if (duel) {
-      $('prompt').hidden = $('herd').hidden = true;
+      $('prompt').hidden = $('herd').hidden = $('join').hidden = true;
       renderFlaps();
     } else renderHerd();
     Basis.renderScoreboard($('scoreboard'), state.teams, {
       active: guessing() ? (state.phase === 'klauen' ? state.waiting[0] : state.playing) : -1,
       delta: gainOf,
-      extra: i => (duel ? roleButton(i) : state.phase === 'antworten' ? tipField(i) : null),
+      extra: duel ? roleButton : herdControls,
       onAdjust: adjustScore
     });
     renderActions();
     renderSecretButton();
     link.push();
-    Fernseher.push();
+    sync();
   }
 
   // ==================== FERNSEHER ====================
   function tvSnapshot() {
     if ($('view-game').hidden && $('view-end').hidden) return { view: 'start' };
     const { topics, ...shared } = state;
-    return { view: $('view-end').hidden ? 'game' : 'end', notice, revealing, selected, timer: timer.save(), state: shared };
+    if (isSecret()) shared.answers = {};
+    const handys = state.handys ? {
+      url: phones.url, counts: state.teams.map((_, i) => phones.count(i)), given: state.teams.map((_, i) => hasAnswer(i))
+    } : null;
+    return { view: $('view-end').hidden ? 'game' : 'end', notice, revealing, selected, joinOpen, handys, timer: timer.save(), state: shared };
   }
 
   function showOnTv(next) {
-    ({ state, notice, revealing, selected } = next);
+    ({ state, notice, revealing, selected, joinOpen, handys: fromHost } = next);
     timer.load(next.timer);
     if (next.view === 'game' && !$('view-game').hidden) render();
     else show(next.view);
@@ -728,6 +844,7 @@
   $('btn-start').addEventListener('click', startClicked);
   $('btn-resume').addEventListener('click', resume);
   $('btn-undo').addEventListener('click', undo);
+  $('btn-join').addEventListener('click', () => { joinOpen = !joinOpen; render(); });
   $('btn-menu').addEventListener('click', openMenu);
   $('btn-secret').addEventListener('click', openSecretWindow);
   $('btn-survey').addEventListener('click', openSurveys);

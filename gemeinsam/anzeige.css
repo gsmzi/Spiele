@@ -75,8 +75,6 @@ html.is-remote .game .facts { display: none; }
 .tv-big { font-size: 1.5em; font-weight: 700; line-height: 1.2; }
 .tv-card p:last-child { max-width: 44ch; color: var(--ink-soft); }
 
-.qr { display: block; border-radius: 10px; background: #fff; }
-.qr path { fill: #000; }
 .tv-card .qr { width: min(48vh, 70vw); height: min(48vh, 70vw); }
 
 .tv-lost {

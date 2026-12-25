@@ -57,7 +57,7 @@ Zwei Spielarten mit denselben Daten, wählbar im Startmenü:
 Die letzte Runde zählt auf Wunsch doppelt.
 
 - **Eigene Handys der Teams:** Im Startmenü bei „Tipps abgeben“ auf „Teams am eigenen Handy“ stellen (nur in der Online-Fassung). Vor der ersten Frage erscheint ein QR-Code: Ein Handy pro Team scannt ihn, tippt das eigene Team an und schickt ab dann die Tipps selbst. Am großen Bildschirm steht bis zur Auflösung nur, wer schon getippt hat. Das geht am Beamer genauso wie mit Fernseher und Handy; dort gibt es also zwei QR-Codes, erst den für die Spielleitung, dann den für die Teams.
-- **Später dazukommen:** „QR-Code für Teams“ blendet den Code jederzeit wieder ein. Für Teams ohne Handy trägt die Spielleitung den Tipp ein.
+- **Später dazukommen:** „QR-Code für Teams“ blendet den Code jederzeit wieder ein. Für Teams ohne Handy trägt die Spielleitung den Tipp ein. Beim Wechsel zu einem anderen Spiel mit Team-Handys bleiben alle verbunden, neu scannen muss niemand.
 - **Zahlen eintippen:** `1.234,5`, `1,5 Mio` und `ca. 300 km` werden verstanden. Unter dem Feld steht sofort, wie die Eingabe gelesen wurde.
 - **Fragen:** stehen in [`schaetzduell/daten.js`](schaetzduell/daten.js), jede mit Quelle. Nach Änderungen `node werkzeuge/schaetzdaten-pruefen.mjs` ausführen: Das vergleicht die Zahlen mit Wikipedia und Weltbank.
 - **Eigene Fragen:** im Startmenü eintippen, z. B. `Wie viele Fenster hat unsere Schule? | 412 | Fenster`. Bei Jahreszahlen als Einheit `Jahr` schreiben.
@@ -79,6 +79,7 @@ Zwei Spielarten, wählbar im Startmenü:
 
 Der letzte Durchgang zählt auf Wunsch doppelt.
 
+- **Eigene Handys der Teams (Herdentrieb):** Im Startmenü bei „Antworten abgeben“ auf „Teams am eigenen Handy“ stellen. Alles Weitere geht wie beim [Schätz-Duell](#schätz-duell): QR-Code scannen, Team antippen, Antwort abschicken. Sind alle Antworten da, geht es direkt zum Vergleichen. Dass „Fahrrad“ und „Rad“ dasselbe meinen, entscheidet weiter die Spielleitung.
 - **Antworten prüfen:** Genannte Antwort eintippen und Enter drücken. Tippfehler, Mehrzahl und gängige andere Namen („Spatz“ für „Haussperling“) erkennt das Spiel. Hat es sich geirrt: `Strg+Z` und das richtige Feld anklicken.
 - **Laptop-Fenster:** Zeigt der Spielleitung alle Antworten zum Anklicken, dann muss niemand tippen. Das Fenster auf dem Laptop lassen, das Spiel auf den Beamer ziehen (Windows+P → „Erweitern“).
 - **Buzzer-Duell:** Vor der ersten Antwort auf „spielt“ bei dem Team klicken, das schneller war.

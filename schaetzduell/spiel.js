@@ -31,7 +31,6 @@
   const TIMES = [[0, 'Ohne'], [30, '30 Sekunden'], [60, '1 Minute'], [90, '1½ Minuten'], [120, '2 Minuten']];
   const VOTES = [['teams', 'Teams tippen'], ['aufstehen', 'Alle stehen auf']];
   const DOUBLE = [[true, 'Doppelte Punkte'], [false, 'Zählt normal']];
-  const TIPS = [['zettel', 'Spielleitung trägt ein'], ['handys', 'Teams am eigenen Handy']];
   const MAX_TIP = 24;      // Zeichen
 
   // ==================== FRAGEN ====================
@@ -83,10 +82,9 @@
 
   const teamSetup = Basis.createTeamSetup($('team-setup'));
 
-  // Beim Aufstehen gibt es keine Tipps, und ohne Internet keine Verbindung.
-  const usesPhones = () => settings.tips === 'handys' && Funk.available
-    && !(settings.mode === 'vergleich' && settings.vote === 'aufstehen');
-  let tipsRefused = false;
+  const phoneSetting = TeamHandys.createSetting($('tips-choices'), $('tips-info'), settings, change);
+  // Beim Aufstehen gibt es keine Tipps.
+  const usesPhones = () => phoneSetting.active && !(settings.mode === 'vergleich' && settings.vote === 'aufstehen');
 
   function change(update) {
     update();
@@ -115,14 +113,8 @@
     renderChoices($('vote-choices'), VOTES, v => v === settings.vote, v => { settings.vote = v; });
     renderChoices($('double-choices'), DOUBLE, d => d === settings.doubleLast, d => { settings.doubleLast = d; });
 
-    renderChoices($('tips-choices'), TIPS, way => (way === 'handys') === (settings.tips === 'handys' && Funk.available), way => {
-      tipsRefused = way === 'handys' && !Funk.available;
-      if (!tipsRefused) settings.tips = way;
-    });
-    $('tips-info').textContent = tipsRefused ? 'Eigene Handys gehen nur in der Online-Fassung: gsmzi.github.io/Spiele'
-      : usesPhones() ? 'Vor der ersten Frage erscheint ein QR-Code. Pro Team reicht ein Handy.' : '';
+    phoneSetting.render();
     $('tips-section').hidden = compare && settings.vote === 'aufstehen';
-    document.querySelectorAll('[data-tips]').forEach(node => { node.hidden = (node.dataset.tips === 'handys') !== usesPhones(); });
 
     $('own-details').hidden = compare;
     $('time-section').hidden = compare;
@@ -359,13 +351,9 @@
     return true;
   }
 
-  // Nur die Karten auffrischen: Ein Feld, in das gerade getippt wird, darf nicht neu entstehen.
   function refreshTips() {
     if (!state || !state.handys || $('view-game').hidden) return;
-    [...$('scoreboard').children].forEach((card, i) => {
-      const old = card.querySelector('.tip, .tip-status, .bets');
-      if (old && !old.contains(document.activeElement)) old.replaceWith(extraControls(i) || '');
-    });
+    TeamHandys.refreshCards($('scoreboard'), extraControls);
     $('announce-text').textContent = announcement()[1];
     updatePrimary();
     sync();
@@ -531,9 +519,7 @@
   const namesOf = indices => Basis.listNames(indices.map(i => state.teams[i].name));
 
   function announcement() {
-    if (state.phase === 'verbinden') {
-      return ['Handys verbinden', `${Fernseher.isRemote ? 'Der QR-Code steht auf dem Fernseher. ' : ''}Ein Handy pro Team scannt den Code und tippt das eigene Team an.`];
-    }
+    if (state.phase === 'verbinden') return TeamHandys.joinText();
     const double = factor() === 2 ? 'Letzte Runde, doppelte Punkte! ' : '';
     if (state.mode === 'vergleich') {
       const { question, more, less } = state.compare;
@@ -565,14 +551,6 @@
     return [title, ''];
   }
 
-  let joinUrl = '';
-  function renderJoin() {
-    const url = fromHost ? fromHost.url : phones.url;
-    if (!url || (url === joinUrl && $('join').firstChild)) return;
-    joinUrl = url;
-    $('join').replaceChildren(QR.svg(url, 'QR-Code für die Handys der Teams'));
-  }
-
   function renderBoard() {
     const estimate = state.mode === 'schaetzen';
     const onLine = estimate && (state.phase === 'linie' || state.phase === 'aufloesen');
@@ -582,7 +560,7 @@
     $('line').hidden = joining || !onLine;
     $('duel').hidden = joining || estimate;
 
-    if (joining) renderJoin();
+    if (joining) TeamHandys.renderQr($('join'), fromHost ? fromHost.url : phones.url);
     else if (onLine) {
       const revealed = state.phase === 'aufloesen';
       line.render({
@@ -672,13 +650,7 @@
     return el('div', { class: 'bets', role: 'group', 'aria-label': `Tipp von ${state.teams[i].name}` }, button('less'), button('more'));
   }
 
-  function tipStatus(i) {
-    const count = phoneCount(i);
-    const connected = count > 1 ? `${count} Handys verbunden` : count ? 'Handy verbunden' : 'kein Handy';
-    const joining = state.phase === 'verbinden';
-    const ready = joining ? count > 0 : hasTip(i);
-    return el('div', { class: 'tip-status' + (ready ? ' is-ready' : '') }, joining || (!ready && !count) ? connected : ready ? 'Tipp ist da' : 'überlegt noch');
-  }
+  const tipStatus = i => TeamHandys.status(phoneCount(i), { joining: state.phase === 'verbinden', ready: hasTip(i), given: 'Tipp ist da' });
 
   // Eigene Handys: Die Spielleitung trägt nur für Teams ohne Handy ein, und das nur, wo es niemand sieht.
   function phoneControls(i) {

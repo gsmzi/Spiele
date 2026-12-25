@@ -18,6 +18,9 @@ window.TeamHandys = (function () {
   const GONE_MS = 13000;
   const PUSH_MS = 120;
   const MAX_DEVICES = 60;
+  const PAGE = /^[a-z]+\/team\.html$/;
+
+  const WAYS = [['zettel', 'Spielleitung trägt ein'], ['handys', 'Teams am eigenen Handy']];
 
   // ==================== SPIEL ====================
   /*
@@ -40,7 +43,7 @@ window.TeamHandys = (function () {
       if (!room) return;
       const acks = {};
       devices.forEach((device, id) => { acks[id] = device.v; });
-      room.send({ type: 'state', view: view(), acks });
+      room.send({ type: 'state', page, view: view(), acks });
     }
 
     // Den Stand erst nach der laufenden Änderung abholen und schnelle Folgen zusammenfassen
@@ -93,12 +96,60 @@ window.TeamHandys = (function () {
     };
   }
 
+  // ==================== ANZEIGE IM SPIEL ====================
+  /*
+   * Auswahl im Startmenü (settings.tips), wer die Tipps eintippt. Ohne Online-Fassung gibt es
+   * keine Verbindung. Elemente mit data-tips="zettel" oder "handys" sind nur passend zu sehen.
+   */
+  function createSetting(choices, info, settings, change) {
+    let refused = false;
+    const active = () => settings.tips === 'handys' && Funk.available;
+    return {
+      get active() { return active(); },
+      render() {
+        Basis.renderChoices(choices, WAYS, way => (way === 'handys') === active(), way => change(() => {
+          refused = way === 'handys' && !Funk.available;
+          if (!refused) settings.tips = way;
+        }));
+        info.textContent = refused ? 'Eigene Handys gehen nur in der Online-Fassung: gsmzi.github.io/Spiele'
+          : active() ? 'Vor der ersten Frage erscheint ein QR-Code. Pro Team reicht ein Handy.' : '';
+        document.querySelectorAll('[data-tips]').forEach(node => { node.hidden = (node.dataset.tips === 'handys') !== active(); });
+      }
+    };
+  }
+
+  // Ansage zum QR-Code vor der ersten Frage
+  const joinText = () => ['Handys verbinden',
+    `${Fernseher.isRemote ? 'Der QR-Code steht auf dem Fernseher. ' : ''}Ein Handy pro Team scannt den Code und tippt das eigene Team an.`];
+
+  function renderQr(box, url) {
+    if (!url || box.dataset.url === url) return;
+    box.dataset.url = url;
+    box.replaceChildren(QR.svg(url, 'QR-Code für die Handys der Teams'));
+  }
+
+  // Stand auf der Karte eines Teams; joining: Es geht noch ums Verbinden, given: Text für einen Tipp, der da ist
+  function status(count, { joining, ready, given }) {
+    const connected = count > 1 ? `${count} Handys verbunden` : count ? 'Handy verbunden' : 'kein Handy';
+    return Basis.el('div', { class: 'tip-status' + ((joining ? count > 0 : ready) ? ' is-ready' : '') },
+      joining || (!ready && !count) ? connected : ready ? given : 'überlegt noch');
+  }
+
+  // Nur diese Teile der Karten auffrischen: Ein Feld, in das gerade getippt wird, darf nicht neu entstehen.
+  function refreshCards(scoreboard, extra) {
+    [...scoreboard.children].forEach((card, i) => {
+      const old = card.querySelector('.tip, .tip-status, .bets');
+      if (old && !old.contains(document.activeElement)) old.replaceWith(extra(i) || '');
+    });
+  }
+
   // ==================== HANDY ====================
   /*
+   *   page                diese Seite, wie bei createHost
    *   onView(view, info)  neuer Stand vom Spiel
    *   onStatus(status)    fehlt | connecting | connected | lost
    */
-  function createPhone({ onView, onStatus }) {
+  function createPhone({ page, onView, onStatus }) {
     // team: Platz; key, tip, v: letzter abgeschickter Tipp mit Frage und Nummer
     let mine = { secret: null, id: null, team: null, key: null, tip: null, v: 0 };
     let room = null;
@@ -126,6 +177,8 @@ window.TeamHandys = (function () {
 
     function receive(message) {
       if (message.type !== 'state') return;
+      // Die Spielleitung hat das Spiel gewechselt: Mit demselben Raum und Team geht es dort weiter.
+      if (message.page !== page && PAGE.test(message.page)) return location.replace(ROOT + message.page);
       if (message.from === host && message.n < hostN) return;   // überholt
       host = message.from;
       hostN = message.n;
@@ -172,5 +225,5 @@ window.TeamHandys = (function () {
     };
   }
 
-  return { createHost, createPhone };
+  return { createHost, createPhone, createSetting, joinText, renderQr, status, refreshCards };
 })();

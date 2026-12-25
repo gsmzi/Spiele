@@ -170,7 +170,7 @@ html.is-remote .stage[data-mode="duell"] .board { height: auto; container-type: 
 .flap.is-secret::after { content: none; }
 .flap.is-secret .flap-points { background: transparent; color: var(--main); }
 html.is-remote .stage[data-mode="herde"] .board { height: auto; min-height: 0; container-type: normal; }
-.is-remote :is(.prompt, .source:empty) { display: none; }
+.is-remote :is(.prompt, .source:empty, .stage[data-phase="verbinden"] .join) { display: none; }
 .is-remote .answer-form { flex: 1 1 100%; order: -1; }
 .is-remote .actions .answer-form .btn { flex: none; padding: 0.55em 1em; }
 .is-remote .group { flex-basis: 100%; max-width: none; max-height: none; font-size: 1.2rem; }
