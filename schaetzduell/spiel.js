@@ -571,6 +571,7 @@
     } else if (estimate) {
       const { year, unit } = state.question;
       $('prompt-unit').textContent = year ? 'Jahr ?' : `? ${unit}`.trim();
+      $('prompt-unit').classList.toggle('is-long', unit.length > 6);
     } else {
       const known = state.phase === 'aufloesen';
       const card = (q, value, id, badge) => el('div', { class: 'duel-card' + (badge ? ' is-solved' : '') },

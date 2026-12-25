@@ -44,7 +44,7 @@ window.Fernseher = (function () {
     const snapshot = handlers.snapshot();
     Funk.session.set(VIEW_KEY, `${game}:${snapshot.view}`);
     if (status !== 'connected') return;
-    const n = await send({ type: 'state', game, snapshot });
+    const n = await send({ type: 'state', game, snapshot, design: Design.chosen });
     if (n > lastStateSent) lastStateSent = n;
   }
 
@@ -105,6 +105,7 @@ window.Fernseher = (function () {
       onMessage(message) {
         if (mine !== run) return;
         heardAt = Date.now();
+        Design.adopt(message.design);
         if (message.type === 'welcome') {
           if (message.to !== opened.me) return leave('replaced');
           setStatus('connected');
@@ -219,6 +220,7 @@ window.Fernseher = (function () {
     handlers = options;
     if (isDisplay) startDisplay();
     else startPhone();
+    Design.onPick(push);
   }
 
   Basis.routeSound(routeSound);

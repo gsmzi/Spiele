@@ -43,7 +43,7 @@ window.TeamHandys = (function () {
       if (!room) return;
       const acks = {};
       devices.forEach((device, id) => { acks[id] = device.v; });
-      room.send({ type: 'state', page, view: view(), acks });
+      room.send({ type: 'state', page, view: view(), acks, design: Design.shown });
     }
 
     // Den Stand erst nach der laufenden Änderung abholen und schnelle Folgen zusammenfassen
@@ -183,6 +183,7 @@ window.TeamHandys = (function () {
       host = message.from;
       hostN = message.n;
       heardAt = Date.now();
+      Design.show(message.design);
       setStatus('connected');
       onView(message.view, { arrived: message.acks[mine.id] >= mine.v });
     }

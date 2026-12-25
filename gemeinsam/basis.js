@@ -255,9 +255,12 @@ window.Basis = (function () {
   /*
    * Punktetafel. shown(i) liefert die anzuzeigende Punktzahl, delta(i) den
    * Zuwachs dieser Runde (oder null), extra(i) zusätzliche Bedienelemente.
+   * turn: Team, das jetzt dran ist (-1: alle); damit färben die Designs den Bildschirm.
    * „Punkte ändern“ steht am Beamer in der Werkzeugleiste, auf dem Handy unter der Tafel.
    */
-  function renderScoreboard(container, teams, { active = -1, shown, delta = () => null, extra = () => null, onAdjust }) {
+  function renderScoreboard(container, teams, { active = -1, turn = active, shown, delta = () => null, extra = () => null, onAdjust }) {
+    document.documentElement.classList.toggle('has-turn', turn >= 0);
+    document.documentElement.style.setProperty('--turn', turn >= 0 ? teams[turn].color : 'transparent');
     container.style.setProperty('--teams', teams.length);
     container.replaceChildren(...teams.map((team, i) => {
       const gain = delta(i);
@@ -412,11 +415,17 @@ window.Basis = (function () {
 
   // ==================== STOPPUHR ====================
   // onSwitch meldet nur Start, Stopp und neue Zeiten, onChange auch jeden Zwischenstand
-  function createTimer(onChange, onEnd, onSwitch = () => {}) {
+  // Der Rest der Zeit steht als --time (0 bis 1) am Dokument, damit Designs ihn zeichnen können.
+  function createTimer(changed, onEnd, onSwitch = () => {}) {
     let left = 0;      // Millisekunden
+    let total = 0;
     let endAt = 0;
     let handle = null;
 
+    function onChange() {
+      document.documentElement.style.setProperty('--time', total ? (left / total).toFixed(3) : '0');
+      changed();
+    }
     function halt() {
       clearInterval(handle);
       handle = null;
@@ -435,7 +444,7 @@ window.Basis = (function () {
       handle = setInterval(tick, 200);
     }
     return {
-      reset(seconds) { halt(); left = seconds * 1000; onChange(); onSwitch(); },
+      reset(seconds) { halt(); left = total = seconds * 1000; onChange(); onSwitch(); },
       toggle() {
         if (handle) {
           left = Math.max(0, endAt - performance.now());
@@ -445,10 +454,11 @@ window.Basis = (function () {
         onSwitch();
       },
       // Stand für ein zweites Gerät, dort mit load() übernehmen
-      save: () => ({ running: handle !== null, left: Math.round(handle ? Math.max(0, endAt - performance.now()) : left) }),
+      save: () => ({ running: handle !== null, total, left: Math.round(handle ? Math.max(0, endAt - performance.now()) : left) }),
       load(saved) {
         halt();
         left = saved.left;
+        total = saved.total;
         if (saved.running && left > 0) run();
         onChange();
       },

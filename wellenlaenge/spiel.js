@@ -528,6 +528,7 @@
     const showGains = state.phase === 'aufloesen' && scored;
     Basis.renderScoreboard($('scoreboard'), state.teams, {
       active: state.active,
+      turn: state.phase === 'tippen' ? -1 : state.active,
       shown: i => state.teams[i].score - (state.phase === 'aufloesen' && !scored ? state.result.gains[i] : 0),
       delta: i => (showGains && (state.result.gains[i] > 0 || i === state.active) ? state.result.gains[i] : null),
       extra: betButtons,

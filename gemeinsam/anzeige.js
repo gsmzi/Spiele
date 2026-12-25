@@ -65,7 +65,7 @@
   document.addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step || chosen || !document.body.classList.contains('is-tv')) return;
-    const stops = [...$('device-choices').children, ...tiles];
+    const stops = [...$('device-choices').children, ...document.querySelectorAll('.design-choice'), ...tiles];
     const next = stops[Math.min(stops.length - 1, Math.max(0, stops.indexOf(document.activeElement) + step))];
     e.preventDefault();
     next.focus();
@@ -109,7 +109,7 @@
     if (message.type === 'join' || (message.type === 'ping' && !phone)) {
       if (phone !== message.from) stateN = 0;
       phone = message.from;
-      room.send({ type: 'welcome', to: phone });
+      room.send({ type: 'welcome', to: phone, design: Design.chosen });
     }
     if (message.from !== phone) {
       if (message.type === 'ping') room.send({ type: 'welcome', to: phone });   // ein anderes Handy hat übernommen
@@ -123,13 +123,14 @@
       return;
     }
     setStatus('paired');
-    if (message.type === 'ping') room.send({ type: 'pong', stateN });
+    if (message.type === 'ping') room.send({ type: 'pong', stateN, design: Design.chosen });
     else if (message.type === 'cue') {
       if (!chosen) return;
       if (message.name === 'sound') play(message.value, true);
       else post({ kind: 'cue', name: message.name, value: message.value });
     } else if (message.type === 'state' && message.n > stateN) {   // ältere Stände können später eintreffen
       stateN = message.n;
+      Design.adopt(message.design);
       if (chosen && isFollowing(message.game)) return;
       latest = { game: message.game, snapshot: message.snapshot };
       if (chosen && isGame(latest.game) && latest.game !== chosen) {

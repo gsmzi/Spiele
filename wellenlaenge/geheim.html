@@ -7,6 +7,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../gemeinsam/basis.css">
   <link rel="stylesheet" href="wellenlaenge.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
 </head>
 <body>
   <main id="secret" class="stage secret">
@@ -43,6 +45,7 @@
         $('toggle').disabled = !ready;
         const before = ready && ['bereit', 'geheim', 'hinweis'].includes(game.phase);   // Hinweis noch nicht gesagt
         $('dial').classList.toggle('hide-needle', !ready || before);
+        document.documentElement.classList.toggle('has-turn', Boolean(ready));
         if (!ready) {
           $('title').textContent = 'Geheimfenster';
           $('text').textContent = connected ? 'Gerade läuft kein Spiel.'
@@ -51,6 +54,7 @@
           open = false;
         } else {
           document.documentElement.style.setProperty('--team', game.color);
+          document.documentElement.style.setProperty('--turn', game.color);
           $('title').textContent = `Runde ${game.round}: ${game.team}`;
           $('text').textContent = before
             ? 'Sieh dir die Zielzone an und sag laut einen einzigen Begriff, der genau in ihre Mitte passt. Verboten sind Zahlen und Wörter von der Skala.'

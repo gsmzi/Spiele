@@ -1,0 +1,358 @@
+/*
+ * Weitere Designs neben dem Original, gewählt über <html data-design="…"> (siehe design.js).
+ * Muss nach allen anderen Stylesheets geladen werden. Jedes Design setzt zuerst die Farben,
+ * danach nur, was anders geformt oder angeordnet ist.
+ */
+
+/* ==================== AUSWAHL ==================== */
+.designs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.designs::before { content: "Design"; align-self: center; margin-right: 4px; color: var(--ink-soft); font-size: 0.95rem; }
+#page .designs { margin: 0 0 32px; }
+.design-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.35em 0.85em 0.35em 0.4em;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.design-choice::before { content: ""; width: 2.1em; height: 1.5em; border-radius: 4px; background: linear-gradient(90deg, #15313a 50%, #2b1e3a 50%, #2b1e3a 78%, #ffd658 78%); box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.6); }
+.design-choice[data-id="blau"]::before { background: linear-gradient(#0b56a3 45%, transparent 45%), linear-gradient(90deg, #ffcc00 55%, #0b56a3 55%); border-radius: 0; }
+.design-choice[data-id="team"]::before { background: linear-gradient(#fff 45%, transparent 45%), linear-gradient(90deg, #ff9068 34%, #93e283 34%, #93e283 67%, #6fcfff 67%); border-radius: 0; }
+.design-choice[data-id="kreis"]::before { background: radial-gradient(circle at 50% 50%, #f04a0e 0 0.58em, #fff 0.62em); }
+.design-choice:hover { border-color: var(--ink-soft); }
+.design-choice[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--choice-ink, var(--main-ink)); }
+/* Am Fernseher neben der Geräteauswahl, damit die Spiele ohne Scrollen auf den Bildschirm passen */
+.is-tv :is(.device, .designs) { display: inline-flex; vertical-align: top; }
+.is-tv .device:not([hidden]) { margin-right: 28px; }
+.is-tv #page .designs { margin-bottom: clamp(14px, 3vh, 36px); }
+@media (max-width: 1100px) {
+  .is-tv .designs::before { content: none; }
+  .is-tv .designs { gap: 6px; }
+  .is-tv .device:not([hidden]) { margin-right: 14px; }
+  .is-tv .device .choice { font-size: 0.85rem; }
+  .is-tv .design-choice { gap: 0.4em; padding: 0.3em 0.6em 0.3em 0.35em; font-size: 0.8rem; }
+}
+.is-tv .design-choice:focus { outline: 3px solid var(--main); outline-offset: 2px; }
+
+/* ==================== GEMEINSAM ==================== */
+html[data-design] {
+  --px: clamp(14px, 2vw, 32px);     /* Rand der Spielansicht, damit Flächen bis an die Kante reichen */
+  --py: clamp(10px, 1.6vh, 20px);
+}
+html[data-design] .stage { padding: var(--py) var(--px); }
+html[data-design] .btn-main:hover:not(:disabled) { border-color: var(--main); background: var(--main); filter: brightness(1.08); }
+html[data-design] .waves { display: none; }
+html:is([data-design="team"], [data-design="kreis"]) :is(.block, .dialog) .btn:not(.btn-main) { border-color: var(--line); background: #fff; }
+html[data-design] .tip-status { padding-inline: 0.7em; }
+html[data-design].is-editing-scores .team .gain { display: none; }
+html[data-design] .team .gain { position: static; font-size: clamp(0.95rem, 1.5vw, 1.4rem); }
+
+/* Punktetafel als Fläche am unteren Rand */
+html:is([data-design="blau"], [data-design="team"]) .stage .scoreboard { margin: 0 calc(-1 * var(--px)) calc(-1 * var(--py)); }
+html:is([data-design="blau"], [data-design="team"]) .team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: space-between;
+  column-gap: 10px;
+  border: 0;
+  text-align: left;
+}
+html:is([data-design="blau"], [data-design="team"]) .team-name { flex: 1 1 7em; color: inherit; font-size: clamp(1rem, 1.9vw, 2.2rem); }
+html:is([data-design="blau"], [data-design="team"]) .score { min-width: 0; font-size: clamp(1.9rem, 4vw, 4.6rem); line-height: 1; }
+html:is([data-design="blau"], [data-design="team"]) .team > :not(.team-name, .team-score, .gain) { flex: 1 1 100%; }
+html:is([data-design="blau"], [data-design="team"]) .gain { order: -1; }
+html:is([data-design="blau"], [data-design="team"]) :is(.is-remote, .stage) .score-edit { margin: 12px auto; }
+
+/* Überschriften und Knöpfe links statt mittig */
+html:is([data-design="blau"], [data-design="team"]) :is(.announce, .source) { text-align: left; }
+html:is([data-design="blau"], [data-design="team"]) .announce h1 { max-width: none; margin: 0; }
+html:is([data-design="blau"], [data-design="team"]):not(.is-remote) .actions { justify-content: flex-start; }
+
+/* Frage mit Einheit links und Uhr rechts */
+html:is([data-design="blau"], [data-design="team"]) .prompt:has(.prompt-unit) { grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr); column-gap: 4cqw; align-items: center; justify-items: start; }
+html:is([data-design="blau"], [data-design="team"]) .prompt-unit { text-align: left; line-height: 1.1; font-size: clamp(2rem, min(13cqw, 52cqh), 12rem); }
+html:is([data-design="blau"], [data-design="team"]) .prompt-unit.is-long { font-size: clamp(1.8rem, min(7.5cqw, 36cqh), 8rem); }
+html:is([data-design="blau"], [data-design="team"]) .prompt:not(:has(.prompt-unit)) { justify-items: start; text-align: left; }
+html:is([data-design="blau"], [data-design="team"]) .prompt:has(.prompt-unit) .prompt-clock { justify-self: end; font-size: clamp(2rem, min(13cqw, 52cqh), 12rem); }
+
+/* Tafel im Familienduell: Fehler links, Punkte rechts */
+html:is([data-design="blau"], [data-design="team"]) .pot-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+html:is([data-design="blau"], [data-design="team"]) .pot { order: 3; }
+html:is([data-design="blau"], [data-design="team"]) .flap:not(.is-open)::after { content: none; }
+html:is([data-design="blau"], [data-design="team"]) .flap-number { justify-self: start; padding-left: 0.6em; color: inherit; }
+
+/* Fehlerlampen als Kreuze */
+html:is([data-design="blau"], [data-design="team"]) .lamp { border: 0; border-radius: 0; background: var(--ink); opacity: 0.25; clip-path: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%); }
+html:is([data-design="blau"], [data-design="team"]) .lamp.is-on { opacity: 1; }
+
+/* Beide Designs haben durchgehend gerade Kanten. */
+html:is([data-design="blau"], [data-design="team"]) :not(.marker-dot, .qr) { border-radius: 0; }
+
+/* ==================== BLAU UND GELB ==================== */
+html[data-design="blau"] {
+  --bg: #0b56a3;
+  --panel: #0a4a8c;
+  --panel-deep: #083f78;
+  --line: #6d9ccd;
+  --ink: #fff;
+  --ink-soft: #d5e5f6;
+  --main: #ffcc00;
+  --main-ink: #0a1a2c;
+  --alert: #e0202b;
+  --cross: #ffd9db;
+  --tape: #ffcc00;
+  --face: #fff;
+  --cover: #fff;
+  --needle: #0a1a2c;
+  --font: "Bahnschrift", "DIN Alternate", "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+html[data-design="blau"] body { font-stretch: 88%; }
+html[data-design="blau"] .announce h1 { color: var(--ink); }
+html[data-design="blau"] .btn:not(.btn-main, .btn-small) { border-color: #fff; background: #fff; color: var(--main-ink); }
+html[data-design="blau"] .btn-small:not(.btn-main) { background: transparent; }
+html[data-design="blau"] .btn-hold.is-held { border-color: var(--zone-3); background: var(--zone-3); }
+html[data-design="blau"] .timer.is-over { border-color: var(--alert); background: var(--alert); color: #fff; }
+html[data-design="blau"] .btn.btn-cross:not(.btn-main, .btn-small) { color: #b3121c; }
+
+/* Weißes Band mit den Teams: Darin gelten dunkle Schrift und helle Flächen. */
+html[data-design="blau"] .scoreboard {
+  --ink: #0a1a2c;
+  --ink-soft: #44586e;
+  --line: #9db3c9;
+  --panel: #dfe9f3;
+  --panel-deep: #eef3f8;
+  gap: 0 clamp(12px, 1.6vw, 28px);
+  padding: 0 var(--px);
+  background: #fff;
+  color: var(--ink);
+}
+html[data-design="blau"] .team { padding: 10px 2px 12px; border-top: 9px solid var(--team); background: none; }
+html[data-design="blau"] .team.is-active { padding-inline: 12px; background: var(--team); }
+html[data-design="blau"] .scoreboard :is(.adjust, .bet, input) { color: var(--ink); }
+
+html[data-design="blau"] .prompt-unit { margin-left: calc(-1 * var(--px)); padding: 0.12em 0.7em 0.12em var(--px); }
+html[data-design="blau"] .flap { background: var(--panel); }
+html[data-design="blau"] .flap.is-open { background: #fff; }
+html[data-design="blau"] .flap.is-late { background: #c6d6e6; }
+html[data-design="blau"] :is(.flap-points, .flap.is-late .flap-points) { background: transparent; }
+html[data-design="blau"] .group.is-alone { background: #c6d6e6; }
+html[data-design="blau"] .group.is-selected { outline-color: var(--main); }
+html[data-design="blau"] :is(.end-name, .result-gain) { color: var(--ink); }
+html[data-design="blau"] .end-row::before { height: 9px; }
+html[data-design="blau"] .marker.is-dim .marker-label { background: var(--panel-deep); }
+html[data-design="blau"] .ring { fill: var(--panel); }
+html[data-design="blau"] .hub-dot { fill: #fff; }
+html[data-design="blau"] .duel-card { border-color: transparent; }
+html[data-design="blau"] .duel-card:last-child { border-color: var(--main); }
+
+/* ==================== TEAMFARBE ==================== */
+html[data-design="team"] {
+  --bg: #fff;
+  --panel: #f0f0ee;
+  --panel-deep: #f0f0ee;
+  --line: #bcbcb8;
+  --ink: #151515;
+  --ink-soft: #55555a;
+  --main: #151515;
+  --main-ink: #151515;
+  --choice-ink: #fff;
+  --alert: #c8202a;
+  --cross: #b3121c;
+  --tape: #e2e2df;
+  --face: #fff;
+  --cover: #fff;
+  --needle: #151515;
+  --font: "Rockwell Nova", "Rockwell", "Roboto Slab", system-ui, sans-serif;
+}
+html[data-design="team"] :is(.btn-main, .choice[aria-pressed="true"], .flag, .group-gain) { color: #fff; }
+html[data-design="team"] .btn:not(.btn-main) { border-color: var(--panel); background: var(--panel); }
+html[data-design="team"] .btn-hold.is-held { border-color: var(--zone-3); background: var(--zone-3); }
+html[data-design="team"] .timer.is-over { border-color: var(--alert); background: var(--alert); color: #fff; }
+html[data-design="team"] .timer.is-running { border-color: var(--ink); }
+html[data-design="team"] .start-actions .btn:not(.btn-main) { border-color: var(--ink); background: transparent; }
+
+/* Der ganze Bildschirm nimmt die Farbe des Teams an, das dran ist; seine Karte geht darin auf. */
+html[data-design="team"].has-turn .stage {
+  --bg: var(--turn);
+  --panel: rgba(255, 255, 255, 0.5);
+  --panel-deep: rgba(255, 255, 255, 0.5);
+  --line: rgba(0, 0, 0, 0.4);
+  --ink-soft: rgba(0, 0, 0, 0.72);
+  background: var(--turn);
+}
+html[data-design="team"].has-turn.is-remote .stage { max-width: none; min-height: 100dvh; }
+html[data-design="team"].has-turn .stage .btn:not(.btn-main, .btn-small, .is-held, .is-over) { border-color: #fff; background: #fff; }
+html[data-design="team"] :is(.announce h1, .end h1) { color: var(--ink); }
+
+html[data-design="team"] .scoreboard { gap: 0; }
+html[data-design="team"] .team { padding: 12px var(--px) 14px; background: var(--team); }
+html[data-design="team"] .team .adjust { border-color: rgba(0, 0, 0, 0.45); color: var(--ink); }
+html[data-design="team"] .team :is(.bet, .tip-status) { border-color: rgba(0, 0, 0, 0.55); color: var(--ink); }
+html[data-design="team"] .team :is(.bet[aria-pressed="true"], .tip-status.is-ready) { border-color: var(--ink); background: var(--ink); color: #fff; }
+html[data-design="team"] .team input { border-color: transparent; background: #fff; }
+html[data-design="team"] .team :is(.tip-preview, .tip-status) { color: var(--ink); }
+html[data-design="team"] .team .tip-status.is-ready { color: #fff; }
+html[data-design="team"] .gain, html[data-design="team"] .gain.is-plus { background: var(--ink); color: #fff; }
+
+html[data-design="team"] .prompt-unit { padding: 0; background: none; }
+html[data-design="team"] :is(.prompt-clock, .clock).is-over { color: var(--alert); }
+html[data-design="team"] .flap { background: rgba(0, 0, 0, 0.12); }
+html[data-design="team"] .flap.is-open { background: #fff; box-shadow: inset 0 0 0 3px var(--ink); }
+html[data-design="team"].has-turn .flap.is-open { box-shadow: none; }
+html[data-design="team"] .flap.is-late { background: #e2e2df; box-shadow: none; }
+html[data-design="team"] :is(.flap-points, .flap.is-late .flap-points) { background: transparent; }
+html[data-design="team"] .pot { padding: 0; background: none; color: var(--ink); font-size: 2.4em; text-align: right; }
+html[data-design="team"] .group { background: var(--panel); }
+html[data-design="team"] .group.is-alone { background: transparent; box-shadow: inset 0 0 0 3px var(--panel); }
+html[data-design="team"] :is(.end-name, .result-gain) { color: var(--ink); }
+html[data-design="team"] :is(.end-row, .seat, .pick) { background: var(--team); }
+html[data-design="team"] .pick { border-left: 0; }
+html[data-design="team"] .pick small { color: var(--ink); }
+html[data-design="team"] .end-row::before { background: var(--ink); }
+html[data-design="team"] .marker.is-dim .marker-label { background: var(--panel); color: var(--ink); }
+html[data-design="team"] .duel-card { border-color: transparent; }
+html[data-design="team"] .duel-card:last-child { border-color: var(--ink); }
+html[data-design="team"] .duel-value { background: none; }
+html[data-design="team"] .duel-card.is-solved .duel-note { color: var(--ink); }
+html[data-design="team"] .ring { fill: rgba(0, 0, 0, 0.1); }
+html[data-design="team"] .hub-dot { fill: #fff; }
+html[data-design="team"] .ask-status.is-sent { color: #1f7a3a; }
+
+/* ==================== KREIS ==================== */
+html[data-design="kreis"] {
+  --bg: #fff;
+  --panel: #f3f3f2;
+  --panel-deep: #f3f3f2;
+  --line: #cfcfcc;
+  --ink: #1b1b1b;
+  --ink-soft: #5a5a5a;
+  --main: #f04a0e;
+  --main-ink: #1b1b1b;
+  --main-pale: #ffbf9f;
+  --choice-ink: #fff;
+  --alert: #c8202a;
+  --cross: #b3121c;
+  --tape: #ffbf9f;
+  --face: #fff;
+  --cover: #f04a0e;
+  --needle: #1b1b1b;
+  --font: "Gill Sans Nova", "Gill Sans", "Gill Sans MT", "Source Sans 3", system-ui, sans-serif;
+}
+html[data-design="kreis"] :is(.btn, .choice, .design-choice, .bet, .adjust, .tip-status, .gain, .marker-label, .flag, .duel-value, .chip, .pot, .group-gain, .seat, .prompt-unit) { border-radius: 999px; }
+html[data-design="kreis"] :is(input[type="text"], textarea) { border-radius: 22px; }
+html[data-design="kreis"] :is(.block, .mode, .game, .dialog, .duel-card, .group, .pick, .big-bet, .end-row, .tv-lost) { border-radius: 28px; }
+html[data-design="kreis"] :is(.btn-main, .choice[aria-pressed="true"], .flag, .group-gain, .pot, .duel-value) { color: #fff; }
+html[data-design="kreis"] .btn:not(.btn-main) { border-color: var(--panel); background: var(--panel); }
+html[data-design="kreis"] .btn-hold.is-held { border-color: var(--zone-3); background: var(--zone-3); }
+html[data-design="kreis"] .timer.is-over { border-color: var(--alert); background: var(--alert); color: #fff; }
+html[data-design="kreis"] :is(.announce h1, .prompt-text, a) { color: var(--ink); }
+html[data-design="kreis"] .start-actions .btn:not(.btn-main) { border-color: var(--line); }
+
+/* Punkte im Kreis in der Teamfarbe, daneben der Name */
+html[data-design="kreis"] .team { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; padding: 6px; border: 0; border-radius: 40px; background: none; text-align: left; }
+html[data-design="kreis"] .team-name { flex: 1 1 7em; color: var(--ink); }
+html[data-design="kreis"] .score { display: grid; min-width: 1.75em; height: 1.75em; padding: 0 0.3em; border-radius: 999px; place-items: center; background: var(--team); font-size: clamp(1.6rem, 2.7vw, 2.9rem); line-height: 1; }
+html[data-design="kreis"] .team > :not(.team-name, .team-score, .gain) { flex: 1 1 100%; margin-top: 0; }
+html[data-design="kreis"] .team.is-active { background: var(--team); }
+html[data-design="kreis"] .team.is-active .score { background: #fff; }
+html[data-design="kreis"] .team.is-active :is(.bet, .adjust) { border-color: rgba(0, 0, 0, 0.45); color: var(--ink); }
+html[data-design="kreis"] .gain.is-plus { background: var(--ink); color: #fff; }
+
+/* Der große Kreis ist zugleich die Uhr: Der Rand leert sich mit der Zeit (--time). */
+html[data-design="kreis"] .prompt:has(.prompt-unit) {
+  width: min(100cqh, 92cqw);
+  height: min(100cqh, 92cqw);
+  margin: auto;
+  gap: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--main) 79%, transparent 79.5%),
+    conic-gradient(var(--main-pale) calc((1 - var(--time, 1)) * 100%), var(--main) 0);
+  color: #fff;
+}
+html[data-design="kreis"] .prompt:has(.prompt-unit):has(.prompt-clock:empty) { background: var(--main); }
+html[data-design="kreis"] .prompt-unit { max-width: 78%; padding: 0; background: none; color: #fff; font-size: clamp(1.3rem, min(26cqh, 24cqw), 11rem); line-height: 1.05; }
+html[data-design="kreis"] .prompt-unit.is-long { font-size: clamp(1.1rem, min(15cqh, 14cqw), 7rem); }
+html[data-design="kreis"] .prompt:has(.prompt-unit) .prompt-clock { color: #fff; font-size: clamp(1.2rem, min(11cqh, 10cqw), 5rem); }
+
+html[data-design="kreis"] .lamp { display: grid; border: 0; border-radius: 50%; background: #e4e4e2; place-items: center; }
+html[data-design="kreis"] .lamp.is-on { background: var(--ink); }
+html[data-design="kreis"] .lamp.is-on::after { content: ""; width: 0.8em; height: 0.8em; background: #fff; clip-path: polygon(16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%, 0 16%); }
+html[data-design="kreis"] .flap { border-radius: 999px; }
+html[data-design="kreis"] .flap:not(.is-open)::after { content: none; }
+html[data-design="kreis"] .flap.is-open { background: var(--ink); color: #fff; }
+html[data-design="kreis"] .flap.is-late { background: #dcdcda; color: var(--ink); }
+html[data-design="kreis"] .flap-text { padding-left: 1em; }
+html[data-design="kreis"] .flap-points { border-radius: 999px; color: #fff; }
+html[data-design="kreis"] .flap.is-late .flap-points { background: #bdbdba; color: var(--ink); }
+html[data-design="kreis"] .group { background: var(--panel); }
+html[data-design="kreis"] .group.is-alone { background: transparent; box-shadow: inset 0 0 0 3px var(--panel); }
+html[data-design="kreis"] :is(.end-name, .result-gain) { color: var(--ink); }
+html[data-design="kreis"] .marker.is-dim .marker-label { background: var(--panel); color: var(--ink); }
+html[data-design="kreis"] .tape { border-radius: 999px; }
+html[data-design="kreis"] .duel-card { border-color: transparent; }
+html[data-design="kreis"] .duel-card:last-child { border-color: var(--main); }
+html[data-design="kreis"] .duel-value { background: var(--main); }
+html[data-design="kreis"] .duel-card.is-solved .duel-note { color: var(--ink); }
+html[data-design="kreis"] .ring { fill: var(--panel); }
+html[data-design="kreis"] .hub-dot { fill: #fff; }
+html[data-design="kreis"] .ask-status.is-sent { color: #1f7a3a; }
+html[data-design="kreis"] :is(.prompt-clock, .clock).is-over { color: var(--alert); }
+
+/* Auf breiten Bildschirmen steht die Frage links und der Kreis rechts daneben. */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  html[data-design="kreis"]:not(.is-remote) .stage:has(.prompt:not([hidden]) > .prompt-unit) { grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1.15fr) minmax(0, 1fr); }
+  html[data-design="kreis"]:not(.is-remote) .stage:has(.prompt:not([hidden]) > .prompt-unit) > * { grid-column: 1 / -1; }
+  html[data-design="kreis"]:not(.is-remote) .stage:has(.prompt:not([hidden]) > .prompt-unit) > .announce { grid-area: 2 / 1; align-self: center; text-align: left; }
+  html[data-design="kreis"]:not(.is-remote) .stage:has(.prompt:not([hidden]) > .prompt-unit) > .board { grid-area: 2 / 2; }
+  html[data-design="kreis"]:not(.is-remote) .stage:has(.prompt:not([hidden]) > .prompt-unit) .announce h1 { font-size: clamp(2rem, min(5vw, 9vh), 5.6rem); }
+}
+
+/* ==================== BILDER AUF DER STARTSEITE ==================== */
+html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"]) { fill: #083f78; }
+html[data-design="blau"] .game svg [fill="#0c1936"] { fill: #0b56a3; }
+html[data-design="blau"] .game svg :is([fill="#fff1d0"], [fill="#fff6e8"], [fill="#fff6e2"]) { fill: #fff; }
+html[data-design="blau"] .game svg [fill="#ffd658"] { fill: #ffcc00; }
+html[data-design="blau"] .game svg [stroke="#12254d"] { stroke: #083f78; }
+
+html[data-design="team"] .game:nth-child(1) { background: #ff9068; }
+html[data-design="team"] .game:nth-child(2) { background: #93e283; }
+html[data-design="team"] .game:nth-child(3) { background: #6fcfff; }
+html[data-design="team"] .game .facts { color: var(--ink); }
+html[data-design="team"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"]) { fill: rgba(255, 255, 255, 0.55); }
+html[data-design="team"] .game svg [fill="#0c1936"] { fill: rgba(0, 0, 0, 0.18); }
+html[data-design="team"] .game svg :is([fill="#fff1d0"], [fill="#fff6e2"], [fill="#ffd658"]) { fill: #fff; }
+html[data-design="team"] .game svg [fill="#fff6e8"] { fill: #151515; }
+html[data-design="team"] .game svg [stroke="#fff6e8"] { stroke: #151515; }
+html[data-design="team"] .game svg path[stroke="#2b1e3a"][fill="none"] { stroke: #fff; }
+html[data-design="team"] .game svg [stroke="#12254d"] { stroke: transparent; }
+
+html[data-design="kreis"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"]) { fill: #fff; }
+html[data-design="kreis"] .game svg [fill="#0c1936"] { fill: #dcdcda; }
+html[data-design="kreis"] .game svg [fill="#fff1d0"] { fill: #f7f7f6; }
+html[data-design="kreis"] .game svg [fill="#ffd658"] { fill: #f04a0e; }
+html[data-design="kreis"] .game svg :is([fill="#fff6e8"], [fill="#fff6e2"]) { fill: #1b1b1b; }
+html[data-design="kreis"] .game svg [stroke="#fff6e8"] { stroke: #1b1b1b; }
+html[data-design="kreis"] .game svg :is(path[stroke="#2b1e3a"][fill="none"], [stroke="#101d3d"]) { stroke: #fff; }
+html[data-design="kreis"] .game svg [stroke="#12254d"] { stroke: transparent; }
+
+/* ==================== HANDY ==================== */
+/* Steht unter der Tafel noch die Knopfleiste, darf die Tafel nicht hineinragen. */
+html.is-remote:is([data-design="blau"], [data-design="team"]) .stage:is([data-phase="tippen"], [data-phase="aufloesen"]) .scoreboard { margin-bottom: 0; }
+html.is-remote:is([data-design="blau"], [data-design="team"]) .actions { margin-inline: calc(-1 * var(--px)); padding-inline: var(--px); }
+html.is-remote[data-design="blau"] .scoreboard { gap: 0 14px; padding-bottom: 8px; }
+html.is-remote[data-design] .announce h1 { font-size: 1.5rem; }
+/* Die breitere Schrift braucht auf kleinen Handys mehr Zeilen. */
+html.is-remote[data-design="team"] .announce h1 { font-size: 1.35rem; }
+html.is-remote[data-design="team"] :is(.announce p, .pole) { font-size: 0.95rem; line-height: 1.35; }
+@media (max-height: 640px) { html.is-remote[data-design="team"] .board { height: min(66vw, max(140px, 100dvh - 415px)); } }
+@media (max-width: 720px) {
+  html:is([data-design="blau"], [data-design="team"]) .stage .scoreboard { margin-bottom: 0; }
+}
