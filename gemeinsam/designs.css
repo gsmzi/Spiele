@@ -523,6 +523,7 @@ html[data-design="team"] {
   --term: #151515;
   --term-ink: #fff;
   --card-edge: 0 0 0 3px #151515;
+  --word: 128;
   --desk-ink: #151515;
   --desk-key: #f0f0ee;
 }
@@ -534,6 +535,7 @@ html[data-design="team"] .place[data-state="fertig"] { background: var(--panel);
 html[data-design="kreis"] {
   --paper-ink: #1b1b1b;
   --paper-line: #dcdcda;
+  --pencil: #f04a0e;
   --heart: #f04a0e;
   --stamp: #1f7a3a;
   --hurry: #c8202a;
@@ -546,7 +548,7 @@ html[data-design="kreis"] :is(.tool, .guess-input[type="text"]) { border-radius:
 
 /* ==================== BILDER AUF DER STARTSEITE ==================== */
 html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], [fill="#005f55"]) { fill: #083f78; }
-html[data-design="blau"] .game svg [fill="#ffcf24"] { fill: #083f78; }
+html[data-design="blau"] .game svg :is([fill="#ffcf24"], [fill="#4a3fd1"]) { fill: #083f78; }
 html[data-design="blau"] .game svg :is([fill="#ff6b57"], [fill="#e5383b"]) { fill: #ffcc00; }
 html[data-design="blau"] .game svg [stroke="#ff9384"] { stroke: #ffe27a; }
 html[data-design="blau"] .game svg [fill="#0c1936"] { fill: #0b56a3; }
@@ -560,7 +562,10 @@ html[data-design="team"] .game:nth-child(3) { background: #6fcfff; }
 html[data-design="team"] .game:nth-child(4) { background: #ffd658; }
 html[data-design="team"] .game:nth-child(5) { background: #d8a6ff; }
 html[data-design="team"] .game:nth-child(6) { background: #ffa8cf; }
+html[data-design="team"] .game:nth-child(7) { background: #8fded3; }
+html[data-design="team"] .game:nth-child(8) { background: #c5e06a; }
 html[data-design="team"] .game .facts { color: var(--ink); }
+html[data-design="team"] .game svg [fill="#4a3fd1"] { fill: rgba(255, 255, 255, 0.55); }
 html[data-design="team"] .game svg [fill="#ffcf24"] { fill: rgba(255, 255, 255, 0.55); }
 html[data-design="team"] .game svg [fill="#e5383b"] { fill: #151515; }
 html[data-design="team"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], rect[fill="#005f55"]) { fill: rgba(255, 255, 255, 0.55); }
@@ -576,7 +581,7 @@ html[data-design="team"] .game svg path[stroke="#2b1e3a"][fill="none"] { stroke:
 html[data-design="team"] .game svg [stroke="#12254d"] { stroke: transparent; }
 
 html[data-design="kreis"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], [fill="#005f55"]) { fill: #fff; }
-html[data-design="kreis"] .game svg [fill="#ffcf24"] { fill: #fff; }
+html[data-design="kreis"] .game svg :is([fill="#ffcf24"], [fill="#4a3fd1"]) { fill: #fff; }
 html[data-design="kreis"] .game svg :is([fill="#ff6b57"], [fill="#e5383b"]) { fill: #f04a0e; }
 html[data-design="kreis"] .game svg [fill="#fffdf8"] { fill: #1b1b1b; }
 html[data-design="kreis"] .game svg [stroke="#cdebe6"] { stroke: #bdbdba; }

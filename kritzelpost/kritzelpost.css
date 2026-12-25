@@ -14,6 +14,7 @@
   --paper-line: #c9c7dd;
   --heart: #e5383b;
   --stamp: #1f8a4c;
+  --pencil: #ffcf24;
   --hurry: #ffcf24;          /* Uhr kurz vor Schluss */
   --term: #ffcf24;           /* Karte mit dem ersten Begriff */
   --term-ink: #161616;
@@ -86,6 +87,7 @@
 @keyframes fold { from { transform: scale(0.3) rotate(-14deg); } }
 .places.is-lobby .place { height: min(calc((100cqh - (var(--rows, 1) - 1) * 20px) / var(--rows, 1)), 9rem); }
 .places.is-lobby .place-picture { display: none; }
+.places.is-lobby .place strong { font-size: clamp(0.8rem, min(32cqh, calc(165cqw / var(--len, 8))), 2.7rem); }
 .place[data-state="leer"], .place[data-state="weg"] { opacity: 0.45; }
 .place[data-state="fertig"] { background: var(--panel-deep); color: var(--ink); }
 
@@ -93,7 +95,7 @@
 .art-line { fill: none; stroke: var(--heart); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: scribble 2.2s linear infinite; }
 @keyframes scribble { 0% { stroke-dashoffset: 1; } 80%, 100% { stroke-dashoffset: 0; } }
 .art-pen { animation: write 2.2s linear infinite; }
-.art-pen-body { fill: var(--main); stroke: var(--paper-ink); stroke-width: 4; stroke-linejoin: round; }
+.art-pen-body { fill: var(--pencil); stroke: var(--paper-ink); stroke-width: 4; stroke-linejoin: round; }
 .art-pen-tip { fill: var(--paper-ink); }
 @keyframes write { 0% { transform: translate(26px, 66px); } 20% { transform: translate(40px, 40px); } 45% { transform: translate(52px, 56px); } 80%, 100% { transform: translate(78px, 30px); } }
 .art-guess { display: none; fill: var(--paper-ink); font: 700 58px var(--font); text-anchor: middle; }
@@ -120,7 +122,7 @@
   min-height: 0;
   container-type: size;
 }
-.card {
+.postcard {
   position: relative;
   flex: none;
   width: var(--small);
@@ -134,25 +136,25 @@
   animation: deal 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
   container-type: inline-size;
 }
-.card:nth-child(even) { transform: rotate(1.3deg); }
-.card:nth-child(3n) { transform: rotate(-0.8deg); }
-.card.is-newest { width: var(--big); }
-.is-complete .card { width: var(--all); }
+.postcard:nth-child(even) { transform: rotate(1.3deg); }
+.postcard:nth-child(3n) { transform: rotate(-0.8deg); }
+.postcard.is-newest { width: var(--big); }
+.is-complete .postcard { width: var(--all); }
 @keyframes deal { from { transform: translateY(45%) rotate(9deg) scale(0.6); opacity: 0; } }
-.card header { display: grid; align-content: center; min-height: 27cqw; padding: 3cqw 6cqw; border-radius: var(--round) var(--round) 0 0; background: var(--team); color: var(--on-team); line-height: 1.1; }
-.card.is-term header { background: var(--term); color: var(--term-ink); }
-.card header small { font-size: 8.5cqw; }
-.card header strong { overflow: hidden; font-size: 11.5cqw; text-overflow: ellipsis; white-space: nowrap; }
-.card-body { display: grid; align-items: center; aspect-ratio: 5 / 6; padding: 0; overflow: hidden; border-radius: 0 0 var(--round) var(--round); }
-.card[data-kind="text"] .card-body { padding: 6cqw 7cqw; }
-/* So groß, dass das längste Wort (--len Zeichen) in eine Zeile passt */
-.card-text { font-size: min(17cqw, calc(150cqw / var(--len, 8))); font-weight: 700; line-height: 1.08; overflow-wrap: anywhere; }
-.card-text.is-blank { padding: 0 7cqw; color: #8a8894; font-size: 11cqw; font-weight: 400; }
-.card-hearts { position: absolute; right: 2cqw; bottom: -7cqw; left: 2cqw; display: flex; justify-content: center; gap: 1cqw; }
-.card-hearts .heart { flex: 0 1 17cqw; min-width: 0; animation: beat 0.5s cubic-bezier(0.2, 2, 0.5, 1); }
-.card-hearts .heart path { stroke: #fff; stroke-width: 2; }
-.card-hearts.is-many .heart:nth-child(n + 2) { display: none; }
-.card-hearts.is-many::after { content: attr(data-count); align-self: center; padding: 0 3cqw; background: #fff; font-size: 12cqw; font-weight: 700; line-height: 1.25; }
+.postcard header { display: grid; align-content: center; min-height: 27cqw; padding: 3cqw 6cqw; border-radius: var(--round) var(--round) 0 0; background: var(--team); color: var(--on-team); line-height: 1.1; }
+.postcard.is-term header { background: var(--term); color: var(--term-ink); }
+.postcard header small { font-size: 8.5cqw; }
+.postcard header strong { overflow: hidden; font-size: 11.5cqw; text-overflow: ellipsis; white-space: nowrap; }
+.postcard-body { display: grid; align-items: center; aspect-ratio: 5 / 6; padding: 0; overflow: hidden; border-radius: 0 0 var(--round) var(--round); }
+.postcard[data-kind="text"] .postcard-body { padding: 6cqw 7cqw; }
+/* So groß, dass das längste Wort (--len Zeichen) in eine Zeile passt; --word richtet sich nach der Schrift */
+.postcard-text { font-size: min(17cqw, calc(var(--word, 150) * 1cqw / var(--len, 8))); font-weight: 700; line-height: 1.08; overflow-wrap: anywhere; }
+.postcard-text.is-blank { padding: 0 7cqw; color: #8a8894; font-size: 11cqw; font-weight: 400; }
+.postcard-hearts { position: absolute; right: 2cqw; bottom: -7cqw; left: 2cqw; display: flex; justify-content: center; gap: 1cqw; }
+.postcard-hearts .heart { flex: 0 1 17cqw; min-width: 0; animation: beat 0.5s cubic-bezier(0.2, 2, 0.5, 1); }
+.postcard-hearts .heart path { stroke: #fff; stroke-width: 2; }
+.postcard-hearts.is-many .heart:nth-child(n + 2) { display: none; }
+.postcard-hearts.is-many::after { content: attr(data-count); align-self: center; padding: 0 3cqw; background: #fff; font-size: 12cqw; font-weight: 700; line-height: 1.25; }
 @keyframes beat { from { transform: translateY(60%) scale(0.2); } }
 .stamp { position: absolute; right: -3cqw; bottom: 16cqw; padding: 1.5cqw 5cqw; border: 1.6cqw solid var(--stamp); background: #fff; color: var(--stamp); font-size: 12cqw; font-weight: 700; line-height: 1.1; transform: rotate(-9deg); animation: stamp 0.35s ease-in; }
 @keyframes stamp { from { transform: rotate(-20deg) scale(3); opacity: 0; } }
@@ -276,7 +278,7 @@ body.is-writing .desk-screen { position: fixed; inset: 0; z-index: 3; }
 .own-name { display: grid; padding: 0.5em; border-radius: var(--round); background: var(--team); color: var(--on-team); font-size: clamp(2.2rem, 13vw, 4rem); font-weight: 700; line-height: 1; text-align: center; }
 /* Ohne großen Bildschirm liegen die Karten auf dem Handy untereinander. */
 .writer .cards { display: grid; height: auto; gap: 18px; justify-items: center; container-type: inline-size; }
-.writer .card, .writer .card.is-newest, .writer .is-complete .card { width: min(78cqw, 340px); margin: 0; }
+.writer .postcard, .writer .postcard.is-newest, .writer .is-complete .postcard { width: min(78cqw, 340px); margin: 0; }
 .writer .cards:empty { display: none; }
 
 /* ==================== HANDY DER SPIELLEITUNG ==================== */
@@ -288,23 +290,25 @@ html.is-remote .board { grid-template-columns: minmax(0, 1fr) !important; }
 html.is-remote .board .join { display: none; }            /* Der QR-Code steht am Fernseher. */
 html.is-remote .places { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; gap: 8px; container-type: normal; }
 html.is-remote .places.is-many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html.is-remote .place { grid-template-columns: minmax(0, 1fr); height: auto; padding: 9px 10px; container-type: normal; }
+html.is-remote .places .place { grid-template-columns: minmax(0, 1fr); height: auto; padding: 9px 10px; container-type: normal; }
 html.is-remote .place-picture { display: none; }
 html.is-remote .place strong { font-size: 1.1rem; }
 html.is-remote .place span { font-size: 0.9rem; }
 html.is-remote #cards { height: 46vw; max-height: 300px; }
 
+/* Karten, die gerade ihre Größe ändern, dürfen keine Bildlaufleisten auslösen. */
+@media (min-width: 721px) { html:not(.is-remote) .stage { overflow: hidden; } }
 @media (max-width: 720px) {
   html:not(.is-display) .stage { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) auto; }
   html:not(.is-display) .stage[data-phase="verbinden"] .board { grid-template-columns: minmax(0, 1fr) !important; }
   html:not(.is-display, .is-remote) .board .join { height: 78vw; }
   html:not(.is-display) .places { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; gap: 8px; container-type: normal; }
   html:not(.is-display) .places.is-many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  html:not(.is-display) .place { height: auto; padding: 9px 10px; container-type: normal; }
+  html:not(.is-display) .places .place { height: auto; padding: 9px 10px; container-type: normal; }
   html:not(.is-display) .place-picture { display: none; }
   html:not(.is-display) .place strong { font-size: 1.1rem; }
   html:not(.is-display) .place span { font-size: 0.9rem; }
   /* Ohne Fernseher schaut auch die Spielleitung die Karten auf dem Handy an, untereinander. */
   html:not(.is-display, .is-remote) #cards { display: grid; height: auto; gap: 18px; justify-items: center; container-type: inline-size; }
-  html:not(.is-display, .is-remote) #cards .card { width: min(78cqw, 340px); margin: 0; }
+  html:not(.is-display, .is-remote) #cards .postcard { width: min(78cqw, 340px); margin: 0; }
 }

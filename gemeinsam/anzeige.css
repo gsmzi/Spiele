@@ -58,8 +58,15 @@ html.is-remote .game .facts { display: none; }
   .is-tv .game p { font-size: clamp(0.85rem, min(1.1vw, 2vh), 1.45rem); line-height: 1.35; }
   .is-tv .game .facts { display: none; }
   .is-tv .game:focus { outline: none; border-color: var(--main); }
+  /* Ab sieben Spielen vier nebeneinander: ein großes Bild und der Name, mehr wäre vom Sofa aus nicht zu lesen */
+  .is-tv .games:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .is-tv .games:has(> :nth-child(7)) .game { grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(6px, 1.2vh, 16px); }
+  .is-tv .games:has(> :nth-child(7)) .game svg { height: 17vh; }
+  .is-tv .games:has(> :nth-child(7)) .game h2 { font-size: clamp(1.15rem, min(1.9vw, 3.6vh), 2.5rem); }
+  .is-tv .games:has(> :nth-child(7)) .game p { display: none; }
 }
 @media (min-width: 860px) and (max-height: 640px) {   /* manche Fernseher melden nur 960 × 540 */
+  .is-tv .games:has(> :nth-child(7)) .game svg { height: 14vh; }
   .is-tv .game p { display: none; }
 }
 

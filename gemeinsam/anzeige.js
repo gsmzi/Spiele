@@ -27,7 +27,7 @@
 
   // ==================== AUSWAHL ====================
   const LEADS = {
-    rechner: 'Ein Beamer, ein Rechner, mehrere Teams. Eigene Geräte braucht nur das Raumschiff.',
+    rechner: 'Ein Beamer, ein Rechner, mehrere Teams. Eigene Geräte brauchen nur Raumschiff und Kritzelpost.',
     tv: 'Hier am großen Bildschirm ein Spiel aussuchen, dann den QR-Code mit dem Handy scannen. Das Handy steuert, der Fernseher zeigt das Spiel.',
     handy: 'Das Handy ist mit dem Fernseher verbunden. Welches Spiel soll dort laufen?'
   };

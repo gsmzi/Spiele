@@ -26,7 +26,7 @@
   let shown = { key: '', cards: [] };    // Karten, die schon hier sind
 
   const platz = Platz.create($('desk'), { onInput: entry => { arrived = false; phone.sendTip(view.task.key, entry); } });
-  const karten = Karten.create($('cards'));
+  const karten = Karten.create($('cards'), { follow: () => true });
   const timer = Basis.createTimer(renderClock, () => platz.finish());
   const phone = TeamHandys.createPhone({
     page: 'kritzelpost/team.html',

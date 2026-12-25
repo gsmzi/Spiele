@@ -1,6 +1,6 @@
 # Spiele
 
-Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät, nur beim Raumschiff sind Handys oder Tablets die Schaltpulte. Auf Wunsch zeigt ein Fernseher das Spiel, und ein Handy steuert es.
+Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät, nur Raumschiff und Kritzelpost laufen auf Handys oder Tablets der Gruppe. Auf Wunsch zeigt ein Fernseher das Spiel, und ein Handy steuert es.
 
 **Online:** <https://gsmzi.github.io/Spiele/>, auch für Fernseher und Handy.
 
@@ -14,6 +14,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 | Tabu-Sprint | [`tabusprint/`](tabusprint/) | spielbar |
 | Raumschiff Wackelkontakt | [`raumschiff/`](raumschiff/) | spielbar |
 | Blechschaden | [`blechschaden/`](blechschaden/) | spielbar |
+| Kritzelpost | [`kritzelpost/`](kritzelpost/) | spielbar |
 
 Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „Punkte ändern“: Dann erscheinen Plus und Minus bei jedem Team, „Fertig“ versteckt sie wieder.
 
@@ -166,6 +167,28 @@ Jedes Team gibt seinem Roboter heimlich fünf Befehle. Dann laufen alle Programm
 | T | Planungszeit anhalten oder weiterlaufen lassen |
 | Strg+Z | letzten Schritt zurücknehmen |
 | F / M | Vollbild / Ton (F nicht beim Eintippen mit Schleife und Bedingung) |
+
+## Kritzelpost
+
+Stille Post mit Bildern: Alle zeichnen gleichzeitig einen Begriff, dann wandern die Blätter ein Gerät weiter. Dort wird geraten, danach das Geratene neu gezeichnet. Am Ende zeigt der große Bildschirm den Weg jedes Blatts, Karte für Karte.
+
+- **Teams:** ein Handy oder Tablet pro Team, am schönsten ab vier Teams. **Alle einzeln:** Jedes Gerät zeichnet für sich, geprüft mit 30 Geräten. Statt echter Namen vergibt das Spiel Tiernamen, so muss sich niemand für ein Bild rechtfertigen.
+- **Weg jedes Blatts:** zwei, vier oder sechs Stationen, höchstens so viele, wie Geräte da sind. Der letzte Beitrag ist immer ein geratener Begriff.
+- **Herzen:** Nach jedem Blatt gibt jedes Gerät ein Herz für die lustigste Karte, nicht für die eigene. Ein Herz ist ein Punkt. Kommt der Begriff heil an, bekommen alle, die daran gearbeitet haben, einen Punkt. Groß- und Kleinschreibung, Artikel und Bindestriche zählen nicht. Bei fast richtigen Wörtern entscheidet die Spielleitung mit „Zählt als angekommen“.
+- **Viele Blätter:** Mit 30 Geräten dauert das Anschauen aller Blätter etwa eine Viertelstunde. „Zur Siegerehrung“ beendet es nach jedem Blatt.
+- **Zeichnen:** acht Farben, drei Strichdicken, Radierer, Zurück. Wer mit einem Stift zeichnet, kann die Hand auflegen. Ist die Zeit um, zählt, was auf dem Blatt ist.
+- **Selbst mitspielen:** Steuert die Spielleitung mit dem Handy, kann sie im Startraum mitmachen. Ohne Fernseher und Beamer kommen die Karten auf alle Geräte.
+- **Herausgefallen?** „QR-Code“ blendet den Code wieder ein. Wer neu scannt, übernimmt den frei gewordenen Platz.
+- **Begriffe:** stehen in [`kritzelpost/begriffe.js`](kritzelpost/begriffe.js). Eigene lassen sich im Startmenü eintippen, einer pro Zeile.
+- **Nur online**, wie das Raumschiff: Die Geräte verbinden sich über das Internet und brauchen Port 8884 oder 8084.
+- **Prüfen:** Die Regeln stehen in [`kritzelpost/post.js`](kritzelpost/post.js). Nach Änderungen `node werkzeuge/kritzelpost-pruefen.mjs` ausführen.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | weiter, beim Zeigen die nächste Karte |
+| T | Uhr anhalten oder weiterlaufen lassen |
+| Strg+Z | letzten Schritt zurücknehmen |
+| F / M | Vollbild / Ton |
 
 ## Ein neues Spiel hinzufügen
 

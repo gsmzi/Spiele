@@ -16,12 +16,12 @@ window.Karten = (function () {
   const longest = text => Math.max(4, ...text.split(/[\s-]/).map(word => word.length));
 
   function createCard({ call, name, color, kind, data }, animate) {
-    const hearts = el('div', { class: 'card-hearts' });
+    const hearts = el('div', { class: 'postcard-hearts' });
     const content = kind === 'bild' && data ? Stift.picture(data, { animate })
-      : el('p', { class: `card-text${data ? '' : ' is-blank'}`, vars: { '--len': longest(data || 'leer') } }, data || (kind === 'bild' ? 'Leeres Blatt' : 'Nichts geraten'));
-    const node = el('article', { class: `card${color ? '' : ' is-term'}`, 'data-kind': kind, vars: { '--team': color } },
+      : el('p', { class: `postcard-text${data ? '' : ' is-blank'}`, vars: { '--len': longest(data || 'Sprachlos') } }, data || (kind === 'bild' ? 'Der Stift war leer' : 'Sprachlos!'));
+    const node = el('article', { class: `postcard${color ? '' : ' is-term'}`, 'data-kind': kind, vars: { '--team': color } },
       el('header', {}, el('small', {}, call), name ? el('strong', {}, name) : null),
-      el('div', { class: 'card-body' }, content), hearts);
+      el('div', { class: 'postcard-body' }, content), hearts);
     return {
       node,
       setHearts(n = 0) {
@@ -34,7 +34,8 @@ window.Karten = (function () {
     };
   }
 
-  function create(root, { animate = false } = {}) {
+  // animate: Neue Bilder zeichnen sich selbst. follow: Liegen die Karten untereinander, rückt die neueste ins Bild.
+  function create(root, { animate = false, follow = () => false } = {}) {
     let key = '';
     let cards = [];
     const stamp = el('div', { class: 'stamp' }, 'Angekommen!');
@@ -47,7 +48,8 @@ window.Karten = (function () {
           cards = [];
           root.replaceChildren();
         }
-        const first = !cards.length;
+        const before = cards.length;
+        const first = !before;
         while (cards.length < data.cards.length) {
           const i = cards.length;
           // Nur eine neu aufgedeckte Karte zeichnet sich selbst, nach dem Neuladen liegen alle sofort da.
@@ -55,6 +57,7 @@ window.Karten = (function () {
           cards.push(card);
           root.append(card.node);
         }
+        if (cards.length > before && follow()) cards[cards.length - 1].node.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const complete = cards.length === data.total;
         root.style.setProperty('--cards', data.total);
         root.classList.toggle('is-complete', complete);

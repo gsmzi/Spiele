@@ -136,7 +136,10 @@
   // Wer säße jetzt an welchem Platz? key: Team oder Kennung des Geräts
   function seats() {
     if (!solo()) return state.teams.map(({ name, color }, i) => ({ key: String(i), name, color, devices: devices().filter(d => d.team === i).length }));
-    return devices().map(({ id }, i) => ({ key: id, name: ANIMALS[animalOf(id)], color: COLORS[animalOf(id) % COLORS.length], devices: 1 }));
+    return devices().map(({ id }) => {
+      const name = ANIMALS[animalOf(id)];
+      return { key: id, name, color: COLORS[Object.keys(state.animals).indexOf(id) % COLORS.length], devices: 1 };     // die ersten sechs sind verschieden
+    });
   }
   const takenSeats = () => seats().filter(seat => seat.devices);
 
@@ -581,8 +584,9 @@
   function endNow() {
     const points = pointsNow();
     const teams = state.places.map(({ name, color }, i) => ({ name, color, score: points[i] })).sort((a, b) => b.score - a.score);
-    // Bei vielen Geräten nur die Besten, aber niemanden mit gleich vielen Punkten weglassen
-    return { teams: teams.filter((t, i) => i < LISTED || t.score === teams[0].score).slice(0, 12), none: teams[0].score === 0 };
+    // Einzelne Geräte: nur die Besten. Wer leer ausgeht, steht nicht als Letzter an der Tafel.
+    const none = teams[0].score === 0;
+    return { teams: solo() && !none ? teams.filter(t => t.score && t.score >= teams[Math.min(LISTED, teams.length) - 1].score).slice(0, 12) : teams.slice(0, 12), none };
   }
 
   function renderEnd({ teams, none }) {
@@ -591,7 +595,7 @@
   }
 
   // ==================== ZEICHNEN ====================
-  const karten = Karten.create($('cards'), { animate: Fernseher.isDisplay || !HANDHELD });
+  const karten = Karten.create($('cards'), { animate: Fernseher.isDisplay || !HANDHELD, follow: () => HANDHELD && !Fernseher.active });
   let places = [];
 
   const paperArt = () => svg('svg', { viewBox: '0 0 120 100', class: 'place-art', 'aria-hidden': 'true' },
