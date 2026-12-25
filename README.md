@@ -1,6 +1,6 @@
 # Spiele
 
-Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät.
+Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät. Auf Wunsch zeigt ein Fernseher das Spiel, und ein Handy steuert es.
 
 **Starten:** Doppelklick auf [`index.html`](index.html). Es gibt nichts zu installieren, und alles läuft auch ohne Internet.
 
@@ -10,6 +10,20 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 | Schätz-Duell (mit „Mehr oder weniger?“) | [`schaetzduell/`](schaetzduell/) | spielbar |
 | Familienduell (mit „Herdentrieb“ und Umfrage-Werkstatt) | [`familienduell/`](familienduell/) | spielbar |
 | Tabu-Sprint | | geplant |
+
+## Mit Fernseher und Handy
+
+Alle drei Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Handy steuern, ohne App und ohne Anmeldung. Der Fernseher braucht einen Internet-Browser, sonst geht auch ein PC am Fernseher.
+
+1. Am Fernseher die Startseite öffnen. Samsung, LG und Fire TV zeigen gleich die Auswahl für den Fernseher, an anderen Geräten „Fernseher und Handy“ anklicken oder `?tv` an die Adresse hängen.
+2. Ein Spiel aussuchen. Das schaltet Vollbild und Ton ein und zeigt den QR-Code.
+3. Den QR-Code mit der Handykamera scannen, auf dem Handy die Teams eintragen und das Spiel starten.
+
+- **Nur auf dem Handy zu sehen:** die Zielzone bei Wellenlänge (das Handy geht an die Person mit dem Hinweis) und die Antworten beim Familienduell. Wer dort selbst mitraten will, tippt auf „Antworten verdecken“ und lässt das Spiel die Antworten prüfen.
+- **Spiel wechseln:** auf dem Handy „Menü“ und „Alle Spiele“, der Fernseher zieht mit. Umgekehrt geht es am Fernseher mit der Zurück-Taste.
+- **Verbindung weg:** Das Handy verbindet sich von selbst neu, sonst zeigt der Fernseher wieder den QR-Code. Nach „Trennen“ läuft das Spiel auf dem Handy weiter. Es steuert immer das Handy, das zuletzt gescannt hat.
+- **Voraussetzung:** Die Sammlung muss im Internet liegen (https, z. B. GitHub Pages), damit das Handy sie öffnen kann. Per Doppelklick geöffnet läuft nur „Ein Rechner für alles“.
+- **Technik:** Zwischen den Geräten vermitteln zwei öffentliche MQTT-Dienste gleichzeitig (HiveMQ und EMQX, Liste in [`gemeinsam/funk.js`](gemeinsam/funk.js)). Alles ist Ende-zu-Ende verschlüsselt, der Schlüssel steht nur im QR-Code. Beide Dienste sind für Tests gedacht und garantieren keine Verfügbarkeit. Gebraucht werden Internet und die Ports 8884 oder 8084, die in Schul- und Firmennetzen gesperrt sein können.
 
 ## Wellenlänge
 
@@ -80,6 +94,7 @@ Der letzte Durchgang zählt auf Wunsch doppelt.
 ## Ein neues Spiel hinzufügen
 
 1. Ordner mit `index.html` anlegen und `../gemeinsam/basis.css` sowie `../gemeinsam/basis.js` einbinden. Darin stecken Teams, Punktetafel, Töne, Stoppuhr, Dialog, Vollbild und das zweite Fenster.
-2. Kachel in der [`index.html`](index.html) im Hauptordner und Zeile in der Tabelle oben ergänzen.
+2. Kachel mit `data-game="ordner"` in der [`index.html`](index.html) im Hauptordner und Zeile in der Tabelle oben ergänzen.
+3. Für Fernseher und Handy zusätzlich `../gemeinsam/funk.js` und `../gemeinsam/fernseher.js` einbinden und das Spiel mit `Fernseher.connect(…)` anschließen (Beschreibung dort, Beispiel am Ende von [`wellenlaenge/spiel.js`](wellenlaenge/spiel.js)).
 
 Weitere Regeln stehen in [`AGENTS.md`](AGENTS.md).

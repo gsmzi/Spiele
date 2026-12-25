@@ -226,7 +226,7 @@
     if (Math.floor(next / 5) !== Math.floor(state.needle / 5)) play('tick');
     state.needle = next;
     dial.setNeedle(next);
-    link.push();
+    sync();
     persistSoon();
   }
 
@@ -263,7 +263,7 @@
 
     play('trommel');
     sequence.run([
-      [DRUM_MS, () => { opened = true; renderDial(true); link.push(); }],
+      [DRUM_MS, () => { opened = true; renderDial(true); sync(); }],
       [DRUM_MS + SCORE_MS, () => {
         scored = true;
         play(points === 4 ? 'volltreffer' : points > 0 ? 'gut' : 'daneben');
@@ -312,10 +312,14 @@
   }
 
   // ==================== STOPPUHR ====================
-  const timer = Basis.createTimer(renderTimer, () => play('zeit'));
+  const timer = Basis.createTimer(renderTimer, () => play('zeit'), Fernseher.push);
 
   function renderTimer() {
     Basis.renderTimerButton(document.querySelector('.timer'), timer);
+    const clock = document.querySelector('.clock');   // Anzeige am Fernseher
+    if (!clock) return;
+    clock.textContent = timer.seconds ? Basis.clockText(timer.seconds) : 'Zeit ist um';
+    clock.classList.toggle('is-over', timer.seconds === 0);
   }
 
   // ==================== ANZEIGE ====================
@@ -341,7 +345,7 @@
     if (view === 'start') renderStart();
     if (view === 'game') render();
     if (view === 'end') Basis.renderRanking($('end-title'), $('end-list'), state.teams);
-    link.push();
+    sync();
   }
 
   function announcement() {
@@ -349,8 +353,10 @@
     const clue = state.clue.trim();
     switch (state.phase) {
       case 'bereit':
-        return [`Jetzt dran: ${team}`, 'Wer aus dem Team gibt den Hinweis? Nach vorne kommen!'];
+        return [`Jetzt dran: ${team}`, Fernseher.active
+          ? 'Wer aus dem Team gibt den Hinweis? Diese Person bekommt jetzt das Handy.' : 'Wer aus dem Team gibt den Hinweis? Nach vorne kommen!'];
       case 'geheim':
+        if (Fernseher.active) return ['Geheimer Blick', 'Das Ziel ist auf dem Handy zu sehen. Nur die Person mit dem Hinweis schaut darauf.'];
         return link.connected
           ? ['Geheimer Blick', 'Das Ziel steht im Geheimfenster. Nur die Person mit dem Hinweis schaut dorthin.']
           : ['Alle umdrehen!', 'Nur die Person mit dem Hinweis schaut nach vorne und hält den Knopf gedrückt.'];
@@ -383,6 +389,11 @@
   }
 
   function renderActions() {
+    if (Fernseher.isDisplay) {
+      $('actions').replaceChildren(state.phase === 'raten' && state.seconds ? el('div', { class: 'clock' }) : '');
+      renderTimer();
+      return;
+    }
     const main = (label, disabled = false) =>
       el('button', { class: 'btn btn-main btn-big', id: 'btn-primary', disabled, onclick: primary }, label);
     const buttons = [];
@@ -398,7 +409,7 @@
       });
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => hold.addEventListener(type, holdEnd));
       hold.addEventListener('contextmenu', e => e.preventDefault());
-      buttons.push(hold, main('Gemerkt, alle wieder umdrehen', !canLeaveSecret()));
+      buttons.push(hold, main(Fernseher.isRemote ? 'Gemerkt, weiter' : 'Gemerkt, alle wieder umdrehen', !canLeaveSecret()));
     } else if (state.phase === 'raten') {
       if (state.seconds) buttons.push(el('button', { class: 'btn btn-big timer', title: 'Taste T', onclick: () => timer.toggle() }));
       buttons.push(main('Zeiger steht'));
@@ -449,7 +460,7 @@
     const clue = $('clue');
     if (document.activeElement !== clue) clue.value = state.clue;
     clue.readOnly = state.phase !== 'raten';
-    clue.parentElement.classList.toggle('is-empty', !state.clue.trim() && state.phase !== 'raten');
+    clue.parentElement.classList.toggle('is-empty', !state.clue.trim() && (state.phase !== 'raten' || Fernseher.isDisplay));
 
     renderDial(state.phase === 'aufloesen' || state.phase === 'bereit');
     renderActions();
@@ -462,7 +473,35 @@
       extra: betButtons,
       onAdjust: adjustScore
     });
+    sync();
+  }
+
+  // Geheimfenster und Fernseher auf den neuen Stand bringen
+  function sync() {
     link.push();
+    Fernseher.push();
+  }
+
+  // ==================== FERNSEHER ====================
+  // Das Ziel verlässt das Handy erst, wenn es für alle zu sehen ist.
+  function tvSnapshot() {
+    if ($('view-game').hidden && $('view-end').hidden) return { view: 'start' };
+    const { pool, target, ...shared } = state;
+    return {
+      view: $('view-end').hidden ? 'game' : 'end', opened, scored, timer: timer.save(),
+      state: { ...shared, target: opened ? target : null }
+    };
+  }
+
+  const withoutNeedle = next => JSON.stringify({ ...next, timer: next.timer.running, state: { ...next.state, needle: 0 } });
+
+  function showOnTv(next, previous) {
+    const turned = previous && withoutNeedle(next) === withoutNeedle(previous);
+    ({ state, opened, scored } = next);
+    timer.load(next.timer);
+    if (turned) dial.glideNeedle(state.needle);
+    else if (next.view === 'game' && !$('view-game').hidden) render();
+    else show(next.view);
   }
 
   // ==================== EREIGNISSE ====================
@@ -506,11 +545,12 @@
   $('clue').addEventListener('input', e => {
     state.clue = e.target.value;
     $('announce-title').textContent = announcement()[0];
+    Fernseher.push();
     persistSoon();
   });
 
   Basis.bindGameKeys({
-    active: () => !$('view-game').hidden,
+    active: () => !$('view-game').hidden && !Fernseher.isDisplay,
     primary,
     undo,
     onKey(e) {
@@ -542,5 +582,12 @@
   window.addEventListener('pagehide', () => { if (state) persist(); });
 
   Basis.bindTools();
-  show('start');
+  Fernseher.connect('wellenlaenge', {
+    snapshot: tvSnapshot, show: showOnTv,
+    onChange: () => { if (!$('view-game').hidden) render(); }
+  });
+  if (!Fernseher.isDisplay) {
+    if (Fernseher.wasPlaying('wellenlaenge') && isRunning(store.get(KEY.game))) resume();
+    else show('start');
+  }
 })();

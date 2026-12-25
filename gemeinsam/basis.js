@@ -53,6 +53,7 @@ window.Basis = (function () {
   let audioCtx = null;
   let noiseBuffer = null;
   let soundOn = store.get('ton', true);
+  let route = () => false;   // siehe routeSound
 
   function audio() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -123,12 +124,18 @@ window.Basis = (function () {
       tone(ctx, { freq, at: [0, 0.13, 0.26, 0.4, 0.58, 0.76][i], dur: i === 5 ? 1 : 0.17 }))
   };
 
-  function play(name) {
-    if (!soundOn || !SOUNDS[name]) return;
+  // Mit always spielt der Ton auch, wenn er auf diesem Gerät ausgeschaltet ist.
+  function play(name, always = false) {
+    if (!(soundOn || always) || !SOUNDS[name] || route(name)) return;
     try {
       const ctx = audio();
       if (ctx) SOUNDS[name](ctx);
     } catch (e) { /* Ton ist nicht wichtig */ }
+  }
+
+  // Leitet Töne um: Liefert send(name) true, bleibt dieses Gerät still (siehe fernseher.js).
+  function routeSound(send) {
+    route = send;
   }
 
   // ==================== WERKZEUGLEISTE (Ton, Vollbild) ====================
@@ -389,7 +396,8 @@ window.Basis = (function () {
   }
 
   // ==================== STOPPUHR ====================
-  function createTimer(onChange, onEnd) {
+  // onSwitch meldet nur Start, Stopp und neue Zeiten, onChange auch jeden Zwischenstand
+  function createTimer(onChange, onEnd, onSwitch = () => {}) {
     let left = 0;      // Millisekunden
     let endAt = 0;
     let handle = null;
@@ -403,19 +411,30 @@ window.Basis = (function () {
       if (left === 0) {
         halt();
         onChange();
+        onSwitch();
         onEnd();
       } else onChange();
     }
+    function run() {
+      endAt = performance.now() + left;
+      handle = setInterval(tick, 200);
+    }
     return {
-      reset(seconds) { halt(); left = seconds * 1000; onChange(); },
+      reset(seconds) { halt(); left = seconds * 1000; onChange(); onSwitch(); },
       toggle() {
         if (handle) {
           left = Math.max(0, endAt - performance.now());
           halt();
-        } else if (left > 0) {
-          endAt = performance.now() + left;
-          handle = setInterval(tick, 200);
-        }
+        } else if (left > 0) run();
+        onChange();
+        onSwitch();
+      },
+      // Stand für ein zweites Gerät, dort mit load() übernehmen
+      save: () => ({ running: handle !== null, left: Math.round(handle ? Math.max(0, endAt - performance.now()) : left) }),
+      load(saved) {
+        halt();
+        left = saved.left;
+        if (saved.running && left > 0) run();
         onChange();
       },
       get running() { return handle !== null; },
@@ -507,7 +526,7 @@ window.Basis = (function () {
   }
 
   return {
-    store, el, play, bindTools, confirmDialog, confirmNewGame,
+    store, el, play, routeSound, bindTools, confirmDialog, confirmNewGame,
     createTeamSetup, renderScoreboard, renderRanking, listNames, renderChoices, renderModes,
     createHistory, createSequence, drawUnused, bindGameKeys, nextTipField,
     createTimer, clockText, renderTimerButton,

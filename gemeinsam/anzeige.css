@@ -1,0 +1,100 @@
+/* Startseite: Auswahl und Fernseher-Bildschirm (siehe anzeige.js) */
+#page { max-width: 1100px; margin: 0 auto; padding: clamp(28px, 8vh, 90px) 28px 40px; }
+#page h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); letter-spacing: -0.01em; }
+#page .lead { max-width: 48ch; margin: 12px 0 24px; }
+.device { margin-bottom: 32px; }
+.device .hint { max-width: 60ch; margin-top: 10px; }
+.device .hint:empty { display: none; }
+
+.games { display: grid; gap: 20px; }
+.game {
+  display: grid;
+  grid-template-columns: minmax(180px, 320px) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 26px 30px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+}
+.game:hover, .game:focus-visible { border-color: var(--main); }
+.game svg { display: block; width: 100%; }
+.game h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+.game p { margin-top: 8px; max-width: 46ch; }
+.game .facts { color: var(--ink-soft); }
+@media (max-width: 640px) { .game { grid-template-columns: 1fr; gap: 18px; padding: 20px; } }
+
+/* Auf dem verbundenen Handy passen alle Spiele auf einen Blick */
+html.is-remote #page { padding: 20px 16px; }
+html.is-remote #page h1 { font-size: 1.9rem; }
+html.is-remote #page .lead { margin: 6px 0 18px; font-size: 1.05rem; }
+html.is-remote .games { gap: 12px; }
+html.is-remote .game { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; padding: 14px; }
+html.is-remote .game h2 { font-size: 1.35rem; }
+html.is-remote .game p { margin-top: 4px; font-size: 0.95rem; line-height: 1.35; }
+html.is-remote .game .facts { display: none; }
+
+/* Am Fernseher stehen alle Spiele nebeneinander, damit niemand scrollen muss */
+@media (min-width: 860px) {
+  .is-tv #page { max-width: 1700px; padding: clamp(18px, 5vh, 70px) clamp(28px, 4vw, 90px) 24px; }
+  .is-tv #page h1 { font-size: clamp(2rem, min(4.6vw, 8vh), 5rem); }
+  .is-tv #page .lead { max-width: 62ch; margin: 8px 0 16px; font-size: clamp(1.05rem, min(1.7vw, 3vh), 1.9rem); }
+  .is-tv .device { margin-bottom: clamp(14px, 3vh, 36px); }
+  .is-tv .games { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .is-tv .game { grid-template-columns: 1fr; align-content: start; gap: clamp(10px, 2.4vh, 26px); padding: clamp(16px, 3vh, 34px); }
+  .is-tv .game svg { max-height: 26vh; }
+  .is-tv .game h2 { font-size: clamp(1.5rem, min(2.6vw, 5vh), 3.2rem); }
+  .is-tv .game p { font-size: clamp(0.95rem, min(1.25vw, 2.4vh), 1.5rem); }
+  .is-tv .game:focus { outline: none; border-color: var(--main); }
+}
+@media (min-width: 860px) and (max-height: 640px) {   /* manche Fernseher melden nur 960 × 540 */
+  .is-tv .game .facts { display: none; }
+  .is-tv .game svg { max-height: 20vh; }
+}
+
+/* ==================== FERNSEHER ==================== */
+.tv { position: fixed; inset: 0; background: var(--bg); }
+.tv iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; pointer-events: none; }
+.tv.is-playing iframe { visibility: visible; }
+:fullscreen .tv { cursor: none; }
+
+.tv-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2.4vh;
+  padding: 3vh 4vw;
+  text-align: center;
+  font-size: clamp(1.1rem, min(2vw, 3.4vh), 2.2rem);
+}
+.tv-card h1 { font-size: clamp(2rem, min(6vw, 9vh), 6rem); color: var(--main); }
+.tv-big { font-size: 1.5em; font-weight: 700; line-height: 1.2; }
+.tv-card p:last-child { max-width: 44ch; color: var(--ink-soft); }
+
+.qr { display: block; border-radius: 10px; background: #fff; }
+.qr path { fill: #000; }
+.tv-card .qr { width: min(48vh, 70vw); height: min(48vh, 70vw); }
+
+.tv-lost {
+  position: absolute;
+  right: 2vw;
+  bottom: 3vh;
+  display: grid;
+  gap: 10px;
+  width: calc(24vh + 28px);
+  padding: 14px;
+  border: 3px solid var(--alert);
+  border-radius: 14px;
+  background: var(--panel-deep);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tv-lost .qr { width: 24vh; height: 24vh; }
+
+.tv-tools { position: absolute; top: 14px; right: 16px; display: flex; gap: 8px; }
+.is-playing .tv-tools:not(:hover, :focus-within) { opacity: 0.4; }
+:fullscreen .tv-tools { display: none; }

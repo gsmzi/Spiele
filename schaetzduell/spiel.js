@@ -312,7 +312,7 @@
     render();
     play('trommel');
     sequence.run([
-      [DRUM_MS, () => { landed = true; line.setSolution('steht', state.question); }],
+      [DRUM_MS, () => { landed = true; line.setSolution('steht', state.question); Fernseher.push(); }],
       [DRUM_MS + SCORE_MS, () => {
         done = true;
         play(bullseyes.length ? 'volltreffer' : 'gut');
@@ -388,7 +388,7 @@
 
   // ==================== ANZEIGE ====================
   const line = Zahlenstrahl.create($('line'));
-  const timer = Basis.createTimer(renderTimer, () => play('zeit'));
+  const timer = Basis.createTimer(renderTimer, () => play('zeit'), Fernseher.push);
 
   function renderTimer() {
     Basis.renderTimerButton(document.querySelector('.timer'), timer);
@@ -405,6 +405,7 @@
     if (view === 'start') renderStart();
     if (view === 'game') render();
     if (view === 'end') Basis.renderRanking($('end-title'), $('end-list'), state.teams);
+    Fernseher.push();
   }
 
   const namesOf = indices => Basis.listNames(indices.map(i => state.teams[i].name));
@@ -511,6 +512,7 @@
     input.addEventListener('input', () => {
       state.tipTexts[i] = input.value;
       persist();
+      Fernseher.push();
       update();
       $('btn-primary').disabled = !tipsReady();
     });
@@ -552,6 +554,23 @@
       extra: extraControls,
       onAdjust: adjustScore
     });
+    Fernseher.push();
+  }
+
+  // ==================== FERNSEHER ====================
+  function tvSnapshot() {
+    if ($('view-game').hidden && $('view-end').hidden) return { view: 'start' };
+    const { seen, topics, ...shared } = state;
+    return { view: $('view-end').hidden ? 'game' : 'end', done, landed, timer: timer.save(), state: shared };
+  }
+
+  function showOnTv(next, previous) {
+    ({ state, done, landed } = next);
+    timer.load(next.timer);
+    if (next.view === 'game' && !$('view-game').hidden) render();
+    else show(next.view);
+    const revealing = state.mode === 'vergleich' && state.phase === 'aufloesen' && !done;
+    if (revealing && previous && previous.state && previous.state.phase === 'raten') countUp();
   }
 
   // ==================== EREIGNISSE ====================
@@ -583,7 +602,7 @@
   });
 
   Basis.bindGameKeys({
-    active: () => !$('view-game').hidden,
+    active: () => !$('view-game').hidden && !Fernseher.isDisplay,
     primary,
     undo,
     onKey(e) {
@@ -600,5 +619,9 @@
   window.addEventListener('pagehide', () => { if (state) persist(); });
 
   Basis.bindTools();
-  show('start');
+  Fernseher.connect('schaetzduell', { snapshot: tvSnapshot, show: showOnTv });
+  if (!Fernseher.isDisplay) {
+    if (Fernseher.wasPlaying('schaetzduell') && isRunning(store.get(KEY.game))) resume();
+    else show('start');
+  }
 })();

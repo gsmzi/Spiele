@@ -6,38 +6,20 @@
   <title>Spiele für die Gruppe</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='7' fill='%23ffd658'/%3E%3Ccircle cx='11' cy='11' r='3' fill='%2315313a'/%3E%3Ccircle cx='21' cy='21' r='3' fill='%2315313a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="gemeinsam/basis.css">
-  <style>
-    main { max-width: 1100px; margin: 0 auto; padding: clamp(28px, 8vh, 90px) 28px 40px; }
-    h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); letter-spacing: -0.01em; }
-    .lead { max-width: 48ch; margin: 12px 0 36px; font-size: 1.25rem; color: var(--ink-soft); }
-    .games { display: grid; gap: 20px; }
-    .game {
-      display: grid;
-      grid-template-columns: minmax(180px, 320px) minmax(0, 1fr);
-      align-items: center;
-      gap: 32px;
-      padding: 26px 30px;
-      border: 3px solid transparent;
-      border-radius: 16px;
-      background: var(--panel);
-      color: var(--ink);
-      text-decoration: none;
-    }
-    .game:hover, .game:focus-visible { border-color: var(--main); }
-    .game svg { display: block; width: 100%; }
-    .game h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
-    .game p { margin-top: 8px; max-width: 46ch; }
-    .game .facts { color: var(--ink-soft); }
-    @media (max-width: 640px) { .game { grid-template-columns: 1fr; gap: 18px; padding: 20px; } }
-  </style>
+  <link rel="stylesheet" href="gemeinsam/anzeige.css">
 </head>
 <body>
-  <main>
+  <main id="page">
     <h1>Spiele für die Gruppe</h1>
-    <p class="lead">Ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät.</p>
+    <p id="lead" class="lead">Ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät.</p>
+
+    <div id="device" class="device">
+      <div id="device-choices" class="choices" role="group" aria-label="Womit wird gespielt?"></div>
+      <p id="device-info" class="hint" aria-live="polite"></p>
+    </div>
 
     <div class="games">
-      <a class="game" href="wellenlaenge/index.html">
+      <a class="game" href="wellenlaenge/index.html" data-game="wellenlaenge">
         <svg viewBox="0 0 320 172" aria-hidden="true">
           <path d="M4 160a156 156 0 0 1 312 0z" fill="#102730"/>
           <path d="M20 160a140 140 0 0 1 280 0z" fill="#fff1d0"/>
@@ -54,7 +36,7 @@
         </div>
       </a>
 
-      <a class="game" href="schaetzduell/index.html">
+      <a class="game" href="schaetzduell/index.html" data-game="schaetzduell">
         <svg viewBox="0 0 320 172" aria-hidden="true">
           <rect width="320" height="172" rx="12" fill="#2b1e3a"/>
           <path d="M0 116h320v44a12 12 0 0 1-12 12H12a12 12 0 0 1-12-12z" fill="#ffd658"/>
@@ -73,7 +55,7 @@
         </div>
       </a>
 
-      <a class="game" href="familienduell/index.html">
+      <a class="game" href="familienduell/index.html" data-game="familienduell">
         <svg viewBox="0 0 320 172" aria-hidden="true">
           <rect width="320" height="172" rx="12" fill="#12254d"/>
           <path d="M22 18h128v38H22zM22 67h128v38H22zM170 67h128v38H170zM22 116h128v38H22zM170 116h128v38H170z" fill="#0c1936"/>
@@ -92,5 +74,22 @@
       </a>
     </div>
   </main>
+
+  <!-- ==================== FERNSEHER ==================== -->
+  <main id="tv" class="tv" hidden>
+    <div id="tv-frame"></div>
+    <section id="tv-card" class="tv-card" aria-live="polite"></section>
+    <aside id="tv-lost" class="tv-lost" role="status" hidden></aside>
+    <div class="tv-tools">
+      <button id="tv-fullscreen" class="btn btn-small">Vollbild und Ton</button>
+      <button id="tv-back" class="btn btn-small">Anderes Spiel</button>
+    </div>
+  </main>
+
+  <script src="gemeinsam/basis.js"></script>
+  <script src="gemeinsam/qr.js"></script>
+  <script src="gemeinsam/funk.js"></script>
+  <script src="gemeinsam/fernseher.js"></script>
+  <script src="gemeinsam/anzeige.js"></script>
 </body>
 </html>

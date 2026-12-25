@@ -90,7 +90,24 @@ window.Skala = (function () {
     let interactive = false;
     let value = 90;
 
+    let gliding = 0;
     function setNeedle(pos) {
+      cancelAnimationFrame(gliding);
+      turnTo(pos);
+    }
+
+    // Läuft weich zum Ziel: Am Fernseher kommen nur etwa zehn Stellungen in der Sekunde an.
+    function glideNeedle(pos) {
+      cancelAnimationFrame(gliding);
+      const step = () => {
+        const rest = pos - value;
+        turnTo(Math.abs(rest) < 0.2 ? pos : value + rest * 0.25);
+        if (value !== pos) gliding = requestAnimationFrame(step);
+      };
+      step();
+    }
+
+    function turnTo(pos) {
       value = clamp(pos, 0, 180);
       needle.setAttribute('transform', `rotate(${value} ${CX} ${CY})`);
       root.setAttribute('aria-valuenow', Math.round(value));
@@ -150,7 +167,7 @@ window.Skala = (function () {
     root.addEventListener('pointercancel', stop);
 
     setNeedle(90);
-    return { setNeedle, setTarget, setOpen, setInteractive, get value() { return value; } };
+    return { setNeedle, glideNeedle, setTarget, setOpen, setInteractive, get value() { return value; } };
   }
 
   return { create, pointsFor };

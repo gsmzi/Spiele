@@ -180,6 +180,16 @@ input.tip-input.is-invalid { border-color: var(--alert); }
 .duel-note { color: var(--ink-soft); font-size: clamp(1rem, min(2cqw, 8cqh), 1.8rem); line-height: 1.2; }
 .duel-card.is-solved .duel-note { color: var(--tape); font-weight: 700; font-size: clamp(1.2rem, min(3cqw, 11cqh), 2.6rem); }
 
+/* ==================== FERNSEHER UND HANDY ==================== */
+.is-display .tip-input { display: none; }   /* darunter steht der Tipp schon mit Einheit */
+.is-display .tip-preview { color: var(--ink); font-size: clamp(1rem, 1.7vw, 1.6rem); font-weight: 700; }
+
+html.is-remote { --bet-min: 4em; }
+html.is-remote .board { height: 180px; }
+/* Beim Eintragen und Auflösen zählen auf dem Handy nur die Karten und Knöpfe */
+html.is-remote :is(.stage[data-phase="tipps"] .board, .board:has(.line:not([hidden]))) { display: none; }
+.is-remote .source { display: none; }
+
 @media (max-width: 720px) {
   .stage { grid-template-rows: none; }
   .board { height: 78vw; }

@@ -67,7 +67,8 @@
   const settings = Object.assign({
     mode: 'duell',
     topics: { duell: FAMILIENDUELL_TAFELN.map(g => g.id), herde: FAMILIENDUELL_FRAGEN.map(g => g.id) },
-    turns: 2, rounds: 8, seconds: 60, doubleLast: true
+    turns: 2, rounds: 8, seconds: 60, doubleLast: true,
+    answersOnPhone: true      // Handy als Steuerung: alle Antworten zeigen oder selbst mitraten
   }, store.get(KEY.settings, {}));
 
   const teamSetup = Basis.createTeamSetup($('team-setup'));
@@ -371,6 +372,7 @@
 
   function flashStrike(count) {
     clearStrike();
+    Fernseher.cue('strike', count);
     $('strike').replaceChildren(...Array.from({ length: count }, cross));
     strikeTimer = setTimeout(clearStrike, STRIKE_MS);
   }
@@ -458,7 +460,7 @@
   }
 
   // ==================== ANZEIGE ====================
-  const timer = Basis.createTimer(renderTimer, () => play('zeit'));
+  const timer = Basis.createTimer(renderTimer, () => play('zeit'), Fernseher.push);
 
   function renderTimer() {
     Basis.renderTimerButton(document.querySelector('.timer'), timer);
@@ -483,6 +485,7 @@
     }
     if (view === 'end') Basis.renderRanking($('end-title'), $('end-list'), state.teams);
     link.push();
+    Fernseher.push();
   }
 
   function announcement() {
@@ -492,7 +495,8 @@
       return [state.question.text, {
         frage: `${double}Schreibt eine einzige Antwort auf.`,
         antworten: 'Die Spielleitung trägt die Antworten ein, wer keine hat, bleibt leer.',
-        gruppen: selected === null ? 'Meinen zwei Karten dasselbe? Nacheinander anklicken legt sie zusammen.'
+        gruppen: Fernseher.isDisplay ? 'Was dasselbe meint, kommt zusammen.'
+          : selected === null ? 'Meinen zwei Karten dasselbe? Nacheinander anklicken legt sie zusammen.'
           : 'Jetzt die Karte anklicken, die dasselbe meint.',
         fertig: herd && herd.length > 1 ? `Die größte Herde: ${Basis.listNames(herd.map(m => teamName(m.team)))}.` : 'Lauter Einzelgänger, diesmal gibt es keine Punkte.'
       }[state.phase]];
@@ -510,14 +514,24 @@
     return [state.board.question, text];
   }
 
+  // Auf dem Handy als Steuerung stehen die Antworten schon da, zu sehen sind sie nur dort.
+  const answersShown = () => Fernseher.isRemote && settings.answersOnPhone;
+
+  function secretFlap(a, i) {
+    const also = a.forms.slice(1);
+    return [
+      el('span', { class: 'flap-text' }, a.text, also.length ? el('small', {}, `auch: ${also.join(', ')}`) : null),
+      el('span', { class: 'flap-points' }, String(a.points))];
+  }
+
   function renderFlaps() {
     const { answers } = state.board;
     const visible = new Set([...state.open, ...state.late]);
     $('flaps').style.setProperty('--rows', answers.length > 4 ? Math.ceil(answers.length / 2) : answers.length);
     $('flaps').replaceChildren(...answers.map((a, i) => {
       if (!visible.has(i)) {
-        return el('button', { class: 'flap', 'aria-label': `Antwort ${i + 1} aufdecken`, disabled: revealing, onclick: () => openAnswer(i) },
-          el('span', { class: 'flap-number' }, String(i + 1)));
+        return el('button', { class: 'flap' + (answersShown() ? ' is-secret' : ''), 'aria-label': `Antwort ${i + 1} aufdecken`, disabled: revealing, onclick: () => openAnswer(i) },
+          ...(answersShown() ? secretFlap(a, i) : [el('span', { class: 'flap-number' }, String(i + 1))]));
       }
       const classes = ['flap', 'is-open', state.late.includes(i) && 'is-late', !shownOpen.has(i) && 'is-new'];
       return el('div', { class: classes.filter(Boolean).join(' ') },
@@ -561,9 +575,16 @@
     if (guessing()) {
       const input = el('input', { class: 'answer-input', type: 'text', maxlength: 60, autocomplete: 'off', spellcheck: 'false', placeholder: 'Antwort eintippen', 'aria-label': 'Genannte Antwort' });
       if (untouched()) buttons.push(button('Andere Frage', () => act(setupRound)));
-      buttons.push(
-        el('form', { class: 'answer-form', onsubmit: e => { e.preventDefault(); submit(input.value); } }, input, el('button', { class: 'btn btn-main btn-big' }, 'Prüfen')),
-        button('Falsch', () => miss(), 'btn-cross'));
+      if (Fernseher.isRemote) {
+        buttons.push(button(settings.answersOnPhone ? 'Antworten verdecken' : 'Antworten zeigen', () => {
+          settings.answersOnPhone = !settings.answersOnPhone;
+          store.set(KEY.settings, settings);
+          render();
+        }));
+      }
+      if (!answersShown()) buttons.push(
+        el('form', { class: 'answer-form', onsubmit: e => { e.preventDefault(); submit(input.value); } }, input, el('button', { class: 'btn btn-main btn-big' }, 'Prüfen')));
+      buttons.push(button('Falsch', () => miss(), 'btn-cross'));
     } else {
       if (state.phase === 'frage') {
         buttons.push(button('Andere Frage', () => act(setupRound)));
@@ -595,6 +616,7 @@
     input.addEventListener('input', () => {
       state.answers[i] = input.value;
       persist();
+      Fernseher.push();
       $('btn-primary').disabled = written().length < 2;
     });
     return el('div', { class: 'tip' }, input);
@@ -632,6 +654,21 @@
     renderActions();
     renderSecretButton();
     link.push();
+    Fernseher.push();
+  }
+
+  // ==================== FERNSEHER ====================
+  function tvSnapshot() {
+    if ($('view-game').hidden && $('view-end').hidden) return { view: 'start' };
+    const { topics, ...shared } = state;
+    return { view: $('view-end').hidden ? 'game' : 'end', notice, revealing, selected, timer: timer.save(), state: shared };
+  }
+
+  function showOnTv(next) {
+    ({ state, notice, revealing, selected } = next);
+    timer.load(next.timer);
+    if (next.view === 'game' && !$('view-game').hidden) render();
+    else show(next.view);
   }
 
   // ==================== LAPTOP-FENSTER ====================
@@ -707,7 +744,7 @@
   });
 
   Basis.bindGameKeys({
-    active: () => !$('view-game').hidden,
+    active: () => !$('view-game').hidden && !Fernseher.isDisplay,
     primary,
     undo,
     onKey(e) {
@@ -743,5 +780,13 @@
   window.addEventListener('pagehide', () => { if (state) persist(); });
 
   Basis.bindTools();
-  show('start');
+  Fernseher.connect('familienduell', {
+    snapshot: tvSnapshot, show: showOnTv,
+    onCue: (name, value) => { if (name === 'strike') flashStrike(value); },
+    onChange: () => { if (!$('view-game').hidden) render(); }
+  });
+  if (!Fernseher.isDisplay) {
+    if (Fernseher.wasPlaying('familienduell') && isRunning(store.get(KEY.game))) resume();
+    else show('start');
+  }
 })();
