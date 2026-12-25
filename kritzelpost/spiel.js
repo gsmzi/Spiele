@@ -26,12 +26,6 @@
   const HANDHELD = matchMedia('(pointer: coarse)').matches;
   const COLORS = ['#ff9068', '#6fcfff', '#ffd658', '#93e283', '#d8a6ff', '#ffa8cf'];
 
-  // Spielt jedes Gerät für sich, bekommt es einen Tiernamen. So muss niemand seinen eigenen verraten.
-  const ANIMALS = ('Otter Dachs Fuchs Igel Biber Luchs Marder Hase Reh Elch Robbe Pinguin Möwe Eule Falke Specht Storch Kranich Rabe Frosch '
-    + 'Molch Hecht Krebs Qualle Biene Hummel Käfer Libelle Schnecke Kamel Lama Panda Koala Zebra Giraffe Nashorn Faultier Waschbär Hamster '
-    + 'Ziege Gans Pfau Papagei Delfin Seepferd Krake Gecko Leguan Tukan Kolibri Flamingo Erdmännchen Alpaka Büffel Tiger Leopard Gepard '
-    + 'Gorilla Schwan Uhu').split(' ');
-
   // ==================== EINSTELLUNGEN ====================
   const MODES = [
     ['teams', 'Teams', 'Pro Team ein Handy oder Tablet. Am schönsten ab vier Teams.'],
@@ -123,13 +117,9 @@
     return solo() ? list : list.filter(d => state.teams[d.team]);
   }
 
-  // Jedes Gerät behält seinen Tiernamen, solange das Spiel läuft.
+  // Spielt jedes Gerät für sich, bekommt es einen Tiernamen und behält ihn, solange das Spiel läuft.
   function animalOf(id) {
-    if (state.animals[id] === undefined) {
-      const taken = new Set(Object.values(state.animals));
-      const free = ANIMALS.map((_, i) => i).filter(i => !taken.has(i));
-      state.animals[id] = free.length ? free[Math.floor(Math.random() * free.length)] : Object.keys(state.animals).length % ANIMALS.length;
-    }
+    if (!state.animals[id]) state.animals[id] = Namen.animal(Object.values(state.animals));
     return state.animals[id];
   }
 
@@ -137,7 +127,7 @@
   function seats() {
     if (!solo()) return state.teams.map(({ name, color }, i) => ({ key: String(i), name, color, devices: devices().filter(d => d.team === i).length }));
     return devices().map(({ id }) => {
-      const name = ANIMALS[animalOf(id)];
+      const name = animalOf(id);
       return { key: id, name, color: COLORS[Object.keys(state.animals).indexOf(id) % COLORS.length], devices: 1 };     // die ersten sechs sind verschieden
     });
   }
@@ -160,7 +150,7 @@
       const orphan = state.places.findIndex((_, i) => !here.has(i));
       if (orphan < 0) return;
       const place = state.places[orphan];
-      state.animals[id] = ANIMALS.indexOf(place.name);
+      state.animals[id] = place.name;
       state.totals[id] = state.totals[place.key];
       place.key = id;
     });
