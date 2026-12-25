@@ -64,9 +64,6 @@
 .btn-hold { border-color: var(--zone-3); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .btn-hold.is-held { background: var(--zone-3); color: var(--main-ink); }
 
-/* Während des Tippens und Auflösens braucht niemand die Punktekorrektur neben den Tipps */
-.stage[data-phase="tippen"] .adjust { visibility: hidden; }
-
 /* Pfeile zum Antippen, nur auf dem Handy (siehe unten) */
 .needle-steps { display: none; flex: 1 0 100%; grid-template-columns: 1fr 1fr; gap: 10px; }
 .needle-steps .btn { padding: 0.75em 0.4em; font-size: 1.1rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
@@ -127,7 +124,8 @@ html.is-remote .pole-right { text-align: right; }
 .is-remote .stage[data-phase="raten"] .needle-steps { display: grid; }
 .is-remote .stage[data-phase="raten"] .actions .btn-main { flex-basis: auto; }
 /* Nur die Teams, die jetzt tippen, und zwar ohne Scrollen: Die Skala zeigt der Fernseher */
-.is-remote .stage[data-phase="tippen"] :is(.board, .clue, .team.is-active) { display: none; }
+.is-remote .stage[data-phase="tippen"] :is(.board, .clue) { display: none; }
+.is-remote:not(.is-editing-scores) .stage[data-phase="tippen"] .team.is-active { display: none; }
 /* Erst die Teams mit „Links“ und „Rechts“, dann „Auflösen“ */
 .is-remote .stage:is([data-phase="tippen"], [data-phase="aufloesen"]) .actions { order: 1; }
 

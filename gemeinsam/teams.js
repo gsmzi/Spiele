@@ -137,7 +137,7 @@ window.TeamHandys = (function () {
 
   // Nur diese Teile der Karten auffrischen: Ein Feld, in das gerade getippt wird, darf nicht neu entstehen.
   function refreshCards(scoreboard, extra) {
-    [...scoreboard.children].forEach((card, i) => {
+    scoreboard.querySelectorAll('.team').forEach((card, i) => {
       const old = card.querySelector('.tip, .tip-status, .bets');
       if (old && !old.contains(document.activeElement)) old.replaceWith(extra(i) || '');
     });

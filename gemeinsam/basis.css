@@ -232,6 +232,8 @@ details textarea { resize: vertical; }
   line-height: 1;
 }
 .adjust:hover { color: var(--ink); border-color: var(--ink-soft); }
+html:not(.is-editing-scores) .scoreboard .adjust { display: none; }
+.score-edit { display: none; grid-column: 1 / -1; justify-self: center; }
 
 /* sitzt auf der oberen Kante der Karte und verdeckt so weder Namen noch Knöpfe */
 .gain {
@@ -328,6 +330,8 @@ input.tip-input { text-align: center; font-size: clamp(1rem, 1.7vw, 1.6rem); fon
 @media (max-width: 720px) {
   .stage { height: auto; min-height: 100dvh; align-content: start; }
   .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not(.is-display) .score-edit { display: block; }
+  .bar-tools [data-tool="punkte"] { display: none; }
   .start { padding: 18px 16px 0; }
 }
 
@@ -361,7 +365,8 @@ input.tip-input { text-align: center; font-size: clamp(1rem, 1.7vw, 1.6rem); fon
 .tv-strip[data-status="connected"] .tv-status::before { background: #93e283; }
 .tv-strip:is([data-status="lost"], [data-status="replaced"]) .tv-status::before { background: var(--alert); }
 
-.is-remote :is([data-tool="vollbild"], #btn-secret) { display: none; }
+.is-remote :is([data-tool="vollbild"], .bar-tools [data-tool="punkte"], #btn-secret) { display: none; }
+html.is-remote .score-edit { display: block; }
 html.is-remote .stage { grid-template-rows: none; align-content: start; height: auto; min-height: 0; max-width: 760px; margin: 0 auto; gap: 14px; }
 .is-remote .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .is-remote .announce h1 { font-size: 1.45rem; }

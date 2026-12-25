@@ -138,7 +138,7 @@ window.Basis = (function () {
     route = send;
   }
 
-  // ==================== WERKZEUGLEISTE (Ton, Vollbild) ====================
+  // ==================== WERKZEUGLEISTE (Ton, Vollbild, Punkte ändern) ====================
   function toggleSound() {
     soundOn = !soundOn;
     store.set('ton', soundOn);
@@ -153,7 +153,19 @@ window.Basis = (function () {
     }
   }
 
+  // Die Punkte zählt das Spiel selbst. Plus und Minus zum Korrigieren erscheinen deshalb erst auf Wunsch.
+  let editingScores = false;
+  function toggleScoreEditing() {
+    editingScores = !editingScores;
+    document.documentElement.classList.toggle('is-editing-scores', editingScores);
+    updateTools();
+  }
+
   function updateTools() {
+    document.querySelectorAll('[data-tool="punkte"]').forEach(b => {
+      b.textContent = editingScores ? 'Fertig' : 'Punkte ändern';
+      b.classList.toggle('btn-main', editingScores);
+    });
     document.querySelectorAll('[data-tool="ton"]').forEach(b => {
       b.textContent = soundOn ? 'Ton an' : 'Ton aus';
       b.setAttribute('aria-pressed', String(soundOn));
@@ -166,6 +178,7 @@ window.Basis = (function () {
   function bindTools() {
     document.querySelectorAll('[data-tool="ton"]').forEach(b => b.addEventListener('click', toggleSound));
     document.querySelectorAll('[data-tool="vollbild"]').forEach(b => b.addEventListener('click', toggleFullscreen));
+    document.querySelectorAll('.bar-tools [data-tool="punkte"]').forEach(b => b.addEventListener('click', toggleScoreEditing));
     document.addEventListener('fullscreenchange', updateTools);
     // Nach einem Mausklick den Fokus lösen, sonst löst die Leertaste den Knopf erneut aus.
     document.addEventListener('click', e => {
@@ -242,6 +255,7 @@ window.Basis = (function () {
   /*
    * Punktetafel. shown(i) liefert die anzuzeigende Punktzahl, delta(i) den
    * Zuwachs dieser Runde (oder null), extra(i) zusätzliche Bedienelemente.
+   * „Punkte ändern“ steht am Beamer in der Werkzeugleiste, auf dem Handy unter der Tafel.
    */
   function renderScoreboard(container, teams, { active = -1, shown, delta = () => null, extra = () => null, onAdjust }) {
     container.style.setProperty('--teams', teams.length);
@@ -255,7 +269,8 @@ window.Basis = (function () {
           el('button', { class: 'adjust', title: 'Punkt dazugeben', 'aria-label': `${team.name}: Punkt dazugeben`, onclick: () => onAdjust(i, 1) }, '+'),
           gain === null ? null : el('span', { class: 'gain' + (gain > 0 ? ' is-plus' : '') }, gain > 0 ? `+${gain}` : '0')),
         extra(i));
-    }));
+    }), el('button', { class: 'btn btn-small score-edit', 'data-tool': 'punkte', onclick: toggleScoreEditing }));
+    updateTools();
   }
 
   // "A", "A und B", "A, B und C"
