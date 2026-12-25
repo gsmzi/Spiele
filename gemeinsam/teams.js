@@ -14,6 +14,7 @@ window.TeamHandys = (function () {
   const ROOT = new URL('../', document.currentScript.src).href;
   const HOST_KEY = 'team.raum';
   const PHONE_KEY = 'team.platz';
+  const CODE_KEY = 'team.code';
   const BEAT_MS = 4000;
   const GONE_MS = 13000;
   const PUSH_MS = 120;
@@ -21,6 +22,9 @@ window.TeamHandys = (function () {
   const RETRY_MS = 600;       // so lange wartet das Handy auf die Bestätigung, dann schickt es noch einmal
   const MAX_DEVICES = 60;
   const PAGE = /^[a-z]+\/team\.html$/;
+  const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // ohne 0, O, 1, I und L, die sich leicht verwechseln lassen
+  const WORD = /^[A-HJKMNP-Z2-9]{5}$/;
+  const SITE = 'is.gd/teamspiele';                       // führt zur Startseite, dort steht das Feld für den Code
 
   const WAYS = [['zettel', 'Spielleitung trägt ein'], ['handys', 'Teams am eigenen Handy']];
 
@@ -33,14 +37,25 @@ window.TeamHandys = (function () {
    *   each                  jedes Handy sieht etwas anderes: view(id) gilt nur für dieses Gerät,
    *                         push(id) schickt nur ihm etwas. Für Spiele in Echtzeit mit vielen Geräten.
    *                         Eingaben gelten dann auch ohne gewähltes Team.
+   *   withCode              dazu ein kurzer Code für Computer ohne Kamera (siehe joinByCode). Er ist leichter zu
+   *                         erraten als der QR-Code, deshalb nur für Spiele ohne persönliche Eingaben.
    */
-  function createHost({ page, view, onTip, onChange, each = false }) {
+  function createHost({ page, view, onTip, onChange, each = false, withCode = false }) {
     const devices = new Map();   // Kennung → { team, seenAt, v, address, away }
     let secret = null;
     let room = null;
     let timer = null;
     let pushedAt = 0;
     let online = false;
+    let word = '';
+
+    function openCode() {
+      const saved = Funk.session.get(CODE_KEY);
+      word = WORD.test(saved || '') ? saved : Array.from(crypto.getRandomValues(new Uint32Array(5)), n => LETTERS[n % LETTERS.length]).join('');
+      Funk.session.set(CODE_KEY, word);
+      let desk = null;
+      Funk.openRoom(`code:${word}`, 'spiel', { onOpen() {}, onMessage: m => { if (m.type === 'wo' && desk) desk.send({ type: 'da', page, secret }, m.from); } }).then(opened => { desk = opened; });
+    }
 
     function flushTo(id) {
       const device = devices.get(id);
@@ -106,6 +121,7 @@ window.TeamHandys = (function () {
       secret = again ? saved : Funk.createSecret();
       Funk.session.set(HOST_KEY, secret);
       Funk.keepAwake();
+      if (withCode) openCode();
       const onOpen = () => {
         push();
         if (!online) onChange(online = true);
@@ -124,8 +140,33 @@ window.TeamHandys = (function () {
       // Alle Handys, auch solche, deren Bildschirm gerade aus ist (away); note siehe phone.tell
       list: () => [...devices].map(([id, { team, away, note }]) => ({ id, team, away, note })),
       get online() { return online; },
+      get code() { return word ? { site: SITE, word } : null; },
       get url() { return secret ? `${ROOT}${page}#team=${secret}` : ''; }
     };
+  }
+
+  // Computer ohne Kamera: fragt mit dem kurzen Code nach dem Raum und zieht dorthin um. onFail(): Code unbekannt
+  function joinByCode(text, onFail) {
+    const wanted = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!Funk.available || !WORD.test(wanted)) return onFail();
+    let room = null;
+    let tries = 0;
+    const ask = setInterval(() => {
+      if (++tries > 12) {
+        clearInterval(ask);
+        if (room) room.close();
+        return onFail();
+      }
+      if (room) room.send({ type: 'wo' });
+    }, 700);
+    Funk.openRoom(`code:${wanted}`, 'team', {
+      onOpen: () => { if (room) room.send({ type: 'wo' }); },
+      onMessage({ type, page, secret }) {
+        if (type !== 'da' || !PAGE.test(page) || !Funk.isSecret(secret)) return;
+        clearInterval(ask);
+        location.href = `${ROOT}${page}#team=${secret}`;
+      }
+    }).then(opened => { room = opened; });
   }
 
   // ==================== ANZEIGE IM SPIEL ====================
@@ -273,5 +314,5 @@ window.TeamHandys = (function () {
     };
   }
 
-  return { createHost, createPhone, createSetting, joinText, renderQr, status, refreshCards };
+  return { createHost, createPhone, joinByCode, createSetting, joinText, renderQr, status, refreshCards };
 })();

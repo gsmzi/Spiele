@@ -1,0 +1,20 @@
+/* Robo-Sumo: kräftiges Ziegelrot, der Ring hell wie Lehm */
+:root {
+  --bg: #b83717;
+  --panel: #cb4a28;
+  --panel-deep: #952a0f;
+  --line: #ec9477;
+  --ink: #fff;
+  --ink-soft: #ffe1d6;
+  --main: #ffd43d;
+  --main-ink: #161616;
+  --alert: #ffd0c2;
+  --ring: #ffeccb;
+  --ring-line: #ffffff;
+  --ring-edge: #6d1f0b;
+  --ring-grid: rgba(120, 60, 10, 0.12);
+  --ring-label: #161616;
+  --ring-halo: #ffeccb;
+  --ring-star: #ffc400;
+  --ring-mark: #e0271a;
+}
