@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kritzelpost</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234a3fd1'/%3E%3Cpath d='M5 9h22v15H5z' fill='%23fff'/%3E%3Cpath d='M5 9l11 9 11-9' fill='none' stroke='%23161616' stroke-width='2'/%3E%3Cpath d='M9 21q3-5 5-1t5-2 4 1' fill='none' stroke='%23e5383b' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="kritzelpost.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
+</head>
+<body>
+
+  <!-- ==================== START ==================== -->
+  <main id="view-start" class="start">
+    <header class="start-head">
+      <a class="back" href="../index.html">Alle Spiele</a>
+      <h1>Kritzelpost</h1>
+      <p class="lead">Stille Post mit Bildern: Aus einem Begriff wird eine Zeichnung, daraus wieder ein Begriff. Und am Ende sehen alle, was daraus geworden ist.</p>
+      <div class="designs" data-design-choices></div>
+    </header>
+
+    <p id="offline" class="offline" hidden><strong>Dieses Spiel braucht die Online-Fassung.</strong> Gezeichnet wird auf Handys oder Tablets, und die verbinden sich über das Internet: <span class="nowrap">gsmzi.github.io/Spiele</span></p>
+
+    <div id="mode-choices" class="modes" role="group" aria-label="Spielart"></div>
+
+    <div class="start-grid">
+      <section class="block">
+        <div id="teams-section">
+          <h2>Teams</h2>
+          <div id="team-setup"></div>
+        </div>
+
+        <h2>Begriffe zum Spaß</h2>
+        <div id="fun-choices" class="choices" role="group" aria-label="Begriffe zum Spaß"></div>
+        <h2>Begriffe zum Lernen</h2>
+        <div id="learn-choices" class="choices" role="group" aria-label="Begriffe zum Lernen"></div>
+        <p id="topic-info" class="hint" aria-live="polite"></p>
+        <details id="own-details">
+          <summary>Eigene Begriffe</summary>
+          <label class="hint" for="own-terms">Ein Begriff pro Zeile, höchstens 40 Zeichen. Sie bleiben in diesem Browser gespeichert.</label>
+          <textarea id="own-terms" rows="6" spellcheck="true" placeholder="Unser Hausmeister im Tor"></textarea>
+          <p id="own-info" class="hint" aria-live="polite"></p>
+        </details>
+      </section>
+
+      <section class="block">
+        <h2>Weg jedes Blatts</h2>
+        <div id="station-choices" class="choices" role="group" aria-label="Weg jedes Blatts"></div>
+        <p id="station-info" class="hint" aria-live="polite"></p>
+
+        <h2>Zeit zum Zeichnen</h2>
+        <div id="time-choices" class="choices" role="group" aria-label="Zeit zum Zeichnen"></div>
+        <p id="time-info" class="hint" aria-live="polite"></p>
+      </section>
+
+      <section class="block rules">
+        <h2>So geht eine Runde</h2>
+        <ol>
+          <li><strong>Zeichnen:</strong> Alle suchen sich gleichzeitig einen Begriff aus und zeichnen ihn. Buchstaben und Zahlen sind verboten.</li>
+          <li><strong>Weitergeben:</strong> Jedes Blatt wandert zum nächsten Gerät. Dort ist nur das Bild zu sehen.</li>
+          <li><strong>Raten:</strong> Was soll das sein? Der geratene Begriff geht wieder weiter und wird neu gezeichnet.</li>
+          <li><strong>Anschauen:</strong> Zum Schluss zeigt der große Bildschirm den Weg jedes Blatts, Karte für Karte.</li>
+        </ol>
+        <p>Danach verteilt ihr am Handy Herzen: <strong>1 Punkt</strong> für jedes Herz auf einer eurer Karten. Kommt ein Begriff heil an, gibt es <strong>1 Punkt</strong> für alle, die daran mitgearbeitet haben.</p>
+      </section>
+    </div>
+
+    <div class="start-actions">
+      <button id="btn-start" class="btn btn-main btn-big">QR-Code zeigen</button>
+      <button id="btn-resume" class="btn btn-big" hidden></button>
+    </div>
+  </main>
+
+  <!-- ==================== SPIEL ==================== -->
+  <main id="view-game" class="stage" hidden>
+    <header class="bar">
+      <span id="round-info" class="round-info"></span>
+      <div class="bar-tools">
+        <button id="btn-join" class="btn btn-small" title="Für Geräte, die herausgefallen sind" hidden></button>
+        <button id="btn-undo" class="btn btn-small" title="Strg+Z">Rückgängig</button>
+        <button class="btn btn-small" data-tool="ton" title="Taste M"></button>
+        <button class="btn btn-small" data-tool="vollbild" title="Taste F"></button>
+        <button id="btn-menu" class="btn btn-small">Menü</button>
+      </div>
+    </header>
+
+    <div class="announce" aria-live="polite">
+      <h1 id="announce-title"></h1>
+      <p id="announce-text"></p>
+    </div>
+    <div id="clock" class="clock" hidden></div>
+
+    <div class="board">
+      <div id="join" class="join" hidden></div>
+      <div id="places" class="places"></div>
+      <div id="cards"></div>
+    </div>
+
+    <div id="seat-choice" class="seat-choice" hidden>
+      <span id="seat-question"></span>
+      <div id="seat-choices" class="choices" role="group" aria-label="Spielst du selbst mit?"></div>
+    </div>
+    <div id="votes" class="votes" hidden></div>
+    <div id="desk" class="desk-screen" hidden></div>
+    <div id="actions" class="actions"></div>
+  </main>
+
+  <!-- ==================== SIEGEREHRUNG ==================== -->
+  <main id="view-end" class="end" hidden>
+    <h1 id="end-title"></h1>
+    <ol id="end-list" class="end-list"></ol>
+    <div class="start-actions">
+      <button id="btn-again" class="btn btn-main btn-big">Noch eine Runde</button>
+      <button id="btn-end-undo" class="btn btn-big">Zurück zu den Blättern</button>
+      <button id="btn-end-menu" class="btn btn-big">Zum Menü</button>
+    </div>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="../gemeinsam/funk.js"></script>
+  <script src="../gemeinsam/fernseher.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="../gemeinsam/qr.js"></script>
+  <script src="begriffe.js"></script>
+  <script src="post.js"></script>
+  <script src="stift.js"></script>
+  <script src="platz.js"></script>
+  <script src="karten.js"></script>
+  <script src="spiel.js"></script>
+</body>
+</html>

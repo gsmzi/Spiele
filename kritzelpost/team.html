@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kritzelpost: Zeichentisch</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234a3fd1'/%3E%3Cpath d='M5 9h22v15H5z' fill='%23fff'/%3E%3Cpath d='M5 9l11 9 11-9' fill='none' stroke='%23161616' stroke-width='2'/%3E%3Cpath d='M9 21q3-5 5-1t5-2 4 1' fill='none' stroke='%23e5383b' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="../gemeinsam/team-handy.css">
+  <link rel="stylesheet" href="kritzelpost.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
+</head>
+<body class="writer">
+  <div id="strip" class="tv-strip" role="status">
+    <span id="status" class="tv-status"></span>
+    <button id="btn-team" class="btn btn-small" hidden>Team wechseln</button>
+  </div>
+
+  <main id="lobby" class="phone">
+    <header id="seat" class="seat" hidden><strong id="seat-name"></strong><span id="seat-info"></span></header>
+
+    <section id="pick" hidden>
+      <h1>Welches Team seid ihr?</h1>
+      <div id="pick-list" class="pick-list"></div>
+    </section>
+
+    <section id="wait">
+      <h1 id="wait-title"></h1>
+      <strong id="own-name" class="own-name" hidden></strong>
+      <p id="wait-text"></p>
+      <ol id="briefing" class="briefing" hidden>
+        <li><strong>Zeichnen:</strong> einen Begriff aussuchen und malen. Buchstaben und Zahlen sind verboten.</li>
+        <li><strong>Raten:</strong> Danach kommt ein fremdes Bild. Was soll das sein?</li>
+        <li><strong>Und so weiter:</strong> Jedes Blatt wandert von Gerät zu Gerät. Am Ende sehen alle, was daraus geworden ist.</li>
+      </ol>
+    </section>
+
+    <section id="show" hidden>
+      <h1 id="show-title"></h1>
+      <div id="cards"></div>
+      <p id="show-text"></p>
+      <div id="votes" class="votes"></div>
+    </section>
+  </main>
+
+  <div id="desk" class="desk-screen" hidden></div>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="../gemeinsam/funk.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="post.js"></script>
+  <script src="stift.js"></script>
+  <script src="platz.js"></script>
+  <script src="karten.js"></script>
+  <script src="team.js"></script>
+</body>
+</html>

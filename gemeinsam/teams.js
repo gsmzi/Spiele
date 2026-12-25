@@ -74,13 +74,13 @@ window.TeamHandys = (function () {
       if (secret && !timer) timer = setTimeout(flush, Math.max(0, pushedAt + PUSH_MS - Date.now()));
     }
 
-    function receive({ type, id, team, key, tip, v, away, from }) {
+    function receive({ type, id, team, key, tip, v, away, note = null, from }) {
       if (type !== 'team' || !Funk.isSecret(id)) return;
       const known = devices.get(id);
       if (!known && devices.size >= MAX_DEVICES) return;
       const device = known || { v: 0 };
       const before = known ? `${known.team} ${known.away}` : null;
-      Object.assign(device, { team: Number.isInteger(team) ? team : null, seenAt: Date.now(), address: from, away: Boolean(away) });
+      Object.assign(device, { team: Number.isInteger(team) ? team : null, seenAt: Date.now(), address: from, away: Boolean(away), note });
       devices.set(id, device);
       if ((each || device.team !== null) && tip && v > device.v && onTip(device.team, key, tip, id)) {
         device.v = v;
@@ -121,8 +121,8 @@ window.TeamHandys = (function () {
     return {
       open, push,
       count: team => [...devices.values()].filter(device => device.team === team).length,
-      // Alle Handys, auch solche, deren Bildschirm gerade aus ist (away)
-      list: () => [...devices].map(([id, { team, away }]) => ({ id, team, away })),
+      // Alle Handys, auch solche, deren Bildschirm gerade aus ist (away); note siehe phone.tell
+      list: () => [...devices].map(([id, { team, away, note }]) => ({ id, team, away, note })),
       get online() { return online; },
       get url() { return secret ? `${ROOT}${page}#team=${secret}` : ''; }
     };
@@ -192,6 +192,7 @@ window.TeamHandys = (function () {
     let hostN = 0;
     let acked = 0;       // Nummer des letzten bestätigten Tipps
     let retry = null;
+    let note = null;
 
     function setStatus(next) {
       if (status === next) return;
@@ -201,7 +202,8 @@ window.TeamHandys = (function () {
 
     function hello() {
       const { secret, ...message } = mine;
-      if (room) room.send({ type: 'team', ...message, away: document.visibilityState !== 'visible' });
+      if (acked >= mine.v) delete message.tip;     // Was angekommen ist, muss nicht alle paar Sekunden noch einmal hin.
+      if (room) room.send({ type: 'team', ...message, note, away: document.visibilityState !== 'visible' });
     }
 
     function change(update) {
@@ -259,6 +261,12 @@ window.TeamHandys = (function () {
       get team() { return mine.team; },
       get id() { return mine.id; },
       tipFor: key => (mine.key === key ? mine.tip : null),
+      // Kurze Nachricht über den Stand hier, zum Beispiel welches große Bild schon da ist (siehe list beim Spiel)
+      tell(text) {
+        if (note === text) return;
+        note = text;
+        hello();
+      },
       pickTeam: team => change({ team, key: null, tip: null }),
       // Die Uhrzeit als Nummer steigt auch nach dem Neuladen weiter.
       sendTip: (key, tip) => change({ key, tip, v: Math.max(Date.now(), mine.v + 1) })

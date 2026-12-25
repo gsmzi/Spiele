@@ -501,6 +501,49 @@ html[data-design="kreis"] .end-row.is-first { background: var(--team); }
 html[data-design="kreis"].is-remote .strip { border-radius: 999px; }
 html[data-design="kreis"] .driver .seat { border-radius: 0; }
 
+/* ==================== KRITZELPOST ==================== */
+html[data-design="blau"] {
+  --paper-ink: #0a1a2c;
+  --paper-line: #9db3c9;
+  --heart: #e0202b;
+  --stamp: #0b56a3;
+  --hurry: #ffcc00;
+  --term: #ffcc00;
+  --term-ink: #0a1a2c;
+  --desk: #fff;
+  --desk-soft: #44586e;
+  --desk-key: #e3ecf6;
+}
+html[data-design="team"] {
+  --paper-ink: #151515;
+  --paper-line: #bcbcb8;
+  --heart: #d32030;
+  --stamp: #1f7a3a;
+  --hurry: #c8202a;
+  --term: #151515;
+  --term-ink: #fff;
+  --card-edge: 0 0 0 3px #151515;
+  --desk-ink: #151515;
+  --desk-key: #f0f0ee;
+}
+/* Die Plätze reichen von Rand zu Rand. */
+@media (min-width: 721px) {
+  html[data-design="team"]:not(.is-remote) .stage:not([data-phase="verbinden"]) .places { gap: 0; width: auto; margin-inline: calc(-1 * var(--px)); }
+}
+html[data-design="team"] .place[data-state="fertig"] { background: var(--panel); }
+html[data-design="kreis"] {
+  --paper-ink: #1b1b1b;
+  --paper-line: #dcdcda;
+  --heart: #f04a0e;
+  --stamp: #1f7a3a;
+  --hurry: #c8202a;
+  --term: #f04a0e;
+  --term-ink: #fff;
+  --card-edge: 0 0 0 3px #dcdcda;
+}
+html[data-design="kreis"] .vote { border-left-width: 22px; }
+html[data-design="kreis"] :is(.tool, .guess-input[type="text"]) { border-radius: 999px; }
+
 /* ==================== BILDER AUF DER STARTSEITE ==================== */
 html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], [fill="#005f55"]) { fill: #083f78; }
 html[data-design="blau"] .game svg [fill="#ffcf24"] { fill: #083f78; }
