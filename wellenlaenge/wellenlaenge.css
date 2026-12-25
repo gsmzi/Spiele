@@ -61,14 +61,22 @@
 .clue input:read-only { border-color: transparent; background: transparent; }
 .clue.is-empty { visibility: hidden; }
 
-.btn-hold { border-color: var(--zone-3); user-select: none; touch-action: none; }
+.btn-hold { border-color: var(--zone-3); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .btn-hold.is-held { background: var(--zone-3); color: var(--main-ink); }
 
 /* Während des Tippens und Auflösens braucht niemand die Punktekorrektur neben den Tipps */
 .stage[data-phase="tippen"] .adjust { visibility: hidden; }
 
+/* Pfeile zum Antippen, nur auf dem Handy (siehe unten) */
+.needle-steps { display: none; flex: 1 0 100%; grid-template-columns: 1fr 1fr; gap: 10px; }
+.needle-steps .btn { padding: 0.75em 0.4em; font-size: 1.1rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+
+/* Hier sind die anderen Teams gefragt, nicht das Team in der Titelfarbe */
+.stage[data-phase="tippen"] .announce h1 { color: var(--ink); }
+
 /* ==================== SKALA ==================== */
 .skala { display: block; width: 100%; height: 100%; }
+.dial.is-interactive { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .skala.is-interactive { cursor: grab; touch-action: none; }
 .skala.is-interactive:active { cursor: grabbing; }
 
@@ -106,17 +114,28 @@
 .secret-hint { text-align: center; }
 
 /* ==================== HANDY ALS STEUERUNG ==================== */
-html.is-remote .board { height: min(66vw, 460px); }
+/* Auf niedrigen Bildschirmen kleiner, damit die Knöpfe am unteren Rand nichts verdecken */
+html.is-remote .board { height: min(66vw, 460px, max(150px, 100vh - 385px)); height: min(66vw, 460px, max(150px, 100dvh - 385px)); }
 html.is-remote .board-inner { grid-template: "dial dial" minmax(0, 1fr) "left right" auto / 1fr 1fr; gap: 4px 24px; }
 html.is-remote .pole { align-self: start; padding: 0; font-size: 1.05rem; }
 html.is-remote .pole-left { text-align: left; }
 html.is-remote .pole-right { text-align: right; }
 .is-remote .clue.is-empty { display: none; }
 .is-remote .btn-hold { padding: 0.85em 1em; }
+/* Der Hinweis steht schon im Titel, der Platz gehört den Pfeilen */
+.is-remote .stage[data-phase="raten"] .clue { display: none; }
+.is-remote .stage[data-phase="raten"] .needle-steps { display: grid; }
+.is-remote .stage[data-phase="raten"] .actions .btn-main { flex-basis: auto; }
+/* Nur die Teams, die jetzt tippen, und zwar ohne Scrollen: Die Skala zeigt der Fernseher */
+.is-remote .stage[data-phase="tippen"] :is(.board, .clue, .team.is-active) { display: none; }
+/* Erst die Teams mit „Links“ und „Rechts“, dann „Auflösen“ */
+.is-remote .stage:is([data-phase="tippen"], [data-phase="aufloesen"]) .actions { order: 1; }
 
 @media (max-width: 720px) {
   .stage { grid-template-rows: none; }
   .board { height: 75vw; }
   .pole { font-size: 1.05rem; }
   .clue.is-empty { display: none; }
+  .stage:is([data-phase="tippen"], [data-phase="aufloesen"]) .actions { order: 1; }
+  html:not(.is-display) .stage[data-phase="raten"] .needle-steps { display: grid; }
 }

@@ -2,6 +2,7 @@
  * Wellenlänge – Ablauf einer Runde (state.phase):
  *   bereit    Begriffspaar steht, eine Person wird bestimmt
  *   geheim    diese Person sieht die Zielzone (Knopf gedrückt halten oder Geheimfenster)
+ *   hinweis   sie sagt ihren Hinweis und gibt am Fernseher das Handy ans Team weiter
  *   raten     das Team dreht den Zeiger
  *   tippen    die anderen Teams tippen links oder rechts
  *   aufloesen Zielzone offen, Punkte vergeben
@@ -21,6 +22,8 @@
   const OWN_PACK = 'eigene';
   const CHANNEL = 'wellenlaenge-geheim';
   const HOLD_MS = 350;
+  const STEP = 2;            // Grad je Antippen eines Pfeils, gehalten läuft der Zeiger weiter
+  const REPEAT_MS = 50;
   const DRUM_MS = 1450;
   const SCORE_MS = 900;
 
@@ -230,6 +233,39 @@
     persistSoon();
   }
 
+  // Pfeil auf dem Handy: Antippen dreht ein kleines Stück, Halten dreht weiter
+  function stepButton(label, delta) {
+    const button = el('button', { class: 'btn' }, label);
+    let handle = null;
+    let pressed = false;
+    const step = () => moveNeedle(state.needle + delta);
+    const again = () => {
+      if (state.phase !== 'raten' || !button.isConnected) return;
+      step();
+      handle = setTimeout(again, REPEAT_MS);
+    };
+    const stop = () => clearTimeout(handle);
+    button.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      button.setPointerCapture(e.pointerId);
+      pressed = true;
+      stop();
+      step();
+      handle = setTimeout(again, HOLD_MS);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, stop));
+    window.addEventListener('blur', stop);
+    button.addEventListener('contextmenu', e => e.preventDefault());
+    // Tastatur und Vorlesehilfen lösen nur einen Klick aus
+    button.addEventListener('click', () => {
+      if (!pressed) step();
+      pressed = false;
+    });
+    return button;
+  }
+  const needleSteps = el('div', { class: 'needle-steps', role: 'group', 'aria-label': 'Zeiger drehen' },
+    stepButton('← Nach links', -STEP), stepButton('Nach rechts →', STEP));
+
   let persistHandle = null;
   function persistSoon() {
     clearTimeout(persistHandle);
@@ -300,7 +336,8 @@
   function primary() {
     switch (state.phase) {
       case 'bereit': return goTo('geheim');
-      case 'geheim': if (canLeaveSecret()) goTo('raten'); return;
+      case 'geheim': if (canLeaveSecret()) goTo('hinweis'); return;
+      case 'hinweis': return goTo('raten');
       case 'raten': return goTo('tippen');
       case 'tippen': return reveal();
       case 'aufloesen': if (scored) nextRound(); return;
@@ -348,34 +385,53 @@
     sync();
   }
 
+  /*
+   * Ansage als [Titel, wer, was]. Jede sagt, wer jetzt was wie tut. Das Handy spricht
+   * dabei die Person an, die es gerade hat, der Fernseher und der Beamer alle im Raum.
+   */
   function announcement() {
     const team = state.teams[state.active].name;
     const clue = state.clue.trim();
+    const { isRemote, active: onTv } = Fernseher;
     switch (state.phase) {
       case 'bereit':
-        return [`Jetzt dran: ${team}`, Fernseher.active
-          ? 'Wer aus dem Team gibt den Hinweis? Diese Person bekommt jetzt das Handy.' : 'Wer aus dem Team gibt den Hinweis? Nach vorne kommen!'];
+        return [`Jetzt dran: ${team}`, 'Eine Person aus diesem Team',
+          `${onTv ? 'bekommt jetzt das Handy' : 'kommt nach vorne'}. Nur sie sieht gleich die geheime Zielzone.`];
       case 'geheim':
-        if (Fernseher.active) return ['Geheimer Blick', 'Das Ziel ist auf dem Handy zu sehen. Nur die Person mit dem Hinweis schaut darauf.'];
+        if (isRemote) return ['Nur du darfst schauen', 'Halte den Knopf gedrückt', 'und merk dir, wo die bunte Zielzone liegt.'];
+        if (onTv) return ['Geheimer Blick', 'Die Person mit dem Handy', 'sieht jetzt die Zielzone und merkt sie sich. Alle anderen warten kurz.'];
         return link.connected
-          ? ['Geheimer Blick', 'Das Ziel steht im Geheimfenster. Nur die Person mit dem Hinweis schaut dorthin.']
-          : ['Alle umdrehen!', 'Nur die Person mit dem Hinweis schaut nach vorne und hält den Knopf gedrückt.'];
-      case 'raten':
-        return [clue ? `Wo liegt „${clue}“?` : 'Wo liegt der Hinweis?', `Beraten und den Zeiger drehen: ${team}`];
-      case 'tippen':
-        return ['Links oder rechts?', 'Die anderen Teams tippen: Auf welcher Seite vom Zeiger liegt die Mitte der Zielzone?'];
+          ? ['Geheimer Blick', 'Nur die Person mit dem Hinweis', 'schaut ins Geheimfenster und merkt sich, wo die bunte Zielzone liegt.']
+          : ['Alle umdrehen!', 'Nur die Person vorne', 'schaut hin, hält den Knopf gedrückt und merkt sich, wo die bunte Zielzone liegt.'];
+      case 'hinweis': {
+        const rule = 'der genau zur Zielzone passt. Verboten sind Zahlen und Wörter von der Skala.';
+        if (isRemote) return ['Sag jetzt laut deinen Hinweis', 'Ein einziger Begriff,', rule];
+        return ['Jetzt kommt der Hinweis', onTv ? 'Die Person mit dem Handy' : 'Die Person mit dem Hinweis', `sagt laut einen einzigen Begriff, ${rule}`];
+      }
+      case 'raten': {
+        const title = clue ? `Wo liegt „${clue}“?` : 'Wo liegt der Hinweis?';
+        if (isRemote) return [title, `${team}:`, 'Beratet euch. Zieht den Zeiger mit dem Finger oder tippt auf die Pfeile.'];
+        return [title, `${team}:`, `Beratet euch und ${onTv ? 'dreht den Zeiger auf dem Handy' : 'zieht den Zeiger an die passende Stelle'}. Wer den Hinweis gegeben hat, sagt nichts mehr.`];
+      }
+      case 'tippen': {
+        const others = state.teams.filter((_, i) => i !== state.active).map(t => t.name);
+        const names = others.length > 2 ? '' : Basis.listNames(others);
+        const question = 'Liegt die Mitte der Zielzone links oder rechts vom Zeiger?';
+        if (isRemote) return ['Links oder rechts?', `Fragt ${names || 'die anderen Teams'}:`, `${question} Tippt die Antwort unten beim Team an.`];
+        return ['Links oder rechts?', `${names || 'Die anderen Teams'}:`, `${question} ${onTv ? 'Sagt es laut an.' : 'Wählt es unten bei eurem Team aus.'}`];
+      }
       case 'aufloesen': {
-        if (!scored) return ['Und die Zielzone liegt …', '\u00a0'];
+        if (!scored) return ['Und die Zielzone liegt …', '', '\u00a0'];
         const { points, side, gains } = state.result;
-        if (points === 4) return ['Volltreffer!', `4 Punkte für ${team}. Die Tipps der anderen zählen diesmal nicht.`];
+        if (points === 4) return ['Volltreffer!', '', `4 Punkte für ${team}. Die Tipps der anderen zählen diesmal nicht.`];
         const winners = state.teams.filter((_, i) => i !== state.active && gains[i] > 0).map(t => t.name);
         const title = points === 0 ? 'Daneben!' : points === 3 ? 'Ganz knapp dran!' : 'Getroffen!';
         const own = points === 0 ? `Keine Punkte für ${team}.` : `${points} Punkte für ${team}.`;
         const bets = winners.length ? ` Richtig auf ${side} getippt: ${Basis.listNames(winners)}.` : '';
-        return [title, own + bets];
+        return [title, '', own + bets];
       }
     }
-    return ['', ''];
+    return ['', '', ''];
   }
 
   function renderDial(animated) {
@@ -385,7 +441,7 @@
     if (!visible) dial.setTarget(null);
     dial.setNeedle(state.needle);
     dial.setInteractive(state.phase === 'raten');
-    $('dial').classList.toggle('hide-needle', state.phase === 'bereit' || state.phase === 'geheim');
+    $('dial').classList.toggle('hide-needle', ['bereit', 'geheim', 'hinweis'].includes(state.phase));
   }
 
   function renderActions() {
@@ -409,8 +465,12 @@
       });
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => hold.addEventListener(type, holdEnd));
       hold.addEventListener('contextmenu', e => e.preventDefault());
-      buttons.push(hold, main(Fernseher.isRemote ? 'Gemerkt, weiter' : 'Gemerkt, alle wieder umdrehen', !canLeaveSecret()));
+      buttons.push(hold, main(Fernseher.isRemote || link.connected ? 'Gemerkt, weiter' : 'Gemerkt, alle wieder umdrehen', !canLeaveSecret()));
+    } else if (state.phase === 'hinweis') {
+      if (!link.connected) buttons.push(el('button', { class: 'btn btn-big', onclick: () => goTo('geheim') }, 'Nochmal ansehen'));
+      buttons.push(main(Fernseher.isRemote ? 'Gesagt, Handy ans Team geben' : 'Hinweis ist gesagt'));
     } else if (state.phase === 'raten') {
+      buttons.push(needleSteps);
       if (state.seconds) buttons.push(el('button', { class: 'btn btn-big timer', title: 'Taste T', onclick: () => timer.toggle() }));
       buttons.push(main('Zeiger steht'));
     } else if (state.phase === 'tippen') {
@@ -451,16 +511,16 @@
     $('btn-secret').textContent = link.connected ? 'Geheimfenster verbunden' : 'Geheimfenster';
     $('btn-secret').classList.toggle('is-connected', link.connected);
 
-    const [title, text] = announcement();
+    const [title, who, text] = announcement();
     $('announce-title').textContent = title;
-    $('announce-text').textContent = text;
+    $('announce-text').replaceChildren(...(who ? [el('strong', {}, who), ' '] : []), text);
     $('pole-left').textContent = state.pair[0];
     $('pole-right').textContent = state.pair[1];
 
     const clue = $('clue');
     if (document.activeElement !== clue) clue.value = state.clue;
-    clue.readOnly = state.phase !== 'raten';
-    clue.parentElement.classList.toggle('is-empty', !state.clue.trim() && (state.phase !== 'raten' || Fernseher.isDisplay));
+    clue.readOnly = !['hinweis', 'raten'].includes(state.phase);
+    clue.parentElement.classList.toggle('is-empty', !state.clue.trim() && (clue.readOnly || Fernseher.isDisplay));
 
     renderDial(state.phase === 'aufloesen' || state.phase === 'bereit');
     renderActions();

@@ -30,11 +30,12 @@ Alle drei Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit eine
 
 ## Wellenlänge
 
-Eine Person sieht geheim, wo auf der Skala die Zielzone liegt, und nennt einen Begriff, der genau dorthin passt. Ihr Team berät und dreht den Zeiger. Die anderen Teams tippen, ob die Mitte der Zielzone links oder rechts vom Zeiger liegt.
+Eine Person sieht geheim, wo auf der Skala die Zielzone liegt, und sagt als Hinweis einen einzigen Begriff, der genau dorthin passt. Ihr Team berät und dreht den Zeiger. Die anderen Teams tippen, ob die Mitte der Zielzone links oder rechts vom Zeiger liegt. Bei jedem Schritt steht groß dabei, wer jetzt was tut.
 
 - **Punkte:** 4, 3 oder 2 für das Team am Zeiger, je nach Abstand zur Mitte. Je 1 Punkt für jedes andere Team mit richtigem Tipp; bei einem Volltreffer (4 Punkte) zählen diese Tipps nicht.
-- **Ziel geheim zeigen, ein Bildschirm:** Alle drehen sich um, die Person mit dem Hinweis hält den Knopf (oder die Leertaste) gedrückt. Beim Loslassen ist das Ziel sofort wieder verdeckt.
+- **Ziel geheim zeigen, ein Bildschirm:** Alle drehen sich um, die Person mit dem Hinweis hält den Knopf (oder die Leertaste) gedrückt. Beim Loslassen ist das Ziel sofort wieder verdeckt. „Nochmal ansehen“ führt vor dem Hinweis noch einmal dorthin zurück.
 - **Ziel geheim zeigen, zwei Bildschirme:** „Geheimfenster“ öffnen und auf dem Laptop lassen, das Spiel auf den Beamer ziehen (Windows+P → „Erweitern“).
+- **Zeiger auf dem Handy:** mit dem Finger ziehen oder auf „Nach links“ und „Nach rechts“ tippen. Gedrückt halten dreht weiter.
 - **Begriffe:** Die mitgelieferten Paare stehen in [`wellenlaenge/paare.js`](wellenlaenge/paare.js). Eigene Paare lassen sich im Startmenü eintippen, z. B. `Schwache Säure | Starke Säure`; sie bleiben in diesem Browser gespeichert.
 - **Unterbrechen:** Der Spielstand wird laufend im Browser gesichert, „Runde … weiterspielen“ im Startmenü setzt ihn fort.
 

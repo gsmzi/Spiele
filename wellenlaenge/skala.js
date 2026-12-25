@@ -140,6 +140,7 @@ window.Skala = (function () {
     function setInteractive(on) {
       interactive = on;
       root.classList.toggle('is-interactive', on);
+      container.classList.toggle('is-interactive', on);
       root.setAttribute('tabindex', on ? '0' : '-1');
       root.setAttribute('aria-disabled', String(!on));
     }
@@ -165,6 +166,10 @@ window.Skala = (function () {
     const stop = () => { dragging = false; };
     root.addEventListener('pointerup', stop);
     root.addEventListener('pointercancel', stop);
+    // Safari auf dem iPhone beachtet touch-action an SVG nicht und würde die Seite scrollen, statt den Zeiger zu ziehen.
+    ['touchstart', 'touchmove'].forEach(type => container.addEventListener(type, e => {
+      if (interactive && e.cancelable) e.preventDefault();
+    }, { passive: false }));
 
     setNeedle(90);
     return { setNeedle, glideNeedle, setTarget, setOpen, setInteractive, get value() { return value; } };

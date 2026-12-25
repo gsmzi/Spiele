@@ -41,7 +41,8 @@
       function render() {
         const ready = connected && game;
         $('toggle').disabled = !ready;
-        $('dial').classList.toggle('hide-needle', !ready || game.phase === 'bereit' || game.phase === 'geheim');
+        const before = ready && ['bereit', 'geheim', 'hinweis'].includes(game.phase);   // Hinweis noch nicht gesagt
+        $('dial').classList.toggle('hide-needle', !ready || before);
         if (!ready) {
           $('title').textContent = 'Geheimfenster';
           $('text').textContent = connected ? 'Gerade läuft kein Spiel.'
@@ -51,7 +52,9 @@
         } else {
           document.documentElement.style.setProperty('--team', game.color);
           $('title').textContent = `Runde ${game.round}: ${game.team}`;
-          $('text').textContent = 'Nenne einen Begriff, der genau in die Mitte der Zielzone passt.';
+          $('text').textContent = before
+            ? 'Sieh dir die Zielzone an und sag laut einen einzigen Begriff, der genau in ihre Mitte passt. Verboten sind Zahlen und Wörter von der Skala.'
+            : 'Dein Hinweis ist gesagt. Jetzt nichts mehr verraten!';
           $('pole-left').textContent = game.pair[0];
           $('pole-right').textContent = game.pair[1];
           dial.setNeedle(game.needle);
