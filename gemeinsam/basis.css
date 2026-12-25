@@ -361,6 +361,7 @@ input.tip-input { text-align: center; font-size: clamp(1rem, 1.7vw, 1.6rem); fon
   font-size: 0.95rem;
   line-height: 1.25;
 }
+.tv-strip .btn { flex: none; }
 .tv-status::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.5em; border-radius: 50%; background: var(--main); }
 .tv-strip[data-status="connected"] .tv-status::before { background: #93e283; }
 .tv-strip:is([data-status="lost"], [data-status="replaced"]) .tv-status::before { background: var(--alert); }

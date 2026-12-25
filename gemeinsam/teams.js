@@ -132,8 +132,9 @@ window.TeamHandys = (function () {
   /*
    * Auswahl im Startmenü (settings.tips), wer die Tipps eintippt. Ohne Online-Fassung gibt es
    * keine Verbindung. Elemente mit data-tips="zettel" oder "handys" sind nur passend zu sehen.
+   * text: Hinweis, wenn eigene Handys gewählt sind
    */
-  function createSetting(choices, info, settings, change) {
+  function createSetting(choices, info, settings, change, text = 'Vor der ersten Frage erscheint ein QR-Code. Pro Team reicht ein Handy.') {
     let refused = false;
     const active = () => settings.tips === 'handys' && Funk.available;
     return {
@@ -144,7 +145,7 @@ window.TeamHandys = (function () {
           if (!refused) settings.tips = way;
         }));
         info.textContent = refused ? 'Eigene Handys gehen nur in der Online-Fassung: gsmzi.github.io/Spiele'
-          : active() ? 'Vor der ersten Frage erscheint ein QR-Code. Pro Team reicht ein Handy.' : '';
+          : active() ? text : '';
         document.querySelectorAll('[data-tips]').forEach(node => { node.hidden = (node.dataset.tips === 'handys') !== active(); });
       }
     };

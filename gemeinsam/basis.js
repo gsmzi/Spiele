@@ -48,6 +48,14 @@ window.Basis = (function () {
     return node;
   }
 
+  // Dasselbe für Zeichnungen
+  function svg(tag, attrs = {}, ...children) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    node.append(...children);
+    return node;
+  }
+
   // ==================== TÖNE ====================
   // Alle Töne entstehen im Browser, es gibt keine Audiodateien.
   let audioCtx = null;
@@ -113,6 +121,13 @@ window.Basis = (function () {
     sprung: ctx => {
       noise(ctx, { dur: 1.1, vol: 0.16, from: 260, to: 5200 });
       tone(ctx, { freq: 170, dur: 1, type: 'sine', vol: 0.08, to: 920 });
+    },
+    motor: ctx => tone(ctx, { freq: 96, dur: 0.17, type: 'sawtooth', vol: 0.07, to: 128 }),
+    servo: ctx => tone(ctx, { freq: 340, dur: 0.14, type: 'square', vol: 0.025, to: 470 }),
+    tock: ctx => noise(ctx, { dur: 0.08, vol: 0.3, from: 480 }),
+    sturz: ctx => {
+      tone(ctx, { freq: 980, dur: 0.6, type: 'sine', vol: 0.13, to: 130 });
+      noise(ctx, { at: 0.58, dur: 0.3, vol: 0.34, from: 520, to: 80 });
     },
     alarm: ctx => [0, 0.36].forEach(at => {
       tone(ctx, { freq: 620, at, dur: 0.17, type: 'square', vol: 0.05 });
@@ -569,7 +584,7 @@ window.Basis = (function () {
   }
 
   return {
-    store, el, play, routeSound, bindTools, confirmDialog, confirmNewGame,
+    store, el, svg, play, routeSound, bindTools, confirmDialog, confirmNewGame,
     createTeamSetup, renderScoreboard, renderRanking, listNames, renderChoices, renderModes,
     createHistory, createSequence, drawUnused, bindGameKeys, nextTipField,
     createTimer, clockText, renderTimerButton,

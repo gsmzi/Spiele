@@ -418,9 +418,93 @@ html[data-design="kreis"] .person { fill: #1b1b1b; }
 html[data-design="kreis"] .antenna { stroke: #1b1b1b; }
 html[data-design="kreis"] .window[data-state="winkt"] .window-pane, html[data-design="kreis"] .window[data-state="haelt"] .window-pane { fill: #fff; }
 
+/* ==================== BLECHSCHADEN ==================== */
+html[data-design="blau"] {
+  --on-team: #0a1a2c;
+  --tile: #fff;
+  --grid: #c6d6e6;
+  --wall: #0a1a2c;
+  --belt: #b5cfe9;
+  --belt-arrow: #0b56a3;
+  --plate: #dfe9f3;
+  --plate-arrow: #6d9ccd;
+  --hole: #0a1a2c;
+  --hole-edge: #44688f;
+  --flag: #ffcc00;
+  --flag-ink: #0a1a2c;
+  --bot-line: #0a1a2c;
+  --key: #fff;
+  --key-ink: #0a1a2c;
+  --key-on: #0a1a2c;
+  --key-on-ink: #fff;
+  --band: #fff;
+  --band-mark: #0a1a2c;
+}
+html[data-design="team"] {
+  --on-team: #151515;
+  --tile: #fff;
+  --grid: #dcdcd8;
+  --wall: #151515;
+  --belt: #dfe3e4;
+  --belt-arrow: #8c9698;
+  --plate: #ecece8;
+  --plate-arrow: #9b9b95;
+  --hole: #151515;
+  --hole-edge: #55555a;
+  --flag: #151515;
+  --flag-ink: #fff;
+  --bot-line: #151515;
+  --key: #fff;
+  --key-ink: #151515;
+  --key-on: #151515;
+  --key-on-ink: #fff;
+  --pad: #f0f0ee;
+  --band: transparent;
+  --band-mark: #151515;
+}
+html[data-design="team"] .stage .strips { gap: 0; padding: 0; margin-bottom: 0; }
+html[data-design="team"] .strip { padding-block: clamp(8px, 1.4vh, 18px); }
+html[data-design="team"] .strip.is-active { z-index: 1; box-shadow: inset 0 0 0 clamp(4px, 0.4vw, 7px) var(--band-mark); }
+html[data-design="team"].has-turn .stage { --pad: #fff; }
+html[data-design="team"] .end-row.is-first { background: var(--team); }
+html[data-design="kreis"] {
+  --on-team: #1b1b1b;
+  --tile: #f3f3f2;
+  --tile-round: 50px;
+  --grid: #fff;
+  --wall: #1b1b1b;
+  --belt: #ffd9c6;
+  --belt-arrow: #f04a0e;
+  --plate: #e2e2df;
+  --plate-arrow: #8b8b86;
+  --hole: #1b1b1b;
+  --hole-edge: #1b1b1b;
+  --flag: #f04a0e;
+  --flag-ink: #fff;
+  --bot-line: #1b1b1b;
+  --key: #fff;
+  --key-ink: #1b1b1b;
+  --key-on: #1b1b1b;
+  --key-on-ink: #fff;
+  --pad: #f3f3f2;
+  --band: transparent;
+  --band-mark: #1b1b1b;
+  --round: 22px;
+}
+html[data-design="kreis"] :is(.hole, .hole-edge) { rx: 43px; y: -43px; height: 86px; }
+html[data-design="kreis"] .belt-tile { rx: 50px; }
+html[data-design="kreis"] .start-mark { fill: #cfcfcc; }
+html[data-design="kreis"] .fence { rx: 56px; }
+html[data-design="kreis"] :is(.slot, .strip-status) { border-radius: 999px; }
+html[data-design="kreis"] .strip-status { padding-inline: 0.9em; }
+html[data-design="kreis"] .end-row.is-first { background: var(--team); }
+html[data-design="kreis"].is-remote .strip { border-radius: 999px; }
+html[data-design="kreis"] .driver .seat { border-radius: 0; }
+
 /* ==================== BILDER AUF DER STARTSEITE ==================== */
 html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], [fill="#005f55"]) { fill: #083f78; }
-html[data-design="blau"] .game svg [fill="#ff6b57"] { fill: #ffcc00; }
+html[data-design="blau"] .game svg [fill="#ffcf24"] { fill: #083f78; }
+html[data-design="blau"] .game svg :is([fill="#ff6b57"], [fill="#e5383b"]) { fill: #ffcc00; }
 html[data-design="blau"] .game svg [stroke="#ff9384"] { stroke: #ffe27a; }
 html[data-design="blau"] .game svg [fill="#0c1936"] { fill: #0b56a3; }
 html[data-design="blau"] .game svg :is([fill="#fff1d0"], [fill="#fff6e8"], [fill="#fff6e2"], [fill="#fff3e6"]) { fill: #fff; }
@@ -432,7 +516,10 @@ html[data-design="team"] .game:nth-child(2) { background: #93e283; }
 html[data-design="team"] .game:nth-child(3) { background: #6fcfff; }
 html[data-design="team"] .game:nth-child(4) { background: #ffd658; }
 html[data-design="team"] .game:nth-child(5) { background: #d8a6ff; }
+html[data-design="team"] .game:nth-child(6) { background: #ffa8cf; }
 html[data-design="team"] .game .facts { color: var(--ink); }
+html[data-design="team"] .game svg [fill="#ffcf24"] { fill: rgba(255, 255, 255, 0.55); }
+html[data-design="team"] .game svg [fill="#e5383b"] { fill: #151515; }
 html[data-design="team"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], rect[fill="#005f55"]) { fill: rgba(255, 255, 255, 0.55); }
 html[data-design="team"] .game svg :is([fill="#ff6b57"], circle[fill="#005f55"]) { fill: #151515; }
 html[data-design="team"] .game svg [stroke="#ff9384"] { stroke: #55555a; }
@@ -446,7 +533,8 @@ html[data-design="team"] .game svg path[stroke="#2b1e3a"][fill="none"] { stroke:
 html[data-design="team"] .game svg [stroke="#12254d"] { stroke: transparent; }
 
 html[data-design="kreis"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], [fill="#005f55"]) { fill: #fff; }
-html[data-design="kreis"] .game svg :is([fill="#ff6b57"]) { fill: #f04a0e; }
+html[data-design="kreis"] .game svg [fill="#ffcf24"] { fill: #fff; }
+html[data-design="kreis"] .game svg :is([fill="#ff6b57"], [fill="#e5383b"]) { fill: #f04a0e; }
 html[data-design="kreis"] .game svg [fill="#fffdf8"] { fill: #1b1b1b; }
 html[data-design="kreis"] .game svg [stroke="#cdebe6"] { stroke: #bdbdba; }
 html[data-design="kreis"] .game svg [fill="#0c1936"] { fill: #dcdcda; }

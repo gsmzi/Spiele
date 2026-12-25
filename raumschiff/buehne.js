@@ -10,15 +10,7 @@
 window.Buehne = (function () {
   'use strict';
 
-  const { el } = Basis;
-  const NS = 'http://www.w3.org/2000/svg';
-
-  function svg(tag, attrs = {}, ...children) {
-    const node = document.createElementNS(NS, tag);
-    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-    node.append(...children);
-    return node;
-  }
+  const { el, svg } = Basis;
   const path = (d, cls) => svg('path', { d, class: cls });
 
   const HULL_PATH = 'M62 60Q84 26 170 22H470Q640 34 724 128Q640 222 470 234H170Q84 230 62 196Z';
@@ -158,7 +150,7 @@ window.Buehne = (function () {
       const [x, y] = [Math.random() * STAR_TILE, Math.random() * STAR_TILE].map(n => n.toFixed(0));
       return `<circle cx="${x}" cy="${y}" r="${(size * (0.6 + Math.random() * 0.8)).toFixed(1)}"/>`;
     }).join('');
-    const image = `<svg xmlns="${NS}" width="${STAR_TILE}" height="${STAR_TILE}" fill="white">${dots}</svg>`;
+    const image = `<svg xmlns="http://www.w3.org/2000/svg" width="${STAR_TILE}" height="${STAR_TILE}" fill="white">${dots}</svg>`;
     return el('div', { class: `stars ${cls}`, vars: { '--image': `url("data:image/svg+xml,${encodeURIComponent(image)}")` } });
   }
 

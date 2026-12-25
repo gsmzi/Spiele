@@ -5,19 +5,12 @@
 window.Skala = (function () {
   'use strict';
 
-  const NS = 'http://www.w3.org/2000/svg';
+  const { svg } = Basis;
   const CX = 500;
   const CY = 505;
   const R_FACE = 432;   // Zifferblatt
   const R_RING = 486;   // Gehäusering mit Teilstrichen
   const WEDGE_POINTS = [2, 3, 4, 3, 2];
-
-  function svg(tag, attrs = {}, ...children) {
-    const node = document.createElementNS(NS, tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-    node.append(...children);
-    return node;
-  }
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 

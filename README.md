@@ -13,6 +13,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 | Familienduell (mit „Herdentrieb“ und Umfrage-Werkstatt) | [`familienduell/`](familienduell/) | spielbar |
 | Tabu-Sprint | [`tabusprint/`](tabusprint/) | spielbar |
 | Raumschiff Wackelkontakt | [`raumschiff/`](raumschiff/) | spielbar |
+| Blechschaden | [`blechschaden/`](blechschaden/) | spielbar |
 
 Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „Punkte ändern“: Dann erscheinen Plus und Minus bei jedem Team, „Fertig“ versteckt sie wieder.
 
@@ -143,6 +144,28 @@ Die Kabel im Schiff sind vertauscht: Der Befehl steht auf dem einen Gerät, der 
 | Leertaste, Enter | Abflug, in der Pause weiterfliegen |
 | P | Pause |
 | F / M | Vollbild / Ton |
+
+## Blechschaden
+
+Jedes Team gibt seinem Roboter heimlich fünf Befehle. Dann laufen alle Programme Schritt für Schritt, und die Roboter schieben sich gegenseitig vom Kurs. Wer zuerst alle Fahnen in der richtigen Reihenfolge überfahren hat, gewinnt.
+
+- **Ohne Handys:** Jedes Team schreibt fünf Zeichen auf einen Zettel, zum Beispiel `1 R 2 L 3`. Was sie bedeuten, steht neben dem Spielfeld. Die Spielleitung tippt die Zettel der Reihe nach ein, nach fünf Zeichen kommt von selbst das nächste Team.
+- **Mit Handys der Teams** (nur in der Online-Fassung): Pro Team reicht ein Handy oder Tablet. Haben mehrere im Team ein Gerät, zeigen alle dasselbe Programm und jeder kann es ändern. Auf Wunsch zeichnet das Handy, wohin das Programm führt. Sind alle fertig oder ist die Zeit um, fahren die Roboter von selbst los. Für Teams ohne Handy tippt die Spielleitung ein.
+- **Reihenfolge:** In jedem Schritt fahren die Roboter nacheinander. Wer anfängt, wechselt jede Runde.
+- **Spielfelder** erfindet das Spiel jedes Mal neu und achtet darauf, dass der Weg zur ersten Fahne für alle etwa gleich lang ist. „Anderes Feld“ würfelt in der ersten Runde noch einmal. Leicht: Löcher und Mauern, mittel: dazu Förderbänder, schwer: dazu Drehscheiben.
+- **Für den Unterricht:** Schon die Grundbefehle üben genaues Planen und den Wechsel der Blickrichtung. „Mit Schleife und Bedingung“ kommen `S` (solange frei: vor) und `F` (falls frei: 2 vor, sonst rechts) dazu. Ohne Vorschau auf dem Handy muss das Team sein Programm im Kopf durchspielen.
+- **Wenn etwas schiefgeht:** „Rückgängig“ geht auch mitten in der Fahrt. Die Programme sind dann noch da und lassen sich verbessern.
+- **Prüfen:** Die Regeln stehen in [`blechschaden/rennen.js`](blechschaden/rennen.js). Nach Änderungen `node werkzeuge/rennen-pruefen.mjs` ausführen: Das prüft jede Regel einzeln und fährt 180 Rennen auf erfundenen Feldern.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | weiter, beim Fahren schneller |
+| 1 2 3 Z L R K W (S F) | Befehl eintippen |
+| Rücktaste | letzten Befehl löschen |
+| Pfeiltasten | anderes Team beim Eintippen |
+| T | Planungszeit anhalten oder weiterlaufen lassen |
+| Strg+Z | letzten Schritt zurücknehmen |
+| F / M | Vollbild / Ton (F nicht beim Eintippen mit Schleife und Bedingung) |
 
 ## Ein neues Spiel hinzufügen
 

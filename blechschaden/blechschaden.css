@@ -1,0 +1,343 @@
+/* Blechschaden: signalgelb mit Schwarz, das Spielfeld hell wie ein Werkstattboden */
+:root {
+  --bg: #ffcf24;
+  --panel: #fff4c9;
+  --panel-deep: #ffe27a;
+  --line: #a88200;
+  --ink: #161616;
+  --ink-soft: #4a3d00;
+  --main: #161616;
+  --main-ink: #fff;
+  --alert: #c8202a;
+  --on-team: #161616;        /* Schrift auf der Farbe eines Teams */
+  --tile: #f7f6f1;
+  --grid: #d5d3c8;
+  --wall: #161616;
+  --belt: #c3d3db;
+  --belt-arrow: #7f9ba9;
+  --plate: #dcd9cd;
+  --plate-arrow: #8b8775;
+  --hole: #0b0b0b;
+  --hole-edge: #3a3a3a;
+  --flag: #e5383b;
+  --flag-ink: #fff;
+  --bot-line: #161616;
+  --key: #fff;
+  --key-ink: #161616;
+  --key-on: #161616;
+  --key-on-ink: #fff;
+  --band: #161616;           /* Streifen unten, auf dem die Teams stehen */
+  --band-mark: #fff;
+  --round: 0px;              /* Ecken von Tasten und Streifen */
+}
+.btn-main:hover:not(:disabled) { border-color: #3d3d3d; background: #3d3d3d; }
+.clock.is-over { color: var(--alert); }
+.nowrap { white-space: nowrap; }
+
+/* ==================== SPIELFELD ==================== */
+.brett { display: block; width: 100%; height: 100%; overflow: visible; }
+.floor { fill: var(--grid); }
+.tile { fill: var(--tile); rx: var(--tile-round, 0px); }
+.fence { fill: none; stroke: var(--wall); stroke-width: 9; }
+.wall { fill: none; stroke: var(--wall); stroke-width: 14; stroke-linecap: round; }
+.start-mark { fill: var(--grid); }
+.belt-tile { fill: var(--belt); }
+.belt-arrow { fill: none; stroke: var(--belt-arrow); stroke-width: 11; }
+.is-belting .belt-arrow { animation: belt 0.4s linear; }
+@keyframes belt { from { transform: translateY(0); } to { transform: translateY(-30px); } }
+.spin-plate { fill: var(--plate); }
+.spin-arrow { fill: none; stroke: var(--plate-arrow); stroke-width: 10; }
+.spin-tip { fill: var(--plate-arrow); }
+.hole-edge { fill: var(--hole-edge); }
+.hole { fill: var(--hole); }
+
+.flag-pole { fill: none; stroke: var(--wall); stroke-width: 8; stroke-linecap: round; }
+.flag-cloth { fill: var(--flag); }
+.flag-number { fill: var(--flag-ink); font: 700 33px var(--font); text-anchor: middle; }
+.flags:has(.is-next) .flag:not(.is-next) { opacity: 0.4; }
+
+/* Geplanter Weg auf dem Handy */
+.route { fill: none; stroke: var(--team); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 29; }
+.route-edge { stroke: var(--bot-line); stroke-width: 20; }
+.route.is-bad:not(.route-edge) { stroke: #ff5a5f; }
+.ghost { opacity: 0.55; }
+
+/* ==================== ROBOTER ==================== */
+.bots, g.bot { pointer-events: none; }
+g.bot { transform: translate(calc(var(--x) * 100px + 50px), calc(var(--y) * 100px + 50px)); transition: transform var(--beat, 260ms) cubic-bezier(0.4, 0.1, 0.4, 1); }
+.bot-turn { transform: rotate(calc(var(--turn) * 90deg)); transition: transform var(--beat, 260ms) ease-in-out; }
+.bot-shape { transition: transform 0.75s ease-in, opacity 0.2s 0.6s; }
+.bot-track { fill: var(--bot-line); }
+.bot-body { fill: var(--team); stroke: var(--bot-line); stroke-width: 5; }
+.bot-eye { fill: #fff; stroke: var(--bot-line); stroke-width: 4; }
+.bot-pupil { fill: var(--bot-line); }
+.bot-mouth { fill: none; stroke: var(--bot-line); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.bot.is-active .bot-body { stroke-width: 8; }
+/* Ins Loch: kreiselt und wird kleiner */
+.bot.is-out .bot-shape { transform: scale(0.05) rotate(420deg); opacity: 0; }
+.bot.is-fresh, .bot.is-fresh .bot-turn { transition: none; }
+.bot.is-fresh .bot-shape { transition: none; animation: land 0.5s cubic-bezier(0.2, 1.5, 0.5, 1); }
+@keyframes land { from { transform: scale(2.2); opacity: 0; } }
+.bot.is-hit .bot-shape { animation: dizzy 0.45s; }
+@keyframes dizzy { 25% { transform: rotate(-16deg); } 60% { transform: rotate(13deg); } }
+
+/* Beulen: ein Pflaster für je zwei Treffer */
+.plaster { display: none; }
+.plaster rect { fill: #f7e3c4; stroke: var(--bot-line); stroke-width: 2.500; }
+.plaster path { fill: none; stroke: #b88f5a; stroke-width: 2.500; }
+.bot:is([data-dents="1"], [data-dents="2"], [data-dents="3"]) .plaster-1,
+.bot:is([data-dents="2"], [data-dents="3"]) .plaster-2,
+.bot[data-dents="3"] .plaster-3 { display: block; }
+
+.boom { opacity: 0; pointer-events: none; }
+.boom.is-on { animation: fade 0.95s; }
+.boom.is-on .boom-shape { animation: burst 0.95s cubic-bezier(0.2, 1.5, 0.5, 1); }
+.boom-star { fill: #fff; stroke: #161616; stroke-width: 7; stroke-linejoin: round; }
+.boom-text { fill: #161616; font: 700 35px var(--font); text-anchor: middle; transform: translateY(11px) rotate(-7deg); }
+@keyframes fade { 0%, 75% { opacity: 1; } }
+@keyframes burst { 0% { transform: scale(0.2); } 25%, 100% { transform: scale(1.12); } }
+
+/* ==================== BEFEHLE ==================== */
+.icon { display: block; width: 100%; height: 100%; }
+.icon path { fill: none; stroke: currentColor; stroke-width: 5.500; stroke-linejoin: miter; }
+.icon text { fill: currentColor; font: 700 28px var(--font); text-anchor: middle; }
+
+.slots, .strip-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--slot-gap, 6px); }
+.slot {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 8%;
+  border: 0;
+  border-radius: calc(var(--round) / 2);
+  background: var(--key);
+  color: var(--key-ink);
+}
+.slot[data-state="leer"], .slot[data-state="geheim"] { background: rgba(255, 255, 255, 0.4); }
+.slot[data-state="geheim"]::before { content: ""; width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--on-team); }
+.slot[data-state="vorbei"] { opacity: 0.45; }
+.slot[data-state="jetzt"] { background: var(--key-on); color: var(--key-on-ink); }
+
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin-top: 12px; }
+.key {
+  display: grid;
+  grid-template-columns: auto 1.9em minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--pad, var(--key));
+  color: var(--key-ink);
+  font-size: 0.95rem;
+  line-height: 1.1;
+  text-align: left;
+}
+.key .icon { height: 1.9em; }
+.key kbd { min-width: 1.35em; padding: 0.05em 0.25em; border: 2px solid currentColor; border-radius: 5px; font: inherit; font-weight: 700; text-align: center; }
+button.key:active { background: var(--key-on); color: var(--key-on-ink); }
+.key-delete { grid-template-columns: 1.9em minmax(0, 1fr); background: transparent; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); }
+
+/* ==================== SPIELANSICHT ==================== */
+.stage {
+  --px: clamp(14px, 2vw, 32px);
+  grid-template: "bar bar" auto "announce clock" auto "board board" minmax(0, 1fr) "extra extra" auto "strips strips" auto "actions actions" auto / minmax(0, 1fr) auto;
+}
+.bar { grid-area: bar; }
+.stage > .announce { grid-area: announce; text-align: left; }
+.announce h1 { color: var(--ink); }
+.stage > .clock { grid-area: clock; align-self: center; }
+.board { grid-area: board; min-width: 0; min-height: 0; }
+.extra { grid-area: extra; min-width: 0; min-height: 0; }
+.strips { grid-area: strips; }
+.stage > .actions { grid-area: actions; }
+.field { width: 100%; height: 100%; min-height: 0; }
+.board .join { container-type: size; }
+.join .qr { width: min(96cqh, 60cqw); height: min(96cqh, 60cqw); }
+.extra:empty { display: none; }
+
+/* Unter dem Feld: Befehle in einer Reihe, vom Geschehen nur die letzte Zeile */
+.extra .palette { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); margin: 0; }
+.extra .key { grid-template-columns: auto minmax(0, 1fr); justify-items: start; }
+.extra .key-name { display: none; }
+.extra .key-delete { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.extra .key .icon { width: 1.9em; }
+.log { display: flex; flex-direction: column-reverse; justify-content: flex-end; margin: 0; padding: 0; overflow: hidden; list-style: none; font-size: clamp(1.05rem, min(1.9vw, 3vh), 1.9rem); font-weight: 600; line-height: 1.25; }
+.log:not(:empty) { height: 1.25em; }
+.extra[data-kind="geschehen"] { min-height: 1.4rem; }
+.log li { flex: none; }
+.log li:last-child { animation: slide-in 0.25s ease-out; }
+@keyframes slide-in { from { transform: translateX(16px); opacity: 0; } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; padding: 0; list-style: none; font-size: 0.95rem; line-height: 1.2; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend svg { flex: none; width: 1.7em; height: 1.7em; }
+
+/* Breite Bildschirme: Text und Befehle neben dem Feld, damit es die ganze Höhe bekommt */
+@media (min-width: 900px) and (min-aspect-ratio: 3/2) {
+  .stage { grid-template: "bar bar" auto "board announce" auto "board clock" auto "board extra" minmax(0, 1fr) "strips strips" auto "actions actions" auto / minmax(0, 1fr) clamp(230px, 22vw, 430px); column-gap: clamp(14px, 1.6vw, 32px); }
+  .stage > .announce h1 { font-size: clamp(1.6rem, min(2.7vw, 5vh), 3.3rem); }
+  .stage > .announce p { font-size: clamp(0.95rem, min(1.4vw, 2.6vh), 1.6rem); text-wrap: pretty; }
+  .stage > .clock { justify-self: start; font-size: clamp(2.2rem, min(5.4vw, 9.5vh), 6.4rem); }
+  .extra { overflow: hidden; }
+  .extra .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(4px, 0.8vh, 8px); }
+  .extra .key { grid-template-columns: auto auto minmax(0, 1fr); padding: clamp(2px, 0.5vh, 7px) 7px; font-size: clamp(0.8rem, min(1.05vw, 2vh), 1.2rem); }
+  .extra .key-delete { grid-template-columns: auto minmax(0, 1fr); }
+  .extra .key-name { display: block; }
+  /* Zum Nachlesen so groß wie möglich: die Grundbefehle untereinander */
+  .extra[data-kind="befehle"] .palette:not(:has(> :nth-child(9))) { grid-template-columns: minmax(0, 1fr); font-size: clamp(0.8rem, min(1.35vw, 2.4vh), 1.6rem); }
+  .extra[data-kind="befehle"] .palette:not(:has(> :nth-child(9))) .key { gap: 0.6em; font-size: inherit; }
+  .extra[data-kind="befehle"] .palette:not(:has(> :nth-child(9))) .icon { height: 1.5em; }
+  .log:not(:empty) { gap: 0.35em; height: 100%; mask-image: linear-gradient(#000 82%, transparent); }
+  .is-display .stage > .announce { padding-top: 10px; }
+  .legend { display: grid; gap: clamp(4px, 1.1vh, 14px); font-size: clamp(0.9rem, min(1.25vw, 2.4vh), 1.45rem); }
+  .legend svg { width: 2.2em; height: 2.2em; }
+}
+
+/* ==================== STREIFEN DER TEAMS ==================== */
+.strips {
+  display: grid;
+  grid-template-columns: repeat(var(--teams, 2), minmax(0, 1fr));
+  gap: clamp(6px, 0.8vw, 14px);
+  margin: 0 calc(-1 * var(--px));
+  padding: clamp(6px, 1vh, 12px) var(--px);
+  background: var(--band);
+}
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(3px, 0.6vh, 8px) clamp(5px, 0.6vw, 12px);
+  min-width: 0;
+  padding: clamp(5px, 0.8vh, 10px) clamp(7px, 0.9vw, 16px) clamp(6px, 1vh, 12px);
+  border-radius: var(--round);
+  background: var(--team);
+  color: var(--on-team);
+  font-size: clamp(1rem, min(1.7vw, 3vh), 2rem);
+  container-type: inline-size;
+}
+.strip.is-active { box-shadow: 0 0 0 clamp(4px, 0.5vw, 8px) var(--band-mark); }
+.strip > .bot { width: 1.7em; height: 1.7em; }
+/* Lange Namen (--len Zeichen) werden kleiner, bevor sie abgeschnitten werden */
+.strip strong { overflow: hidden; font-size: clamp(0.72em, calc((100cqw - 5em) * 1.85 / var(--len, 6)), 1em); text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 125px) { .strip-flags::before { content: none; } }
+.strip-flags { font-size: 0.85em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.strip-flags::before { content: ""; display: inline-block; width: 0.75em; height: 0.8em; margin-right: 0.25em; background: var(--on-team); clip-path: polygon(0 0, 100% 0, 78% 34%, 100% 68%, 18% 68%, 18% 100%, 0 100%); vertical-align: -0.05em; }
+.strip-row { grid-column: 1 / -1; min-height: clamp(26px, min(3.4vw, 6.2vh), 66px); }
+.strip-row .slot { height: clamp(26px, min(3.4vw, 6.2vh), 66px); padding: 2px; }
+.strip-row .slot .icon { max-width: 60px; }
+.strip-status { grid-column: 1 / -1; align-self: center; padding: 0.2em 0.5em; overflow: hidden; border-radius: calc(var(--round) / 2); font-size: 0.9em; font-weight: 600; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.strip-status[data-mood="gut"] { background: var(--key-on); color: var(--key-on-ink); }
+.strip-status[data-mood="schlecht"] { background: var(--key); color: var(--key-ink); }
+
+/* ==================== SIEGEREHRUNG ==================== */
+.end-row, .end-row.is-first { background: var(--team); color: var(--on-team); }
+.end-row::before { background: var(--on-team); }
+.end-name { display: flex; align-items: center; gap: 0.5em; color: inherit; }
+.end-name .bot { flex: none; width: 1.7em; height: 1.7em; }
+.end-name span { overflow: hidden; text-overflow: ellipsis; }
+.end-name small { font-size: 0.6em; font-weight: 600; }
+.awards { display: flex; flex-wrap: wrap; gap: 10px 40px; margin: 24px 0 12px; padding: 0; list-style: none; font-size: clamp(1.1rem, 2vw, 1.7rem); }
+.awards strong { display: block; }
+
+/* ==================== HANDY EINES TEAMS (team.html) ==================== */
+html:not([data-design]):has(body.driver) { --bg: #fff; --panel: #f0efe9; --panel-deep: #f0efe9; --line: #bdbbb1; --ink-soft: #55534a; --key: #ecebe6; }
+.driver .phone { max-width: 1180px; padding-top: 0; padding-bottom: 14px; }
+.driver .phone > section { max-width: 760px; margin-inline: auto; }
+.driver .phone > .plan { max-width: none; }
+.driver .seat { position: sticky; top: 0; z-index: 3; margin: 0 -18px; padding: 10px 18px; border-radius: 0; color: var(--on-team); font-size: 1.35rem; }
+.driver .seat span { font-variant-numeric: tabular-nums; }
+.driver .seat .is-over { color: var(--alert); }
+.briefing { display: grid; gap: 12px; margin: 8px 0 0; padding: 0; list-style: none; text-align: left; }
+.briefing li { padding: 14px 18px; border-radius: var(--round); background: var(--panel); font-size: 1.1rem; line-height: 1.35; }
+
+.plan { display: grid; gap: 12px; margin-top: 12px; }
+.plan-map { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.plan-desk { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.map { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.map::-webkit-scrollbar { display: none; }
+.map .brett { width: auto; height: clamp(150px, 33vh, 340px); height: clamp(150px, 33dvh, 340px); margin: 0 auto; aspect-ratio: 1418 / 718; }
+.map .bot:not(.is-active) { opacity: 0.6; }
+.ghost .bot:not(.is-active) { opacity: 1; }
+.map-hint { min-height: 1.3em; color: var(--ink-soft); font-size: 1.05rem; line-height: 1.25; }
+.map-hint.is-bad { color: var(--alert); font-weight: 700; }
+.map-hint.is-good { color: var(--ink); font-weight: 700; }
+.plan h1 { font-size: 1.9rem; text-align: center; }
+.plan .hint { min-height: 1.3em; margin: 0; line-height: 1.3; }
+.plan .slots { --slot-gap: 9px; }
+.plan .slot { height: clamp(50px, 9.5vh, 84px); padding: 4px; border: 3px solid var(--bot-line); background: var(--team); color: var(--on-team); }
+.plan .slot[data-state="leer"] { border-style: dashed; border-color: var(--line); background: transparent; }
+.plan .slot[aria-pressed="true"] { background: var(--key-on); color: var(--key-on-ink); }
+.plan .slot[data-state="jetzt"] { background: var(--key-on); color: var(--key-on-ink); }
+.plan .slot .icon { max-width: 66px; }
+/* Immer zwei Reihen, die Löschtaste ist doppelt so breit */
+.plan .palette { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.plan .palette:has(> :nth-child(10)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.plan .key-delete { grid-column: span 2; }
+.plan .key { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 0; height: clamp(52px, 9.8vh, 96px); padding: 2px; touch-action: manipulation; }
+.plan .key .icon { width: 3rem; max-width: 80%; height: auto; }
+.plan .key-name { display: none; }
+#btn-ready { padding: 0.75em 1em; font-size: 1.35rem; }
+.plan.is-sent :is(#keys, .map-hint) { display: none; }
+
+/* Ergebnis im ganzen Bildschirm in der Farbe des Teams */
+body.driver.is-result { background: var(--team); color: var(--on-team); }
+.driver #result { padding-top: 3vh; }
+.driver #result h1 { color: inherit; font-size: clamp(2.6rem, 12vw, 4.6rem); line-height: 1.02; }
+.driver #result p { font-size: 1.4rem; line-height: 1.3; text-wrap: balance; }
+.crash { width: min(62vw, 38vh); margin: 0 auto; }
+.crash .crash-hole { fill: var(--hole); }
+.crash .crash-lines { fill: none; stroke: var(--bot-line); stroke-width: 5; stroke-linecap: round; }
+.crash .bot-body { fill: #fff; }
+
+@media (max-height: 700px) { .map .brett { height: clamp(140px, 26vh, 180px); height: clamp(140px, 26dvh, 180px); } }
+@media (min-width: 700px) {
+  .plan .key-name { display: block; font-size: 1rem; text-align: center; }
+  .plan .key { height: auto; min-height: 96px; }
+}
+/* Tablet und Laptop quer: links das Feld, rechts das Programm */
+@media (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  .driver .phone > .plan { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; }
+  .map .brett { width: 100%; height: auto; }
+  .plan .palette:has(> :nth-child(10)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ==================== FERNSEHER UND HANDY ==================== */
+html.is-remote .stage { grid-template: none; grid-template-columns: minmax(0, 1fr) auto; }
+html.is-remote .stage > :is(.bar, .announce, .clock, .board, .extra, .strips, .actions) { grid-area: auto; }
+html.is-remote .stage > :is(.bar, .board, .extra, .strips, .actions) { grid-column: 1 / -1; }
+html.is-remote .field { height: auto; aspect-ratio: 2 / 1; }
+html.is-remote .board:has(.join:not([hidden])) { display: none; }     /* Der QR-Code steht am Fernseher. */
+html.is-remote .extra:is([data-kind="zeichen"], [data-kind="befehle"]) { display: none; }
+html.is-remote .stage[data-phase="ergebnis"] .extra { display: none; }
+.is-remote .strips { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.is-remote .strip { grid-template-columns: auto minmax(0, 1fr) auto minmax(150px, 44%); padding: 8px 12px; font-size: 1.1rem; }
+.is-remote .strip-row { grid-column: 4; min-height: 0; }
+.is-remote .strip-row .slot { height: 30px; }
+
+@media (max-width: 720px) {
+  html:not(.is-display) .stage { grid-template: none; grid-template-columns: minmax(0, 1fr) auto; }
+  html:not(.is-display) .stage > :is(.bar, .announce, .clock, .board, .extra, .strips, .actions) { grid-area: auto; }
+  html:not(.is-display) .stage > :is(.bar, .board, .extra, .strips, .actions) { grid-column: 1 / -1; }
+  html:not(.is-display) .field { height: auto; aspect-ratio: 2 / 1; }
+  html:not(.is-display) .board .join { height: 78vw; container-type: size; }
+  html:not(.is-display) .join .qr { width: 78vw; height: 78vw; }
+  html:not(.is-display) .strips { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  html:not(.is-display) .strip { grid-template-columns: auto minmax(0, 1fr) auto minmax(150px, 44%); font-size: 1.1rem; }
+  html:not(.is-display) .strip-row { grid-column: 4; min-height: 0; }
+  html:not(.is-display) .strip-row .slot { height: 30px; }
+}
+/* Tippt die Spielleitung am Handy ein, gibt es große Tasten statt des Felds, und das Team steht oben. */
+@media (max-width: 720px) {
+  html:not(.is-display) .stage[data-phase="eintippen"] .board { display: none; }
+  html:not(.is-display) .stage[data-phase="eintippen"] .strip.is-active { order: -1; }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  html:not(.is-display) .extra[data-kind="tasten"] .palette { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  html:not(.is-display) .extra[data-kind="tasten"] .palette:has(> :nth-child(10)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html:not(.is-display) .extra[data-kind="tasten"] .key-delete { grid-column: span 2; }
+  html:not(.is-display) .extra[data-kind="tasten"] .key { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; min-height: 62px; }
+  html:not(.is-display) .extra[data-kind="tasten"] :is(kbd, .key-name) { display: none; }
+  html:not(.is-display) .extra[data-kind="tasten"] .icon { width: 2.6em; height: 2.6em; }
+}
