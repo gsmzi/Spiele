@@ -24,7 +24,7 @@ window.Funk = (function () {
   const available = /^https?:$/.test(location.protocol) && Boolean(window.crypto && crypto.subtle);
 
   // ==================== MQTT ====================
-  // Sehr kleiner Client (Version 3.1.1, nur QoS 0): abonniert genau ein Thema und verbindet sich selbst neu.
+  // Sehr kleiner Client (Version 3.1.1, nur QoS 0): abonniert feste Themen und verbindet sich selbst neu.
   function concat(...parts) {
     const out = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0));
     let pos = 0;
@@ -67,7 +67,7 @@ window.Funk = (function () {
     return { header: buffer[0], body: buffer.subarray(pos, pos + length), rest: buffer.slice(pos + length) };
   }
 
-  function connectMqtt(url, topic, { onOpen, onMessage }) {
+  function connectMqtt(url, topics, { onOpen, onMessage }) {
     let socket = null;
     let open = false;
     let closed = false;
@@ -78,16 +78,17 @@ window.Funk = (function () {
 
     function handle(ws, { header, body }) {
       const type = header >> 4;
-      if (type === 2) {                         // angenommen: Thema abonnieren
+      if (type === 2) {                         // angenommen: Themen abonnieren
         if (body[1] !== 0) ws.close();
-        else ws.send(packet(0x82, [0, 1], text(topic), [0]));
+        else ws.send(packet(0x82, [0, 1], ...topics.flatMap(topic => [text(topic), [0]])));
       } else if (type === 9) {                  // abonniert
         open = true;
         retries = 0;
         onOpen();
       } else if (type === 3) {                  // Nachricht
         const qos = (header >> 1) & 3;
-        onMessage(body.slice(2 + (body[0] << 8) + body[1] + (qos > 0 ? 2 : 0)));
+        const end = 2 + (body[0] << 8) + body[1];
+        onMessage(new TextDecoder().decode(body.subarray(2, end)), body.slice(end + (qos > 0 ? 2 : 0)));
       }
     }
 
@@ -164,7 +165,11 @@ window.Funk = (function () {
     return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  // side: 'tv' oder 'handy' (Fernseher), 'spiel' oder 'team' (Handys der Teams, siehe teams.js). Jede Nachricht trägt ihren Absender (from) und eine laufende Nummer (n).
+  /*
+   * side: 'tv' oder 'handy' (Fernseher), 'spiel' oder 'team' (Handys der Teams, siehe teams.js).
+   * Jede Nachricht trägt ihren Absender (from) und eine laufende Nummer (n). Mit send(message, from)
+   * geht sie nur an dieses eine Gerät: Bei vielen Handys muss sonst jedes alles mitlesen.
+   */
   async function openRoom(secret, side, { onOpen, onMessage }) {
     const derive = async purpose =>
       new Uint8Array(await crypto.subtle.digest('SHA-256', utf8.encode(`spiele:${purpose}:${secret}`)));
@@ -174,13 +179,14 @@ window.Funk = (function () {
     const outbox = `spiele/${name}/${PARTNER[side]}`;
 
     const me = createSecret();
+    const topics = [inbox, `${inbox}/${me}`];
     const seen = new Set();
     let counter = 0;
 
-    async function receive(bytes) {
+    async function receive(topic, bytes) {
       let message;
       try {
-        const params = { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: utf8.encode(inbox) };
+        const params = { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: utf8.encode(topic) };
         message = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(params, key, bytes.slice(12))));
       } catch (e) {
         return;   // fremde oder beschädigte Nachricht
@@ -193,18 +199,19 @@ window.Funk = (function () {
       onMessage(message);
     }
 
-    const clients = BROKERS.map(url => connectMqtt(url, inbox, { onOpen, onMessage: receive }));
+    const clients = BROKERS.map(url => connectMqtt(url, topics, { onOpen, onMessage: receive }));
 
     return {
       me,
       // Liefert die laufende Nummer der Nachricht oder 0, wenn gerade kein Dienst erreichbar ist
-      async send(message) {
+      async send(message, to = null) {
+        const target = to ? `${outbox}/${to}` : outbox;
         const n = ++counter;
         const iv = crypto.getRandomValues(new Uint8Array(12));
-        const params = { name: 'AES-GCM', iv, additionalData: utf8.encode(outbox) };
+        const params = { name: 'AES-GCM', iv, additionalData: utf8.encode(target) };
         const cipher = await crypto.subtle.encrypt(params, key, utf8.encode(JSON.stringify({ ...message, from: me, n })));
         const payload = concat(iv, new Uint8Array(cipher));
-        return clients.filter(c => c.publish(outbox, payload)).length > 0 ? n : 0;
+        return clients.filter(c => c.publish(target, payload)).length > 0 ? n : 0;
       },
       wake: () => clients.forEach(c => c.wake()),
       close: () => clients.forEach(c => c.close())

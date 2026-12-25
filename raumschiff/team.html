@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raumschiff: Schaltpult</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300786b'/%3E%3Cpath d='M5 16q0-6 7-6h6q7 1 10 6-3 5-10 6h-6q-7 0-7-6z' fill='%23fff'/%3E%3Cpath d='M20 10q6 2 8 6-2 4-8 6 2-6 0-12z' fill='%23ff6b57'/%3E%3Ccircle cx='13' cy='16' r='3' fill='%2300786b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="raumschiff.css">
+  <link rel="stylesheet" href="../gemeinsam/team-handy.css">
+  <link rel="stylesheet" href="pult.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
+</head>
+<body class="crew">
+  <div id="strip" class="tv-strip" role="status">
+    <span id="status" class="tv-status"></span>
+    <button id="btn-team" class="btn btn-small" hidden>Schiff wechseln</button>
+  </div>
+
+  <main id="lobby" class="phone">
+    <header id="seat" class="seat" hidden><strong id="seat-name"></strong><span id="seat-crew"></span></header>
+    <section id="pick" hidden>
+      <h1>Welches Schiff ist eures?</h1>
+      <div id="pick-list" class="pick-list"></div>
+    </section>
+    <section id="wait">
+      <h1 id="wait-title"></h1>
+      <p id="wait-text"></p>
+      <div id="briefing" class="briefing" hidden>
+        <ol>
+          <li><strong>Oben</strong> steht ein Befehl. Ruft ihn laut, sein Schalter ist auf einem anderen Gerät.</li>
+          <li><strong>Unten</strong> sind eure Schalter. Hört zu und stellt um, was die anderen rufen.</li>
+        </ol>
+        <button id="btn-wave" class="btn btn-big">Aus dem Fenster winken</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="pult" class="pult-screen" hidden></div>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="../gemeinsam/funk.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="missionen.js"></script>
+  <script src="flug.js"></script>
+  <script src="pult.js"></script>
+  <script src="team.js"></script>
+</body>
+</html>

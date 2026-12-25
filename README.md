@@ -1,6 +1,6 @@
 # Spiele
 
-Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät. Auf Wunsch zeigt ein Fernseher das Spiel, und ein Handy steuert es.
+Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät, nur beim Raumschiff sind Handys oder Tablets die Schaltpulte. Auf Wunsch zeigt ein Fernseher das Spiel, und ein Handy steuert es.
 
 **Online:** <https://gsmzi.github.io/Spiele/>, auch für Fernseher und Handy.
 
@@ -12,6 +12,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 | Schätz-Duell (mit „Mehr oder weniger?“) | [`schaetzduell/`](schaetzduell/) | spielbar |
 | Familienduell (mit „Herdentrieb“ und Umfrage-Werkstatt) | [`familienduell/`](familienduell/) | spielbar |
 | Tabu-Sprint | [`tabusprint/`](tabusprint/) | spielbar |
+| Raumschiff Wackelkontakt | [`raumschiff/`](raumschiff/) | spielbar |
 
 Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „Punkte ändern“: Dann erscheinen Plus und Minus bei jedem Team, „Fertig“ versteckt sie wieder.
 
@@ -19,7 +20,7 @@ Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „P
 
 ## Mit Fernseher und Handy
 
-Alle vier Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Handy steuern, ohne App und ohne Anmeldung. Der Fernseher braucht einen Internet-Browser, sonst geht auch ein PC am Fernseher.
+Alle Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Handy steuern, ohne App und ohne Anmeldung. Der Fernseher braucht einen Internet-Browser, sonst geht auch ein PC am Fernseher.
 
 1. Am Fernseher <https://gsmzi.github.io/Spiele/> öffnen. Samsung, LG und Fire TV zeigen gleich die Auswahl für den Fernseher, an anderen Geräten „Fernseher und Handy“ anklicken oder `?tv` an die Adresse hängen.
 2. Ein Spiel aussuchen. Das schaltet Vollbild und Ton ein und zeigt den QR-Code.
@@ -121,6 +122,26 @@ Eine Person sitzt auf dem heißen Stuhl, mit dem Rücken zum Bild. Alle anderen 
 | X | Tabu! |
 | T | Sprint anhalten oder fortsetzen |
 | Strg+Z | letzten Schritt zurücknehmen, im Sprint läuft die Uhr dabei weiter |
+| F / M | Vollbild / Ton |
+
+## Raumschiff Wackelkontakt
+
+Die Kabel im Schiff sind vertauscht: Der Befehl steht auf dem einen Gerät, der Schalter dazu sitzt auf einem anderen. Also laut rufen („Keksantrieb auf 3!“), hinhören und schnell drücken.
+
+- **Geräte:** Jedes Schiff braucht mindestens zwei Handys oder Tablets, am besten drei bis fünf. In einer Tablet-Klasse bekommt jede Person ihr eigenes Pult, zum Beispiel sechs Schiffe mit je vier bis fünf Tablets. Alle scannen denselben QR-Code und wählen ihr Schiff; „Link kopieren“ hilft, wenn das Scannen nicht geht.
+- **Wettflug:** Jedes Team fliegt sein eigenes Schiff. Der Fortschritt zählt pro Gerät, ein Schiff mit mehr Geräten ist also nicht im Vorteil. Verpasste Befehle geben Beulen, nach der fünften steht das Schiff, bis alle gleichzeitig festhalten. Danach bekommt es etwas mehr Zeit für jeden Befehl, damit auch langsame Teams ankommen.
+- **Ein Schiff für alle:** für kleine Gruppen. Fünf Beulen sind eine Bruchlandung, zwischen den Sektoren wird eine repariert.
+- **Zwischenfälle** ab dem zweiten Sektor: Asteroiden (alle gleichzeitig festhalten), Weltraumstaub (Pult freiwischen), Kurzschluss (Schalter wandern auf andere Geräte), Funkstille (nur Zeichensprache).
+- **Missionen:** Weltraumquatsch auf Deutsch oder Englisch oder Lernstoff, bei dem der Befehl zur Frage wird: Einmaleins, Kopfrechnen, Brüche, englische Wörter, Gegenteile, Elemente, Formeln, Binärzahlen, Hauptstädte. Eine falsche Taste klemmt kurz, wildes Drücken hilft also nicht. Nach dem Flug stehen die Paare da, die am schwersten waren.
+- **Eigene Paare:** im Startmenü eintippen, z. B. `Schlacht bei Issos | 333 v. Chr.`, mindestens vier verschiedene Antworten. Mehrere Fragen dürfen dieselbe Antwort haben (`Wal | Säugetier`), und Zeilen aus einer Tabelle lassen sich direkt einfügen.
+- **Selbst mitfliegen:** Steuert die Spielleitung mit dem Handy, kann sie am Startplatz ein Schiff wählen. Ohne Fernseher reichen mehrere Handys.
+- **Nur online:** Die Geräte verbinden sich über das Internet, auch wenn alle im selben Raum sind. Im Schul-WLAN sind die Ports 8884 und 8084 manchmal gesperrt, dann steht das nach ein paar Sekunden am Startplatz.
+- **Prüfen:** Die Regeln stehen in [`raumschiff/flug.js`](raumschiff/flug.js), Schalter und Paare in [`raumschiff/missionen.js`](raumschiff/missionen.js). Nach Änderungen `node werkzeuge/missionen-pruefen.mjs` ausführen: Das spielt Hunderte Flüge mit gedachten Besatzungen durch. Mit `quellen` dahinter vergleicht es Hauptstädte, Elemente und Formeln mit Wikidata.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter | Abflug, in der Pause weiterfliegen |
+| P | Pause |
 | F / M | Vollbild / Ton |
 
 ## Ein neues Spiel hinzufügen

@@ -362,8 +362,66 @@ html[data-design="kreis"] :is(.prompt-clock, .clock).is-over { color: var(--aler
   html[data-design="kreis"]:not(.is-remote) .stage:has(.prompt:not([hidden]) > .prompt-unit) .announce h1 { font-size: clamp(2rem, min(5vw, 9vh), 5.6rem); }
 }
 
+/* ==================== RAUMSCHIFF ==================== */
+html[data-design="blau"] {
+  --planet: #ffcc00;
+  --planet-shade: #e3ad00;
+  --planet-band: #ffe27a;
+  --hull-shade: #cbdcee;
+  --frame: #0a1a2c;
+  --desk-ink: #0a1a2c;
+  --desk-line: #0b56a3;
+  --desk-press: #0b56a3;
+  --desk-key: #e3ecf6;
+  --desk-hit: #ffcc00;
+}
+html[data-design="team"] {
+  --planet: #fff;
+  --planet-shade: #e6e6e2;
+  --planet-band: #d9d9d4;
+  --hull-shade: #dcdcd7;
+  --star-filter: invert(1) opacity(0.35);
+}
+/* Jede Bahn bis an beide Ränder in der Farbe ihres Teams, hinter Sternen und Planet */
+html[data-design="team"] .lane::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--px)) 0 0; z-index: -2; background: var(--team); }
+html[data-design="team"] .lane { position: relative; }
+html[data-design="team"] .lanes { gap: 0; }
+html[data-design="team"] .is-lobby .lane::before { right: 0; }
+html[data-design="team"] :is(.nose, .fin) { fill: #151515; }
+html[data-design="team"] .is-together .lane::before { inset: -40vh calc(-1 * var(--px)) -20vh; }
+html[data-design="team"] .is-together .crew-tile { background: #fff; }
+html[data-design="team"] :is(.track::before, .shield) { border-color: #151515; stroke: #151515; }
+html[data-design="team"] .flight-row { background: var(--team); }
+html[data-design="kreis"] {
+  --planet: #f04a0e;
+  --planet-shade: #d43e06;
+  --planet-band: #ff8455;
+  --hull: #1b1b1b;
+  --hull-shade: #000;
+  --frame: #fff;
+  --star-filter: invert(1) opacity(0.28);
+  --desk-ink: #1b1b1b;
+  --desk-line: #1b1b1b;
+  --desk-press: #1b1b1b;
+  --desk-key: #f3f3f2;
+  --desk-hit: #f04a0e;
+  --desk-radius: 26px;
+}
+html[data-design="kreis"] .lane-tag { border-radius: 0 999px 999px 0; }
+html[data-design="kreis"] .is-together .lane-tag { border-radius: 0; }
+html[data-design="kreis"] :is(.note, .lane-hull i, .crew-tile) { border-radius: 999px; }
+html[data-design="kreis"] .crew-tile { padding-inline: 1.2em; }
+html[data-design="kreis"] :is(.flight-row, .offline) { border-radius: 28px; }
+html[data-design="kreis"] .briefing li { border-radius: 24px; }
+html[data-design="kreis"] .cable path:not(.spark) { stroke: #1b1b1b; }
+html[data-design="kreis"] .person { fill: #1b1b1b; }
+html[data-design="kreis"] .antenna { stroke: #1b1b1b; }
+html[data-design="kreis"] .window[data-state="winkt"] .window-pane, html[data-design="kreis"] .window[data-state="haelt"] .window-pane { fill: #fff; }
+
 /* ==================== BILDER AUF DER STARTSEITE ==================== */
-html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"]) { fill: #083f78; }
+html[data-design="blau"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], [fill="#005f55"]) { fill: #083f78; }
+html[data-design="blau"] .game svg [fill="#ff6b57"] { fill: #ffcc00; }
+html[data-design="blau"] .game svg [stroke="#ff9384"] { stroke: #ffe27a; }
 html[data-design="blau"] .game svg [fill="#0c1936"] { fill: #0b56a3; }
 html[data-design="blau"] .game svg :is([fill="#fff1d0"], [fill="#fff6e8"], [fill="#fff6e2"], [fill="#fff3e6"]) { fill: #fff; }
 html[data-design="blau"] .game svg [fill="#ffd658"] { fill: #ffcc00; }
@@ -373,8 +431,12 @@ html[data-design="team"] .game:nth-child(1) { background: #ff9068; }
 html[data-design="team"] .game:nth-child(2) { background: #93e283; }
 html[data-design="team"] .game:nth-child(3) { background: #6fcfff; }
 html[data-design="team"] .game:nth-child(4) { background: #ffd658; }
+html[data-design="team"] .game:nth-child(5) { background: #d8a6ff; }
 html[data-design="team"] .game .facts { color: var(--ink); }
-html[data-design="team"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"]) { fill: rgba(255, 255, 255, 0.55); }
+html[data-design="team"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], rect[fill="#005f55"]) { fill: rgba(255, 255, 255, 0.55); }
+html[data-design="team"] .game svg :is([fill="#ff6b57"], circle[fill="#005f55"]) { fill: #151515; }
+html[data-design="team"] .game svg [stroke="#ff9384"] { stroke: #55555a; }
+html[data-design="team"] .game svg [stroke="#cdebe6"] { stroke: #151515; }
 html[data-design="team"] .game svg [fill="#0c1936"] { fill: rgba(0, 0, 0, 0.18); }
 html[data-design="team"] .game svg :is([fill="#fff1d0"], [fill="#fff6e2"], [fill="#ffd658"], [fill="#fff3e6"]) { fill: #fff; }
 html[data-design="team"] .game svg .seat-person { fill: #151515; }
@@ -383,7 +445,10 @@ html[data-design="team"] .game svg [stroke="#fff6e8"] { stroke: #151515; }
 html[data-design="team"] .game svg path[stroke="#2b1e3a"][fill="none"] { stroke: #fff; }
 html[data-design="team"] .game svg [stroke="#12254d"] { stroke: transparent; }
 
-html[data-design="kreis"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"]) { fill: #fff; }
+html[data-design="kreis"] .game svg :is([fill="#102730"], [fill="#2b1e3a"], [fill="#12254d"], [fill="#3b1220"], [fill="#005f55"]) { fill: #fff; }
+html[data-design="kreis"] .game svg :is([fill="#ff6b57"]) { fill: #f04a0e; }
+html[data-design="kreis"] .game svg [fill="#fffdf8"] { fill: #1b1b1b; }
+html[data-design="kreis"] .game svg [stroke="#cdebe6"] { stroke: #bdbdba; }
 html[data-design="kreis"] .game svg [fill="#0c1936"] { fill: #dcdcda; }
 html[data-design="kreis"] .game svg [fill="#fff1d0"] { fill: #f7f7f6; }
 html[data-design="kreis"] .game svg [fill="#ffd658"] { fill: #f04a0e; }

@@ -1,0 +1,177 @@
+/*
+ * Schaltpult auf Handy und Tablet, immer dunkel auf hell: Es muss auch im Freien und schräg von der
+ * Seite lesbar sein. Die Farbe des Teams (--team) trägt den Befehl.
+ */
+:root {
+  --desk: #fff;
+  --desk-ink: #161616;
+  --desk-soft: #5c5c5c;
+  --desk-line: #161616;
+  --desk-press: #161616;
+  --desk-press-ink: #fff;
+  --desk-key: #ecebe6;
+  --desk-hit: #ffcf24;
+  --desk-radius: 0px;
+}
+
+.pult {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  background: var(--desk);
+  color: var(--desk-ink);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.pult button { color: inherit; touch-action: none; }
+
+/* ==================== BEFEHL ==================== */
+.order {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.3em;
+  min-height: 27vh;
+  min-height: 27dvh;
+  padding: 12px 20px 28px;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--team);
+}
+.order-call { font-size: clamp(1.05rem, 4.6cqw, 1.7rem); font-weight: 600; }
+/* So groß, dass das längste Wort (--len Zeichen) in eine Zeile passt */
+.order-text { font-size: min(calc(170cqw / var(--len, 10)), var(--cap, 15.5cqw), 13vh, 8.5rem); font-weight: 700; line-height: 1.02; text-wrap: balance; }
+.order-bar { position: absolute; inset: auto 0 0; height: 16px; background: var(--desk-ink); transform-origin: left; }
+.order.is-idle { background: var(--desk-key); }
+.order.is-idle .order-text { color: var(--desk-soft); font-size: min(9cqw, 3rem); font-weight: 600; }
+.order.is-idle .order-bar { display: none; }
+.order.is-urgent .order-bar { background: #d8202c; }
+.order.is-urgent .order-text { animation: nudge 0.5s ease-in-out infinite alternate; }
+.order.is-quiet { background: var(--desk-ink); color: #fff; }
+.order.is-quiet .order-bar { background: #fff; }
+.order.is-ok { background: #2f9e58; color: #fff; }
+.order.is-miss { background: #d8202c; color: #fff; animation: shake 0.4s; }
+.order:is(.is-ok, .is-miss) .order-call, .order:is(.is-ok, .is-miss) .order-bar { visibility: hidden; }
+.order.is-fresh .order-text { animation: arrive 0.25s ease-out; }
+@keyframes arrive { from { transform: translateY(0.5em); opacity: 0; } }
+@keyframes nudge { to { transform: scale(1.03); transform-origin: left; } }
+@keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+/* ==================== SCHALTER ==================== */
+.desk { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; padding: 10px 16px 14px; }
+.desk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--desk-soft); font-size: clamp(0.95rem, 2vw, 1.25rem); }
+.desk-hull { display: flex; gap: 4px; }
+.desk-hull i { width: 1.05em; height: 0.8em; border: 2px solid var(--desk-line); border-radius: calc(var(--desk-radius) / 4); }
+.desk-hull i.is-ok { background: var(--desk-line); }
+.desk-area { position: relative; min-height: 0; }
+.switches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  gap: 10px 12px;
+  height: 100%;
+  max-height: calc(var(--rows, 4) * var(--row, 150px));
+}
+.switch { display: grid; grid-template-rows: auto minmax(44px, 1fr); gap: 3px; min-width: 0; min-height: 0; }
+.switch.is-wide { grid-column: 1 / -1; }
+.switch-name { overflow: hidden; font-size: clamp(1.02rem, 2.4vw, 1.5rem); font-weight: 600; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-height: 96px; overflow: hidden; border: 3px solid var(--desk-line); border-radius: var(--desk-radius); }
+.segments button { min-width: 0; padding: 0 2px; border: 0; background: var(--desk); font-size: clamp(1.15rem, 3vw, 1.9rem); font-weight: 700; }
+.segments button + button { border-left: 3px solid var(--desk-line); }
+.segments button[aria-pressed="true"] { background: var(--desk-press); color: var(--desk-press-ink); }
+.push {
+  align-self: stretch;
+  grid-template: none;
+  place-items: center;
+  min-height: 52px;
+  max-height: 118px;
+  padding: 4px 8px;
+  border: 3px solid var(--desk-line);
+  border-radius: var(--desk-radius);
+  background: var(--desk-key);
+  font-size: clamp(1.1rem, 2.8vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.push:active, .push.is-down { animation: press 0.18s ease-out; }
+@keyframes press { 40% { background: var(--desk-press); color: var(--desk-press-ink); transform: scale(0.97); } }
+.answer { max-height: 150px; background: var(--desk); font-size: clamp(1.5rem, 4.4vw, 3rem); }
+.answer.is-long { font-size: clamp(1.05rem, 3vw, 2rem); }
+.switch.is-hit .segments, .push.is-hit { animation: hit 0.7s ease-out; }
+@keyframes hit { 0%, 45% { border-color: var(--desk-hit); box-shadow: 0 0 0 7px var(--desk-hit); } }
+.switch.is-new { animation: flip-in 0.35s ease-out; }
+@keyframes flip-in { from { transform: rotateX(90deg); } }
+.switches.is-locked { opacity: 0.35; }
+.desk-area:has(.is-locked)::after { content: "Klemmt!"; position: absolute; inset: 0; display: grid; place-items: center; color: #d8202c; font-size: clamp(2.6rem, 12vw, 6rem); font-weight: 700; transform: rotate(-7deg); }
+
+/* ==================== STAUB ==================== */
+.dust { position: absolute; inset: -6px -12px; z-index: 2; display: grid; grid-template: repeat(7, 1fr) / repeat(6, 1fr); touch-action: none; }
+.dust i { margin: -14%; border-radius: 50%; background: radial-gradient(closest-side, #8b8578 55%, rgba(139, 133, 120, 0.72) 80%, transparent); transition: opacity 0.18s, transform 0.18s; }
+.dust i:nth-child(3n) { background: radial-gradient(closest-side, #a39c8d 55%, rgba(163, 156, 141, 0.72) 80%, transparent); }
+.dust i:nth-child(5n) { background: radial-gradient(closest-side, #756f63 55%, rgba(117, 111, 99, 0.72) 80%, transparent); }
+.dust i.is-gone { opacity: 0; transform: scale(0.4); }
+
+/* ==================== GANZER BILDSCHIRM ==================== */
+.cover-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  background: var(--team);
+  text-align: center;
+}
+.cover-screen h1 { font-size: clamp(2.6rem, 13vw, 6rem); font-weight: 700; line-height: 1; }
+.cover-screen p { max-width: 24em; font-size: clamp(1.2rem, 4.4vw, 2rem); line-height: 1.3; text-wrap: balance; }
+.cover-screen .log { padding: 12px 18px; border-radius: var(--desk-radius); background: rgba(255, 255, 255, 0.55); font-size: clamp(1.05rem, 3.6vw, 1.5rem); }
+.pult[data-phase="start"] .cover-screen h1 { font-size: clamp(5rem, 34vw, 14rem); font-variant-numeric: tabular-nums; }
+.pult:is([data-phase="alarm"], [data-phase="panne"], [data-phase="ansage"]) .cover-screen { background: var(--desk-ink); color: #fff; }
+.hold {
+  width: min(58vw, 40vh);
+  height: min(58vw, 40vh);
+  border: 0;
+  border-radius: 50%;
+  background: var(--team);
+  color: var(--desk-ink) !important;
+  font-size: clamp(1.7rem, 7.4vw, 3.4rem);
+  font-weight: 700;
+  box-shadow: 0 10px 0 rgba(255, 255, 255, 0.3);
+  animation: beckon 0.7s ease-in-out infinite alternate;
+}
+.hold.is-held { background: #fff; box-shadow: none; transform: translateY(10px); animation: none; }
+.cover-screen .hold-count { min-height: 1.4em; font-weight: 700; }
+@keyframes beckon { to { transform: scale(1.05); } }
+
+/* ==================== TABLET ==================== */
+/* Quer: Befehl links, Schalter rechts, damit nichts gestaucht wird */
+@media (min-aspect-ratio: 1/1) {
+  .pult { grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr); }
+  .order { min-height: 0; }
+  .order-text { font-size: min(calc(170cqw / var(--len, 10)), var(--cap, 17cqw), 20vh, 9rem); }
+  .desk { padding: 16px 20px 20px; }
+  .hold { width: min(30vw, 44vh); height: min(30vw, 44vh); }
+}
+@media (min-width: 700px) {
+  .order { padding: 20px 32px 44px; }
+  .order-bar { height: 24px; }
+  .desk { gap: 14px; padding: 18px 28px 26px; }
+  .switches { --row: 210px; gap: 18px 20px; }
+  .switch { gap: 6px; }
+  .switch-name { font-size: clamp(1.4rem, 3.2vmin, 2.1rem); }
+  .segments { max-height: 150px; }
+  .segments button { font-size: clamp(1.7rem, 4vmin, 2.7rem); }
+  .push { max-height: 180px; font-size: clamp(1.5rem, 3.6vmin, 2.4rem); }
+  .answer { max-height: 200px; font-size: clamp(2.2rem, 6.4vmin, 4.2rem); }
+  .answer.is-long { font-size: clamp(1.5rem, 3.8vmin, 2.5rem); }
+}

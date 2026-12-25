@@ -49,6 +49,12 @@ export async function wikitexts(titles) {
   return texts;
 }
 
+// Abfrage an Wikidata; liefert je Zeile ein Objekt mit den Werten der Variablen
+export async function wikidata(query) {
+  const { results } = await getJson('https://query.wikidata.org/sparql?' + new URLSearchParams({ query, format: 'json' }));
+  return results.bindings.map(row => Object.fromEntries(Object.entries(row).map(([name, { value }]) => [name, value])));
+}
+
 const decimals = value => (String(value).split('.')[1] || '').length;
 export const rounded = (n, value) => Number(n.toFixed(decimals(value))) === value;
 

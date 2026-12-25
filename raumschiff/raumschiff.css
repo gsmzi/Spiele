@@ -1,0 +1,266 @@
+/* Raumschiff Wackelkontakt: weiße Schiffe vor dunkelgrünem Weltraum und einem Planeten in Koralle */
+:root {
+  --bg: #00786b;
+  --panel: #0c8b7d;
+  --panel-deep: #005f55;
+  --line: #56b3a7;
+  --ink: #fff;
+  --ink-soft: #cdebe6;
+  --main: #ffcf24;
+  --main-ink: #161616;
+  --alert: #ff6b57;
+  --planet: #ff6b57;
+  --planet-shade: #e9503e;
+  --planet-band: #ff9384;
+  --hull: #fff;
+  --hull-shade: #d6ddda;
+  --frame: #161616;          /* Fensterrahmen, Kabel, Antenne */
+  --star-filter: none;
+  --alarm: #ff2f2f;
+}
+
+/* ==================== START ==================== */
+.offline { margin-top: 24px; padding: 14px 18px; border: 3px solid var(--alert); border-radius: 12px; }
+.nowrap { white-space: nowrap; }
+#view-start .lead { max-width: 58ch; }
+#teams-section h2 { margin-top: 0; }
+#teams-section[hidden] + h2 { margin-top: 0; }
+
+/* ==================== SPIEL ==================== */
+.stage {
+  --px: clamp(14px, 2vw, 32px);
+  position: relative;
+  isolation: isolate;        /* Sterne und Planet liegen hinter allem, aber über der Seite */
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.stage > .actions:empty { display: none; }
+.board { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+.stage[data-phase="platz"] .board { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(16px, 3vw, 60px); }
+.stage[data-phase="flug"] .announce { min-height: clamp(3.2rem, 11vh, 7rem); }
+.boarding { height: auto; min-height: 0; container-type: size; }
+.boarding .qr { width: min(96cqh, 96cqw); height: min(96cqh, 96cqw); }
+
+/* ==================== WELTRAUM ==================== */
+.sky { min-width: 0; min-height: 0; }
+.stars { position: absolute; inset: 0; z-index: -1; overflow: hidden; filter: var(--star-filter); }
+.stars::before { content: ""; position: absolute; inset: 0 -640px 0 0; background: var(--image) 0 0 / 640px 640px; animation: drift 46s linear infinite; }
+.stars.is-near::before { animation-duration: 17s; }
+.is-lobby .stars::before { animation-duration: 160s; }
+.is-paused .stars::before { animation-play-state: paused; }
+@keyframes drift { to { transform: translateX(-640px); } }
+
+.planet { position: absolute; top: 50%; right: -81vh; z-index: -1; width: 100vh; height: 100vh; margin-top: -47vh; }
+.planet-body { fill: var(--planet); }
+.planet-shade, .planet-crater { fill: var(--planet-shade); }
+.planet-band { fill: none; stroke: var(--planet-band); stroke-width: 20; stroke-linecap: round; }
+.is-lobby .planet { display: none; }
+
+/* ==================== BAHNEN ==================== */
+.lanes { display: grid; grid-template-rows: repeat(var(--ships), minmax(0, 1fr)); gap: clamp(6px, 1.6vh, 18px); height: 100%; }
+.lane { display: grid; grid-template-columns: clamp(150px, 19vw, 360px) minmax(0, 1fr); min-height: 0; margin-left: calc(-1 * var(--px)); container-type: size; }
+.lane-tag {
+  display: grid;
+  align-content: center;
+  gap: min(1.2vh, 5cqh);
+  min-width: 0;
+  max-height: 230px;
+  align-self: center;
+  height: 100%;
+  padding: 0 14px 0 var(--px);
+  background: var(--team);
+  color: #161616;
+}
+.lane-tag strong { overflow: hidden; font-size: clamp(0.95rem, min(2.7vw, 34cqh, calc(33vw / var(--len, 12))), 3.2rem); line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.lane-info { overflow: hidden; font-size: clamp(0.9rem, min(1.5vw, 17cqh), 1.7rem); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.lane-hull { display: flex; gap: 6px; }
+.lane-hull i { flex: 0 1 2.1em; height: clamp(8px, 13cqh, 26px); background: #161616; opacity: 0.18; }
+.lane-hull i.is-ok { opacity: 1; }
+.track { position: relative; min-width: 0; margin-right: 9vw; container-type: size; }
+.is-lobby .track { margin-right: 0; }
+.track::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 5px dotted var(--ink); opacity: 0.4; }
+.is-lobby .track::before { content: none; }
+@container (max-height: 88px) { .lane-tag { gap: 2px; } .lane-info { display: none; } .lane[data-phase="ziel"] .lane-info, .is-lobby .lane-info { display: block; } }
+
+/* Das Schiff füllt seine Bahn und wandert mit --x (0 bis 1) von links nach rechts */
+.mover {
+  --h: min(96cqh, 18cqw);
+  --w: calc(var(--h) * 2.316);
+  position: absolute;
+  top: calc(50% - var(--h) / 2);
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  transform: translateX(calc(var(--x) * (100cqw - var(--w))));
+  transition: transform 1.1s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.ship { display: block; width: 100%; height: 100%; overflow: visible; animation: bob 2.6s ease-in-out infinite alternate; }
+.lane:nth-child(even) .ship { animation-delay: -1.3s; }
+@keyframes bob { from { transform: translateY(-2.4%) rotate(-1.4deg); } to { transform: translateY(2.4%) rotate(1.2deg); } }
+.is-lobby .mover { --h: min(80cqh, 36cqw); left: 4cqw; }
+.is-lobby .ship, .is-paused .ship { animation: none; }
+.mover.is-hit { animation: knock 0.6s; }
+@keyframes knock { 15%, 45%, 75% { margin-left: -8px; margin-top: 5px; } 30%, 60% { margin-left: 8px; margin-top: -5px; } }
+
+.hull { fill: var(--hull); }
+.hull-shade { fill: var(--hull-shade); }
+.nose, .fin, .fin-low { fill: var(--team); }
+.nose-shade { fill: #000; opacity: 0.15; }
+.fin-low { filter: brightness(0.85); }
+.antenna { fill: none; stroke: var(--frame); stroke-width: 7; stroke-linecap: round; }
+.antenna-tip { fill: var(--planet); }
+.flame { transform-box: fill-box; transform-origin: right center; animation: flicker 0.16s linear infinite alternate; }
+.flame-outer { fill: #ffcf24; }
+.flame-inner { fill: #ff8a1f; }
+@keyframes flicker { to { transform: scaleX(0.88) scaleY(0.95); } }
+.is-lobby .flame, .is-paused .flame, .lane:is([data-phase="panne"], [data-phase="ziel"], [data-phase="wrack"], [data-phase="start"]) .flame { display: none; }
+.lane[data-phase="sprung"] .flame { animation: boost 0.2s linear infinite alternate; }
+@keyframes boost { from { transform: scaleX(1.5); } to { transform: scaleX(1.85) scaleY(1.06); } }
+
+/* Beulen: Pflaster, Kabel mit Funken, Rauch */
+.patch rect { fill: #ffcf24; }
+.patch path { fill: none; stroke: #d9a800; stroke-width: 4; }
+.patch, .cable, .smoke { display: none; }
+.lane:not([data-hull="5"]) .patch-1,
+.lane:is([data-hull="3"], [data-hull="2"], [data-hull="1"], [data-hull="0"]) .patch-2,
+.lane:is([data-hull="2"], [data-hull="1"], [data-hull="0"]) .patch-3,
+.lane:is([data-hull="1"], [data-hull="0"]) .patch-4 { display: block; }
+.cable path { fill: none; stroke: var(--frame); stroke-width: 8; stroke-linecap: round; }
+.cable .spark { fill: #ffcf24; stroke: none; animation: blink 0.4s steps(2) infinite; }
+.lane:is([data-hull="2"], [data-hull="1"], [data-hull="0"]) .cable { display: block; }
+.lane:is([data-hull="1"], [data-hull="0"]) .smoke { display: block; }
+.smoke circle { fill: #9aa3a0; opacity: 0.75; animation: puff 1.3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.smoke circle:nth-child(2) { animation-delay: -0.45s; }
+.smoke circle:nth-child(3) { animation-delay: -0.9s; }
+@keyframes puff { from { transform: translate(30px, 20px) scale(0.4); } to { transform: translate(-50px, -26px) scale(1.2); opacity: 0; } }
+@keyframes blink { to { opacity: 0.15; } }
+
+/* Fenster: jedes gehört zu einem Gerät */
+.window-frame { fill: var(--frame); }
+.window-pane { fill: var(--team); }
+.person { fill: var(--frame); }
+.window[data-state="frei"] .window-pane { opacity: 0.75; }
+.window[data-state="eilig"] .window-pane { fill: var(--alarm); animation: hurry 0.42s ease-in-out infinite alternate; }
+.window[data-state="haelt"] .window-pane { fill: #fff; }
+.window[data-state="weg"] :is(.window-pane, .person) { fill: #55605d; }
+.window[data-state="winkt"] .person { animation: wave 0.28s ease-in-out infinite alternate; }
+.window[data-state="winkt"] .window-pane { fill: #fff; }
+@keyframes hurry { to { fill: #ffd0d0; } }
+@keyframes wave { from { translate: 0 6px; } to { translate: 0 -7px; } }
+
+/* Asteroiden: Schutzschild um das Schiff */
+.shield { display: none; fill: var(--ink); fill-opacity: 0.14; stroke: var(--ink); stroke-width: 8; stroke-dasharray: 26 20; }
+.lane[data-phase="alarm"] .shield { display: block; animation: spin-dash 0.8s linear infinite; }
+@keyframes spin-dash { to { stroke-dashoffset: -46; } }
+.lane.is-quiet .ship { opacity: 0.55; }
+
+.note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--h) * 0.16);
+  z-index: 2;
+  padding: 0.12em 0.6em;
+  transform: translateX(-50%);
+  background: var(--main);
+  color: var(--main-ink);
+  font-size: clamp(1rem, min(2.1vw, 20cqh), 2.3rem);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.note[data-kind="beule"], .note[data-kind="panne"], .note[data-kind="wrack"] { background: #161616; color: #fff; }
+.note[data-kind="gut"], .note[data-kind="ziel"] { background: #fff; color: #161616; }
+.note.is-new { animation: pop 0.3s cubic-bezier(0.2, 1.6, 0.5, 1); }
+@keyframes pop { from { transform: translateX(-50%) scale(0.4); } }
+/* Die oberste Bahn hat über sich keinen Platz, dort steht die Meldung neben dem Schiff. */
+.lane:first-child .note { bottom: auto; top: -4%; }
+/* Weit rechts würde sie über den Rand ragen. */
+.lane .note { left: calc(50% + (0.5 - var(--x)) * 60%); }
+
+/* ==================== EIN SCHIFF FÜR ALLE ==================== */
+.is-together .lane { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); margin-left: 0; }
+.is-together .lane-tag { display: flex; align-items: center; align-self: start; justify-self: center; gap: 22px; height: auto; padding: 0; background: none; color: var(--ink); }
+.is-together .lane-tag strong { display: none; }
+.is-together .lane-info { font-size: clamp(1.05rem, 1.9vw, 2rem); font-weight: 600; }
+.is-together .lane-hull i { flex: 0 0 clamp(26px, 3.2vw, 60px); height: clamp(14px, 2.4vh, 30px); background: var(--ink); }
+.is-together .track { margin-right: 14vw; }
+.is-together.is-lobby .track { margin-right: 0; }
+.is-together .track::before { content: none; }
+.is-together .mover { --h: min(88cqh, 32cqw); }
+.is-together .planet { right: calc(-94vh + var(--near, 0) * 52vh); transition: right 1.4s ease-out; }
+.is-together .note { font-size: clamp(1.2rem, 2.6vw, 3rem); }
+.crew-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 28vw), 1fr)); gap: 10px; }
+.crew-list:empty { display: none; }
+.crew-tile { position: relative; overflow: hidden; padding: 0.35em 0.7em 0.7em; background: var(--team); color: #161616; font-size: clamp(1rem, 1.7vw, 1.8rem); font-weight: 700; line-height: 1.2; }
+.crew-tile span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crew-tile i { position: absolute; inset: auto 0 0; height: 0.36em; background: #161616; transform: scaleX(0); transform-origin: left; }
+.crew-tile[data-state="eilig"] { background: #fff; }
+.crew-tile[data-state="eilig"] i { background: var(--alarm); }
+.crew-tile[data-state="haelt"] { background: #fff; }
+.crew-tile[data-state="weg"] { opacity: 0.4; }
+
+/* ==================== FLUGENDE ==================== */
+.end-note { margin-top: 10px; font-size: clamp(1.1rem, 2vw, 1.8rem); }
+.end-note:empty { display: none; }
+.end-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px clamp(20px, 4vw, 60px); margin: clamp(18px, 4vh, 40px) 0 12px; }
+.end-columns:has(.hard:not([hidden])) { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); }
+.flights { display: grid; gap: clamp(8px, 1.6vh, 14px); align-content: start; margin: 0; padding: 0; list-style: none; }
+.flight-row { display: grid; grid-template-columns: 1.7em minmax(0, 1fr) auto; align-items: baseline; gap: 0 14px; padding: clamp(8px, 1.4vh, 14px) 18px; background: var(--team); color: #161616; font-size: clamp(1.3rem, 2.6vw, 2.5rem); font-weight: 700; line-height: 1.15; }
+.flight-place:empty { display: none; }
+.flight-place:empty ~ .flight-name { grid-column: 1 / 3; }
+.flight-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flight-name small { margin-left: 0.7em; font-size: 0.55em; font-weight: 600; }
+.flight-value { font-variant-numeric: tabular-nums; }
+.flight-facts { grid-column: 1 / -1; font-size: clamp(0.9rem, 1.35vw, 1.3rem); font-weight: 400; line-height: 1.3; }
+.hard h2 { font-size: clamp(1.3rem, 2.2vw, 2.1rem); }
+.hard ul { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: clamp(1.05rem, 1.7vw, 1.6rem); }
+.hard li { display: flex; justify-content: space-between; gap: 14px; padding: 0.25em 0; border-bottom: 2px solid var(--line); }
+.hard strong { text-align: right; }
+
+/* ==================== FERNSEHER UND HANDY ==================== */
+.is-display .actions { display: none; }
+
+.seat-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-weight: 600; }
+/* Am Startplatz reicht auf dem Handy die Liste der Schiffe, das große Bild zeigt der Fernseher. */
+html.is-remote .board { grid-template-columns: minmax(0, 1fr) !important; }
+.is-remote .stage[data-phase="platz"] :is(.track, .boarding, .stars) { display: none; }
+.is-remote .stage[data-phase="platz"] .lanes { grid-template-rows: none; height: auto; gap: 8px; }
+.is-remote .stage[data-phase="platz"] .lane { grid-template-columns: minmax(0, 1fr); margin: 0; container-type: normal; }
+.is-remote .stage[data-phase="platz"] .lane-tag { display: flex; justify-content: space-between; align-items: center; height: auto; padding: 10px 16px; background: var(--team); color: #161616; }
+.is-remote .stage[data-phase="platz"] .lane-tag strong { display: block; font-size: 1.3rem; }
+.is-remote .stage[data-phase="platz"] .lane-info { font-size: 1.05rem; }
+.is-remote .stage[data-phase="flug"] .board { height: min(64vh, calc(var(--ships, 3) * 130px)); }
+.is-remote .stage[data-phase="flug"] .lane { grid-template-columns: 108px minmax(0, 1fr); }
+.is-remote .stage[data-phase="flug"].is-together .lane { grid-template-columns: minmax(0, 1fr); }
+.is-remote .planet { display: none; }
+.is-remote .track { margin-right: 0; }
+
+/* Schaltpult im ganzen Bildschirm: auf den Geräten der Besatzung und bei der Spielleitung, wenn sie mitfliegt */
+.pult-screen { min-height: 0; }
+body.is-flying { overflow: hidden; overscroll-behavior: none; }
+body.is-flying .tv-strip { height: 43px; padding-block: 0; }
+body.is-flying .pult-screen { position: fixed; inset: 0; z-index: 3; }
+:is(.is-remote body, body.crew).is-flying .pult-screen { top: 43px; }
+body.is-flying .stage > :is(.announce, .board, .actions, .seat-choice) { display: none; }
+body.is-flying .stage { position: static; height: auto; min-height: 0; }
+body.is-flying .stage .bar { position: fixed; inset: auto 0 0; z-index: 4; justify-content: center; padding: 6px 10px; background: var(--desk, #fff); color: #161616; }
+body.is-flying .stage .bar :is(.round-info, [data-tool]) { display: none; }
+body.is-flying .stage .bar .btn { border-color: #b9b9b5; background: transparent; color: #161616; }
+body.is-flying .stage .pult-screen { bottom: 46px; }
+
+/* Startplatz auf den Geräten der Besatzung */
+.crew .phone { max-width: 760px; }
+.briefing { display: grid; gap: 18px; margin-top: 8px; }
+.briefing ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; text-align: left; }
+.briefing li { padding: 14px 18px; background: var(--panel); font-size: 1.15rem; line-height: 1.35; }
+.briefing li:first-child { background: var(--team); color: #161616; }
+
+@media (max-width: 720px) {
+  html:not(.is-display) .stage { grid-template-rows: none; }
+  html:not(.is-display) .stage[data-phase="platz"] .board { grid-template-columns: minmax(0, 1fr); }
+  html:not(.is-display) .stage[data-phase="platz"] #sky { height: calc(var(--ships, 3) * 74px); }
+  html:not(.is-display) .boarding { height: 78vw; }
+  html:not(.is-display) .stage[data-phase="flug"] .board { height: calc(var(--ships, 3) * 110px); min-height: 50vh; }
+  html:not(.is-display) .lane { grid-template-columns: 116px minmax(0, 1fr); }
+  .end-columns:has(.hard:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+}

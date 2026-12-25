@@ -78,9 +78,10 @@ window.Basis = (function () {
     osc.stop(t + dur + 0.05);
   }
 
-  function drumHit(ctx, at, vol) {
+  // Rauschen durch einen Tiefpass, dessen Grenze von from nach to wandert
+  function noise(ctx, { at = 0, dur = 0.1, vol = 0.2, from = 1400, to = from }) {
     if (!noiseBuffer) {
-      noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
+      noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.3), ctx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
@@ -90,16 +91,33 @@ window.Basis = (function () {
     const gain = ctx.createGain();
     src.buffer = noiseBuffer;
     filter.type = 'lowpass';
-    filter.frequency.value = 1400;
+    filter.frequency.setValueAtTime(from, t);
+    if (to !== from) filter.frequency.exponentialRampToValueAtTime(to, t + dur);
     gain.gain.setValueAtTime(vol, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(filter).connect(gain).connect(ctx.destination);
     src.start(t);
+    src.stop(t + dur + 0.03);
   }
+
+  const drumHit = (ctx, at, vol) => noise(ctx, { at, dur: 0.09, vol });
 
   const SOUNDS = {
     tick: ctx => tone(ctx, { freq: 1250, dur: 0.03, type: 'square', vol: 0.025 }),
     weiter: ctx => tone(ctx, { freq: 520, dur: 0.09, type: 'sine', vol: 0.09 }),
+    blip: ctx => tone(ctx, { freq: 880, dur: 0.07, type: 'sine', vol: 0.045 }),
+    rums: ctx => {
+      noise(ctx, { dur: 0.45, vol: 0.5, from: 900, to: 90 });
+      tone(ctx, { freq: 92, dur: 0.35, type: 'sawtooth', vol: 0.12, to: 42 });
+    },
+    sprung: ctx => {
+      noise(ctx, { dur: 1.1, vol: 0.16, from: 260, to: 5200 });
+      tone(ctx, { freq: 170, dur: 1, type: 'sine', vol: 0.08, to: 920 });
+    },
+    alarm: ctx => [0, 0.36].forEach(at => {
+      tone(ctx, { freq: 620, at, dur: 0.17, type: 'square', vol: 0.05 });
+      tone(ctx, { freq: 465, at: at + 0.18, dur: 0.17, type: 'square', vol: 0.05 });
+    }),
     trommel: ctx => {
       const hits = 36;
       for (let i = 0; i < hits; i++) drumHit(ctx, i * 0.04, 0.05 + 0.3 * (i / hits));
