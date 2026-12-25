@@ -13,7 +13,7 @@
 <body>
   <main id="page">
     <h1>Spiele für die Gruppe</h1>
-    <p id="lead" class="lead">Ein Beamer, ein Rechner, mehrere Teams. Eigene Geräte brauchen nur Raumschiff und Kritzelpost.</p>
+    <p id="lead" class="lead">Ein Beamer, ein Rechner, mehrere Teams. Was ihr sonst noch braucht, steht bei jedem Spiel.</p>
 
     <div id="device" class="device">
       <div id="device-choices" class="choices" role="group" aria-label="Womit wird gespielt?"></div>
@@ -21,7 +21,15 @@
     </div>
     <div class="designs" data-design-choices></div>
 
-    <div class="games">
+    <div id="areas" class="areas" role="group" aria-label="Bereiche"></div>
+    <form id="code-form" class="code-join" hidden>
+      <label for="code-input">Mitmachen mit Code</label>
+      <input id="code-input" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P3M">
+      <button class="btn">Los</button>
+      <span id="code-info" class="hint" role="status"></span>
+    </form>
+
+    <div class="games" data-area="quiz" hidden>
       <a class="game" href="wellenlaenge/index.html" data-game="wellenlaenge">
         <svg viewBox="0 0 320 172" aria-hidden="true">
           <path d="M4 160a156 156 0 0 1 312 0z" fill="#102730"/>
@@ -92,7 +100,9 @@
           <p class="facts">2 bis 6 Teams, über 800 Begriffe, auch Fachbegriffe und eigene</p>
         </div>
       </a>
+    </div>
 
+    <div class="games" data-area="geraete" hidden>
       <a class="game" href="raumschiff/index.html" data-game="raumschiff">
         <svg viewBox="0 0 320 172" aria-hidden="true">
           <clipPath id="weltall"><rect width="320" height="172" rx="12"/></clipPath>
@@ -115,6 +125,29 @@
         </div>
       </a>
 
+      <a class="game" href="kritzelpost/index.html" data-game="kritzelpost">
+        <svg viewBox="0 0 320 172" aria-hidden="true">
+          <rect width="320" height="172" rx="12" fill="#4a3fd1"/>
+          <g stroke="#161616" stroke-width="4" stroke-linejoin="round">
+            <path d="M24 34l78-6 8 108-78 6z" fill="#fdfdfb"/>
+            <path d="M122 30l78 3-4 108-78-3z" fill="#fdfdfb"/>
+            <path d="M218 28l78-5 7 108-78 5z" fill="#fdfdfb"/>
+          </g>
+          <path d="M40 62l46-4M41 80l54-4M43 98l30-2" stroke="#161616" stroke-width="8" stroke-linecap="round"/>
+          <path d="M136 82l24-26 23 28M141 82l-1 34 38 1 1-32" stroke="#e5383b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M153 117l1-18h12l-1 18" stroke="#a5672d" stroke-width="5" stroke-linejoin="round" fill="none"/>
+          <circle cx="183" cy="48" r="7" stroke="#ff8a1f" stroke-width="5" fill="none"/>
+          <path d="M246 62q2-18 18-17t15 17q-1 10-14 16l1 11M266 103v1" stroke="#161616" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <div>
+          <h2>Kritzelpost</h2>
+          <p>Stille Post mit Bildern: Aus „Elefant im Fahrstuhl“ wird eine Zeichnung, daraus ein neuer Begriff. Was kommt am Ende an?</p>
+          <p class="facts">Ab 2 Handys oder Tablets, in Teams oder jedes Gerät für sich, auch mit Fachbegriffen</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="games" data-area="roboter" hidden>
       <a class="game" href="blechschaden/index.html" data-game="blechschaden">
         <svg viewBox="0 0 320 172" aria-hidden="true">
           <rect width="320" height="172" rx="12" fill="#ffcf24"/>
@@ -144,24 +177,28 @@
         </div>
       </a>
 
-      <a class="game" href="kritzelpost/index.html" data-game="kritzelpost">
+      <a class="game" href="robosumo/index.html" data-game="robosumo">
         <svg viewBox="0 0 320 172" aria-hidden="true">
-          <rect width="320" height="172" rx="12" fill="#4a3fd1"/>
-          <g stroke="#161616" stroke-width="4" stroke-linejoin="round">
-            <path d="M24 34l78-6 8 108-78 6z" fill="#fdfdfb"/>
-            <path d="M122 30l78 3-4 108-78-3z" fill="#fdfdfb"/>
-            <path d="M218 28l78-5 7 108-78 5z" fill="#fdfdfb"/>
-          </g>
-          <path d="M40 62l46-4M41 80l54-4M43 98l30-2" stroke="#161616" stroke-width="8" stroke-linecap="round"/>
-          <path d="M136 82l24-26 23 28M141 82l-1 34 38 1 1-32" stroke="#e5383b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <path d="M153 117l1-18h12l-1 18" stroke="#a5672d" stroke-width="5" stroke-linejoin="round" fill="none"/>
-          <circle cx="183" cy="48" r="7" stroke="#ff8a1f" stroke-width="5" fill="none"/>
-          <path d="M246 62q2-18 18-17t15 17q-1 10-14 16l1 11M266 103v1" stroke="#161616" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <rect width="320" height="172" rx="12" fill="#b83717"/>
+          <ellipse cx="160" cy="92" rx="140" ry="70" fill="#6d1f0b"/>
+          <ellipse cx="160" cy="84" rx="140" ry="70" fill="#fdfdfb"/>
+          <ellipse cx="160" cy="84" rx="126" ry="60" fill="#ffeccb"/>
+          <g transform="translate(122 86) rotate(90) scale(0.62)">
+              <path d="M-46-32h18v64h-18zM28-32h18v64H28z" fill="#161616"/>
+              <rect x="-34" y="-38" width="68" height="78" rx="17" fill="#6fcfff" stroke="#161616" stroke-width="6"/>
+              <circle cx="-13" cy="-13" r="10" fill="#fdfdfb" stroke="#161616" stroke-width="5"/><circle cx="13" cy="-13" r="10" fill="#fdfdfb" stroke="#161616" stroke-width="5"/><circle cx="-13" cy="-17" r="5" fill="#161616"/><circle cx="13" cy="-17" r="5" fill="#161616"/><path d="M-11 18h22" stroke="#161616" stroke-width="6" stroke-linecap="round"/>
+            </g>
+          <g transform="translate(198 80) rotate(262) scale(0.62)">
+              <path d="M-46-32h18v64h-18zM28-32h18v64H28z" fill="#161616"/>
+              <rect x="-34" y="-38" width="68" height="78" rx="17" fill="#93e283" stroke="#161616" stroke-width="6"/>
+              <circle cy="-11" r="17" fill="#fdfdfb" stroke="#161616" stroke-width="5"/><circle cy="-17" r="8" fill="#161616"/><path d="M-9 24q9-7 18 0" stroke="#161616" stroke-width="6" stroke-linecap="round" fill="none"/>
+            </g>
+          <path d="M160 22l5 13 12-7-2 13 15 1-12 9 9 10-13-1-1 13-10-9-9 10-2-14-14 2 9-10-11-9 14-2-4-13 12 7z" fill="#fdfdfb" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
         </svg>
         <div>
-          <h2>Kritzelpost</h2>
-          <p>Stille Post mit Bildern: Aus „Elefant im Fahrstuhl“ wird eine Zeichnung, daraus ein neuer Begriff. Was kommt am Ende an?</p>
-          <p class="facts">Ab 2 Handys oder Tablets, in Teams oder jedes Gerät für sich, auch mit Fachbegriffen</p>
+          <h2>Robo-Sumo</h2>
+          <p>Jedes Kind programmiert seinen Roboter mit Wenn-dann-Regeln, dann steigen alle zusammen in den Ring und verbessern ihn Etappe für Etappe.</p>
+          <p class="facts">Eine Doppelstunde für 2 bis 30 Kinder, je ein iPad, Handy oder Computer</p>
         </div>
       </a>
     </div>
@@ -182,6 +219,7 @@
   <script src="gemeinsam/qr.js"></script>
   <script src="gemeinsam/funk.js"></script>
   <script src="gemeinsam/fernseher.js"></script>
+  <script src="gemeinsam/teams.js"></script>
   <script src="gemeinsam/anzeige.js"></script>
 </body>
 </html>

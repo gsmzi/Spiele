@@ -37,7 +37,7 @@ window.Preise = (function () {
   }
 
   /*
-   * bots: [{ key, sum, last, size, changes, titles: so viele hat er schon }]
+   * bots: [{ key, sum, last, size, changes, titles: so viele hat er schon, had: Kennungen davon }]
    * Liefert höchstens count Titel für verschiedene Roboter: [{ id, name, text, key }]
    */
   function award(bots, count = 6, random = Math.random) {
@@ -48,7 +48,7 @@ window.Preise = (function () {
     list.sort((a, b) => ['aufsteiger', 'schieber'].includes(b.id) - ['aufsteiger', 'schieber'].includes(a.id));
     for (const title of list) {
       if (result.length >= count) break;
-      const able = bots.map(bot => ({ bot, value: title.value(bot) })).filter(x => x.value !== null && !given.has(x.bot.key)).sort((a, b) => b.value - a.value);
+      const able = bots.map(bot => ({ bot, value: title.value(bot) })).filter(x => x.value !== null && !given.has(x.bot.key) && !(x.bot.had || []).includes(title.id)).sort((a, b) => b.value - a.value);
       if (!able.length) continue;
       // Unter den Besten bekommt ihn, wer bisher am wenigsten Titel hat.
       const top = able.slice(0, Math.max(3, Math.ceil(able.length * 0.4)));

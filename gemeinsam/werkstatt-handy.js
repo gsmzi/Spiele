@@ -362,7 +362,7 @@ window.WerkstattHandy = (function () {
 
     function certificate() {
       const { titles = [] } = view;
-      return el('div', { class: 'certificate' }, Robbi.portrait(mine.look), el('strong', { class: 'own-name' }, view.name), el('p', {}, `${total()} Sterne im Training, ${mine.changes} Änderungen am Programm.`),
+      return el('div', { class: 'certificate' }, Robbi.portrait(mine.look), el('strong', { class: 'own-name' }, view.name), el('p', {}, `${total() === 1 ? '1 Stern' : `${total()} Sterne`} im Training, ${mine.changes === 1 ? '1 Änderung' : `${mine.changes} Änderungen`} am Programm.`),
         titles.length ? el('p', {}, `Ausgezeichnet als ${Basis.listNames(titles)}.`) : null);
     }
 

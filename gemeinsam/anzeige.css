@@ -6,6 +6,18 @@
 .device .hint { max-width: 60ch; margin-top: 10px; }
 .device .hint:empty { display: none; }
 
+/* Bereiche: erst die Art aussuchen, dann das Spiel */
+.areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.area { display: grid; align-content: start; gap: 3px; padding: 14px 18px; border: 3px solid var(--line); border-radius: 14px; background: transparent; color: var(--ink); line-height: 1.25; text-align: left; }
+.area strong { font-size: 1.3rem; line-height: 1.15; }
+.area span { color: var(--ink-soft); font-size: 0.95rem; }
+.area:hover { border-color: var(--ink-soft); }
+.area[aria-pressed="true"] { border-color: var(--main); background: var(--panel); }
+@media (max-width: 720px) { .areas { grid-template-columns: minmax(0, 1fr); gap: 8px; } .area { padding: 10px 14px; } }
+.code-join { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -4px 0 20px; font-weight: 600; }
+.code-join input[type="text"] { width: 7.5em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.is-tv .code-join { display: none; }
+
 .games { display: grid; gap: 20px; }
 .game {
   display: grid;
@@ -50,6 +62,11 @@ html.is-remote .game .facts { display: none; }
   .is-tv #page { max-width: 1700px; padding: clamp(18px, 5vh, 70px) clamp(28px, 4vw, 90px) 24px; }
   .is-tv #page h1 { font-size: clamp(2rem, min(4.6vw, 8vh), 5rem); }
   .is-tv #page .lead { max-width: 62ch; margin: 8px 0 16px; font-size: clamp(1.05rem, min(1.7vw, 3vh), 1.9rem); }
+  .is-tv .areas { gap: clamp(10px, 1.4vw, 24px); margin-bottom: clamp(10px, 2vh, 24px); }
+  .is-tv .area { padding: clamp(6px, 1.2vh, 16px) clamp(12px, 1.2vw, 22px); }
+  .is-tv .area strong { font-size: clamp(1.1rem, min(1.7vw, 3.2vh), 2.2rem); }
+  .is-tv .area span { display: none; }
+  .is-tv .area:focus { outline: 3px solid var(--main); outline-offset: 3px; }
   .is-tv .device { margin-bottom: clamp(14px, 3vh, 36px); }
   .is-tv .games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2.2vh, 26px) clamp(12px, 1.6vw, 30px); }
   .is-tv .game { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(10px, 1.4vw, 26px); padding: clamp(10px, 1.9vh, 26px) clamp(12px, 1.3vw, 28px); }
@@ -58,15 +75,8 @@ html.is-remote .game .facts { display: none; }
   .is-tv .game p { font-size: clamp(0.85rem, min(1.1vw, 2vh), 1.45rem); line-height: 1.35; }
   .is-tv .game .facts { display: none; }
   .is-tv .game:focus { outline: none; border-color: var(--main); }
-  /* Ab sieben Spielen vier nebeneinander: ein großes Bild und der Name, mehr wäre vom Sofa aus nicht zu lesen */
-  .is-tv .games:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .is-tv .games:has(> :nth-child(7)) .game { grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(6px, 1.2vh, 16px); }
-  .is-tv .games:has(> :nth-child(7)) .game svg { height: 17vh; }
-  .is-tv .games:has(> :nth-child(7)) .game h2 { font-size: clamp(1.15rem, min(1.9vw, 3.6vh), 2.5rem); }
-  .is-tv .games:has(> :nth-child(7)) .game p { display: none; }
 }
 @media (min-width: 860px) and (max-height: 640px) {   /* manche Fernseher melden nur 960 × 540 */
-  .is-tv .games:has(> :nth-child(7)) .game svg { height: 14vh; }
   .is-tv .game p { display: none; }
 }
 

@@ -143,6 +143,9 @@ window.Ring = (function () {
       circle(cx, cy, (sim.radius + 0.1) * scale);
       ctx.fillStyle = colors.line;
       ctx.fill();
+      ctx.strokeStyle = colors.edge;
+      ctx.lineWidth = Math.max(1.5, scale * 0.12);
+      ctx.stroke();
       circle(cx, cy, (sim.radius - Arena.LINE) * scale);
       ctx.fillStyle = colors.floor;
       ctx.fill();

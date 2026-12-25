@@ -11,6 +11,7 @@
 
   const HOST_KEY = 'tv.fernseher';   // { secret, game }, damit der Fernseher nach dem Neuladen weitermacht
   const DEVICE_KEY = 'geraet';
+  const AREA_KEY = 'bereich';
   const LOST_MS = 13000;
   const SLOW_MS = 9000;              // danach ein Hinweis, woran die Verbindung liegen könnte
   const FOLLOW_MS = 8000;            // so lange hat das Handy Zeit, dem Fernseher in ein anderes Spiel zu folgen
@@ -27,10 +28,34 @@
 
   // ==================== AUSWAHL ====================
   const LEADS = {
-    rechner: 'Ein Beamer, ein Rechner, mehrere Teams. Eigene Geräte brauchen nur Raumschiff und Kritzelpost.',
+    rechner: 'Ein Beamer, ein Rechner, mehrere Teams. Was ihr sonst noch braucht, steht bei jedem Spiel.',
     tv: 'Hier am großen Bildschirm ein Spiel aussuchen, dann den QR-Code mit dem Handy scannen. Das Handy steuert, der Fernseher zeigt das Spiel.',
     handy: 'Das Handy ist mit dem Fernseher verbunden. Welches Spiel soll dort laufen?'
   };
+
+  // Drei Bereiche, damit die Auswahl übersichtlich bleibt. Mit #roboter hinter der Adresse geht es direkt dorthin.
+  const AREAS = [
+    ['quiz', 'Quiz und Raten', 'Schätzen, erklären, erraten. Ein Rechner reicht.'],
+    ['geraete', 'Mit Handys und Tablets', 'Jedes Team oder jedes Kind hat ein Gerät in der Hand.'],
+    ['roboter', 'Roboter programmieren', 'Befehle, Regeln und Sensoren, ab Klasse 5.']
+  ];
+  const isArea = id => AREAS.some(([known]) => known === id);
+  const areaOf = tile => tile.closest('.games').dataset.area;
+  let area = [location.hash.slice(1), store.get(AREA_KEY, ''), AREAS[0][0]].find(isArea);
+
+  function pickArea(id) {
+    area = id;
+    store.set(AREA_KEY, id);
+    window.history.replaceState(window.history.state, '', `${location.pathname}${location.search}#${id}`);
+    renderPage();
+  }
+
+  function renderAreas() {
+    const focused = document.activeElement && document.activeElement.dataset.area;
+    $('areas').replaceChildren(...AREAS.map(([id, title, text]) => el('button', { type: 'button', class: 'area', 'data-area': id, 'aria-pressed': String(id === area), onclick: () => pickArea(id) }, el('strong', {}, title), el('span', {}, text))));
+    document.querySelectorAll('.games').forEach(box => { box.hidden = box.dataset.area !== area; });
+    if (focused) $('areas').querySelector(`[data-area="${focused}"]`)?.focus();
+  }
 
   function pickDevice(value) {
     if (value === 'tv' && !Funk.available) {
@@ -48,7 +73,17 @@
     $('lead').textContent = LEADS[phone ? 'handy' : device];
     $('device').hidden = phone;
     Basis.renderChoices($('device-choices'), DEVICES, value => value === device, pickDevice);
+    $('code-form').hidden = phone || !Funk.available;
+    renderAreas();
   }
+
+  // Computer ohne Kamera kommen mit dem Code vom Beamer in ein laufendes Spiel.
+  $('code-form').addEventListener('submit', e => {
+    e.preventDefault();
+    $('code-info').textContent = 'Einen Augenblick …';
+    TeamHandys.joinByCode($('code-input').value, () => { $('code-info').textContent = 'Diesen Code gibt es gerade nicht. Stimmen alle fünf Zeichen?'; });
+  });
+  window.addEventListener('hashchange', () => { if (isArea(location.hash.slice(1))) pickArea(location.hash.slice(1)); });
 
   tiles.forEach(tile => tile.addEventListener('click', e => {
     if (device !== 'tv' || Fernseher.isRemote) return;   // sonst einfach das Spiel öffnen
@@ -65,7 +100,7 @@
   document.addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step || chosen || !document.body.classList.contains('is-tv')) return;
-    const stops = [...$('device-choices').children, ...document.querySelectorAll('.design-choice'), ...tiles];
+    const stops = [...$('device-choices').children, ...document.querySelectorAll('.design-choice'), ...$('areas').children, ...tiles.filter(tile => areaOf(tile) === area)];
     const next = stops[Math.min(stops.length - 1, Math.max(0, stops.indexOf(document.activeElement) + step))];
     e.preventDefault();
     next.focus();
@@ -171,6 +206,7 @@
     chosen = null;
     Funk.keepAwake(false);
     render();
+    if (areaOf(tile) !== area) pickArea(areaOf(tile));
     tile.focus();
   }
 
@@ -257,5 +293,5 @@
   renderPage();
   const saved = Funk.session.get(HOST_KEY);
   if (device === 'tv' && window.history.state && window.history.state.tv && saved && isGame(saved.game)) open(saved.game);
-  else if (document.body.classList.contains('is-tv')) tiles[0].focus({ preventScroll: true });
+  else if (document.body.classList.contains('is-tv')) tiles.find(tile => areaOf(tile) === area).focus({ preventScroll: true });
 })();

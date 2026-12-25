@@ -1,6 +1,6 @@
 # Spiele
 
-Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand braucht ein eigenes Gerät, nur Raumschiff und Kritzelpost laufen auf Handys oder Tablets der Gruppe. Auf Wunsch zeigt ein Fernseher das Spiel, und ein Handy steuert es.
+Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Bei den meisten braucht niemand ein eigenes Gerät. Raumschiff, Kritzelpost und die Roboter-Spiele laufen auf den Handys, Tablets oder Computern der Gruppe. Auf Wunsch zeigt ein Fernseher das Spiel, und ein Handy steuert es.
 
 **Online:** <https://gsmzi.github.io/Spiele/>, auch für Fernseher und Handy.
 
@@ -15,6 +15,9 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 | Raumschiff Wackelkontakt | [`raumschiff/`](raumschiff/) | spielbar |
 | Blechschaden | [`blechschaden/`](blechschaden/) | spielbar |
 | Kritzelpost | [`kritzelpost/`](kritzelpost/) | spielbar |
+| Robo-Sumo | [`robosumo/`](robosumo/) | spielbar |
+
+Die Startseite ist in drei Bereiche gegliedert: Quiz und Raten, Mit Handys und Tablets, Roboter programmieren. Mit `#quiz`, `#geraete` oder `#roboter` hinter der Adresse öffnet sich gleich der passende.
 
 Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „Punkte ändern“: Dann erscheinen Plus und Minus bei jedem Team, „Fertig“ versteckt sie wieder.
 
@@ -188,6 +191,27 @@ Stille Post mit Bildern: Alle zeichnen gleichzeitig einen Begriff, dann wandern 
 | Leertaste, Enter, Bild↓ | weiter, beim Zeigen die nächste Karte |
 | T | Uhr anhalten oder weiterlaufen lassen |
 | Strg+Z | letzten Schritt zurücknehmen |
+| F / M | Vollbild / Ton |
+
+## Roboter-Werkstatt: Robo-Sumo
+
+Für eine Robotik-AG oder den Informatikunterricht ab Klasse 5. Jedes Kind programmiert am iPad, Handy oder Computer seinen eigenen Roboter mit Wenn-dann-Regeln, und nach jeder Etappe steigen alle zusammen in den Ring. Geprüft mit 30 Geräten.
+
+- **Doppelstunde:** Fünf Etappen und das Finale dauern zusammen etwa 90 Minuten, wenn die Werkstatt je Etappe zehn Minuten offen ist. Die Zeit lässt sich im Startmenü ändern und unterwegs um zwei Minuten verlängern.
+- **Etappen:** losfahren (Befehle, Schleife), den Rand erkennen (Farbsensor), den Gegner sehen (Näherungssensor), fühlen und suchen (Taster, Uhr, Zufall), stark oder schnell (Getriebe). Am Beamer läuft jeweils ein Beispiel mit dem neuen Baustein.
+- **Training:** drei Aufgaben je Etappe mit je drei Sternen: gelöst, schnell gelöst, mit wenigen Bausteinen gelöst. Nach drei Fehlversuchen kommt ein Tipp. Dazu freies Training gegen Kisten und andere Roboter.
+- **Regeln und ihre Reihenfolge:** Die oberste Regel, die gerade zutrifft, fängt an und läuft bis zum Ende. Nur eine wichtigere Regel weiter oben darf sie unterbrechen. Beim Fahren leuchtet die Regel auf, die gerade läuft.
+- **Niemand ist der Buhmann:** Jedes Kind hat seinen eigenen Roboter mit Fantasienamen, und Fehler schaden niemand anderem. Es gibt keine Rangliste, sondern Auszeichnungen für ganz verschiedene Stärken, verteilt auf möglichst viele Kinder. Die Sterne aus dem Training zählen gemeinsam, und im Finale treten alle zusammen gegen den Koloss an.
+- **Nächste Woche weitermachen:** Der Beamer-Rechner merkt sich alle Roboter. „Weiter bei Etappe …“ zeigt einen neuen QR-Code, und jedes Kind sucht sich seinen Roboter aus der Liste.
+- **Computer ohne Kamera:** Unter dem QR-Code steht ein kurzer Code. Auf der Startseite (<https://is.gd/teamspiele>) bei „Mitmachen mit Code“ eintippen.
+- **Nur online**, wie Raumschiff und Kritzelpost. Im Schul-WLAN vorher mit einem Gerät ausprobieren.
+- **Prüfen:** Der Ring rechnet in [`robosumo/arena.js`](robosumo/arena.js), die Aufgaben stehen in [`robosumo/aufgaben.js`](robosumo/aufgaben.js). Nach Änderungen `node werkzeuge/sumo-pruefen.mjs` ausführen: Das löst jede Aufgabe und rechnet 40 Kämpfe mit 30 Robotern durch.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | weiter, im Ring Pause |
+| T | Werkstattzeit anhalten oder weiterlaufen lassen |
+| Strg+Z | einen Schritt zurück, Programme und Sterne bleiben |
 | F / M | Vollbild / Ton |
 
 ## Ein neues Spiel hinzufügen

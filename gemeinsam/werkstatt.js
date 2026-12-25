@@ -141,7 +141,7 @@ window.Werkstatt = (function () {
       }
       const robot = state.robots[rid];
       const { look, program, extra, stars, changes, dice } = robot;
-      const titles = robot.titles.map(t => t.name);
+      const titles = [...new Set(robot.titles.map(t => t.name))];
       const next = { ...base, name: robot.name, titles, robot: knownRobot === rid ? null : { look, stars, changes, dice, done: Boolean(program), ...(program ? { program, extra } : {}) } };
       if (state.phase === 'show' && show) next.show = { key: show.key, at: elapsed(), paused: show.paused, data: knownShow === show.key ? null : show.data };
       if (state.phase === 'preise') Object.assign(next, { prize: state.awards.find(a => a.key === rid) || null, result: robot.last ? { sum: robot.last, before: robot.before || null } : null });
@@ -291,7 +291,7 @@ window.Werkstatt = (function () {
       const bots = cast.map(rid => {
         const robot = state.robots[rid];
         const sum = kit.total(state.rounds.map(r => r[rid]).filter(Boolean));
-        return { key: rid, sum, last: robot.last, size: kit.sizeOf(robot.program), changes: robot.changes - (robot.counted || 0), titles: robot.titles.length };
+        return { key: rid, sum, last: robot.last, size: kit.sizeOf(robot.program), changes: robot.changes - (robot.counted || 0), titles: robot.titles.length, had: robot.titles.map(t => t.id) };
       });
       const awards = award(bots, Math.min(6, Math.max(1, bots.length)));
       goTo('preise', { awards });
@@ -367,7 +367,7 @@ window.Werkstatt = (function () {
       if (!state || !$('view-start').hidden) return { view: 'start' };
       const robots = (state.phase === 'platz' ? all() : active()).slice(0, NAME_LIMIT).map(({ rid, name, look }) => ({ rid, name, look }));
       const here = state.phase === 'platz' ? present() : null;
-      if (state.phase === 'ende') return { view: 'end', robots: all().slice(0, NAME_LIMIT).map(r => ({ name: r.name, look: r.look, titles: r.titles.map(t => t.name) })), stars: teamStars() };
+      if (state.phase === 'ende') return { view: 'end', robots: all().slice(0, NAME_LIMIT).map(r => ({ name: r.name, look: r.look, titles: [...new Set(r.titles.map(t => t.name))] })), stars: teamStars() };
       const [title, text] = announcement();
       return {
         view: 'game', phase: state.phase, stage: state.stage, title, text, news, stars: teamStars(), timer: timer.save(),
@@ -410,7 +410,7 @@ window.Werkstatt = (function () {
       demo = { stage, run: createRun(info.task, info.program, info.extra) };
     }
 
-    const garageNode = ({ name, look, away, titles }) => el('figure', { class: `garage-robot${away ? ' is-away' : ''}` }, Robbi.portrait(look), el('figcaption', { vars: { '--len': name.length } }, name), titles && titles.length ? el('small', {}, titles.join(', ')) : null);
+    const garageNode = ({ name, look, away, titles }) => el('figure', { class: `garage-robot${away ? ' is-away' : ''}` }, Robbi.portrait(look), el('figcaption', { vars: { '--len': Math.max(...name.split('-').map(part => part.length + 1)) } }, name), titles && titles.length ? el('small', {}, titles.length > 1 ? `${titles.length} Titel` : titles[0]) : null);
 
     function renderNews(list) {
       const key = list.join('|');
@@ -440,7 +440,9 @@ window.Werkstatt = (function () {
         if ($('garage').dataset.key !== key) {
           $('garage').dataset.key = key;
           $('garage').replaceChildren(...now.robots.map(garageNode));
-          $('garage').style.setProperty('--cols', Math.max(3, Math.ceil(Math.sqrt(now.robots.length * 1.3))));
+          const cols = Math.max(3, Math.ceil(Math.sqrt(now.robots.length * 1.7)));
+          $('garage').style.setProperty('--cols', cols);
+          $('garage').style.setProperty('--rows', Math.max(1, Math.ceil(now.robots.length / cols)));
         }
       }
       const working = now.phase === 'werkstatt' && !lobby;
@@ -459,7 +461,7 @@ window.Werkstatt = (function () {
       renderNews(lobby ? [] : now.news);
       $('team-stars').hidden = lobby;
       const gears = Math.floor(now.stars / STARS_PER_GEAR);
-      $('team-stars').replaceChildren(el('p', {}, `${now.stars} Sterne gemeinsam gesammelt`), el('div', { class: 'gears', vars: { '--part': (now.stars % STARS_PER_GEAR) / STARS_PER_GEAR } }, ...Array.from({ length: Math.min(12, gears) }, () => gear(true)), gear(false)));
+      $('team-stars').replaceChildren(...[el('p', {}, now.stars === 1 ? '1 Stern gesammelt' : `${now.stars} Sterne gemeinsam gesammelt`), el('div', { class: 'team-bar', vars: { '--part': (now.stars % STARS_PER_GEAR) / STARS_PER_GEAR } }), gears ? el('div', { class: 'gears', 'aria-label': `${gears} goldene Zahnräder` }, ...Array.from({ length: Math.min(18, gears) }, () => gear(true))) : null].filter(Boolean));
       clockShown = now.clock;
       $('clock').hidden = lobby || !(now.clock || now.phase === 'show');
       $('clock').classList.remove('is-over');
@@ -469,7 +471,9 @@ window.Werkstatt = (function () {
     function renderEnd(now) {
       $('end-title').textContent = 'Geschafft, Werkstatt zu!';
       $('end-text').textContent = `${now.robots.length} Roboter, ${now.stars} Sterne. Beim nächsten Mal könnt ihr mit denselben Robotern weitermachen.`;
-      $('end-garage').style.setProperty('--cols', Math.max(4, Math.ceil(Math.sqrt(now.robots.length * 2))));
+      const cols = Math.max(4, Math.ceil(Math.sqrt(now.robots.length * 3.2)));
+      $('end-garage').style.setProperty('--cols', cols);
+      $('end-garage').style.setProperty('--rows', Math.max(1, Math.ceil(now.robots.length / cols)));
       $('end-garage').replaceChildren(...now.robots.map(garageNode));
     }
 
