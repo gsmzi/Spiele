@@ -1,7 +1,7 @@
 /*
  * Gemeinsames Aussehen aller Spiele. Ein Spiel passt nur die Farben unter :root an
  * und ergänzt in seiner eigenen CSS-Datei, was es zusätzlich braucht.
- * Schriften kommen vom System, damit alles ohne Internet läuft.
+ * Schriften kommen vom System oder aus gemeinsam/schriften, damit alles ohne Internet läuft.
  */
 :root {
   --bg: #15313a;

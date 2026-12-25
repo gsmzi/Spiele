@@ -4,6 +4,14 @@
  * danach nur, was anders geformt oder angeordnet ist.
  */
 
+/* ==================== SCHRIFTEN ==================== */
+/* Liegen im Projekt, damit PC, Handy und Fernseher gleich aussehen, auch ohne Internet. Geladen wird nur die des gewählten Designs. */
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 400; font-display: swap; src: url("schriften/barlow-semi-condensed-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("schriften/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url("schriften/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Slab"; font-weight: 100 900; font-display: swap; src: url("schriften/roboto-slab-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cabin"; font-weight: 400 700; font-display: swap; src: url("schriften/cabin-latin-wght-normal.woff2") format("woff2"); }
+
 /* ==================== AUSWAHL ==================== */
 .designs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .designs::before { content: "Design"; align-self: center; margin-right: 4px; color: var(--ink-soft); font-size: 0.95rem; }
@@ -111,9 +119,8 @@ html[data-design="blau"] {
   --face: #fff;
   --cover: #fff;
   --needle: #0a1a2c;
-  --font: "Bahnschrift", "DIN Alternate", "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font: "Barlow Semi Condensed", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
 }
-html[data-design="blau"] body { font-stretch: 88%; }
 html[data-design="blau"] .announce h1 { color: var(--ink); }
 html[data-design="blau"] .btn:not(.btn-main, .btn-small) { border-color: #fff; background: #fff; color: var(--main-ink); }
 html[data-design="blau"] .btn-small:not(.btn-main) { background: transparent; }
@@ -169,7 +176,7 @@ html[data-design="team"] {
   --face: #fff;
   --cover: #fff;
   --needle: #151515;
-  --font: "Rockwell Nova", "Rockwell", "Roboto Slab", system-ui, sans-serif;
+  --font: "Roboto Slab", "Rockwell", system-ui, sans-serif;
 }
 html[data-design="team"] :is(.btn-main, .choice[aria-pressed="true"], .flag, .group-gain) { color: #fff; }
 html[data-design="team"] .btn:not(.btn-main) { border-color: var(--panel); background: var(--panel); }
@@ -243,7 +250,7 @@ html[data-design="kreis"] {
   --face: #fff;
   --cover: #f04a0e;
   --needle: #1b1b1b;
-  --font: "Gill Sans Nova", "Gill Sans", "Gill Sans MT", "Source Sans 3", system-ui, sans-serif;
+  --font: "Cabin", "Gill Sans", system-ui, sans-serif;
 }
 html[data-design="kreis"] :is(.btn, .choice, .design-choice, .bet, .adjust, .tip-status, .gain, .marker-label, .flag, .duel-value, .chip, .pot, .group-gain, .seat, .prompt-unit) { border-radius: 999px; }
 html[data-design="kreis"] :is(input[type="text"], textarea) { border-radius: 22px; }

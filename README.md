@@ -15,7 +15,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Niemand
 
 Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „Punkte ändern“: Dann erscheinen Plus und Minus bei jedem Team, „Fertig“ versteckt sie wieder.
 
-**Design:** Auf der Startseite und in jedem Startmenü stehen vier Designs zur Wahl: Original, Blau und Gelb, Teamfarbe (der Bildschirm nimmt die Farbe des Teams an, das dran ist) und Kreis (der große Kreis ist zugleich die Uhr). Die Wahl gilt für alle Spiele auf dem Gerät. Fernseher, Handy und die Handys der Teams zeigen von selbst dasselbe.
+**Design:** Auf der Startseite und in jedem Startmenü stehen vier Designs zur Wahl: Original, Blau und Gelb, Teamfarbe (der Bildschirm nimmt die Farbe des Teams an, das dran ist) und Kreis (der große Kreis ist zugleich die Uhr). Die Wahl gilt für alle Spiele auf dem Gerät. Fernseher, Handy und die Handys der Teams zeigen von selbst dasselbe. Die Schriften der drei neuen Designs (Barlow Semi Condensed, Roboto Slab, Cabin) sind frei und liegen mit ihren Lizenzen in [`gemeinsam/schriften/`](gemeinsam/schriften/).
 
 ## Mit Fernseher und Handy
 
