@@ -1,0 +1,62 @@
+/* Schätz-Duell: Handy eines Teams (team.html) */
+.phone { max-width: 560px; margin: 0 auto; padding: 16px 18px 28px; }
+.phone section { display: grid; gap: 14px; margin-top: 18px; }
+.phone h1 { font-size: 1.7rem; overflow-wrap: anywhere; }
+#wait, #result { padding-top: 6vh; text-align: center; }
+#wait h1, #result h1 { color: var(--tape); font-size: 2.2rem; }
+
+.seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--team);
+  color: var(--main-ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.seat strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat span { white-space: nowrap; }
+
+.pick-list { display: grid; gap: 10px; }
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 0;
+  border-left: 14px solid var(--team);
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: left;
+}
+.pick small { color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; }
+
+.ask-clock { font-size: 2.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.ask-clock:empty, #ask-left:empty, #result-note:empty { display: none; }
+#tip-form { display: grid; gap: 8px; }
+#tip-input { padding: 0.45em 0.5em; font-size: 2rem; font-weight: 700; text-align: center; }
+#tip-input.is-invalid { border-color: var(--alert); }
+.phone .tip-preview { min-height: 1.5em; margin: 0; font-size: 1.1rem; text-align: center; }
+#tip-send { padding: 0.85em 1em; font-size: 1.25rem; }
+
+.big-bets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.big-bet {
+  min-width: 0;
+  padding: 1.5em 0.3em;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.big-bet[aria-pressed="true"] { border-color: var(--team); background: var(--team); color: var(--main-ink); }
+
+.ask-status { min-height: 1.5em; font-weight: 600; text-align: center; }
+.ask-status.is-sent { color: #93e283; }
+.result-gain { font-size: 1.8rem; font-weight: 700; color: var(--team); }

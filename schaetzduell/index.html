@@ -51,6 +51,12 @@
           <p id="vote-info" class="hint"></p>
         </div>
 
+        <div id="tips-section">
+          <h2>Tipps abgeben</h2>
+          <div id="tips-choices" class="choices" role="group" aria-label="Wer trägt die Tipps ein?"></div>
+          <p id="tips-info" class="hint" aria-live="polite"></p>
+        </div>
+
         <div id="double-section">
           <h2>Letzte Runde</h2>
           <div id="double-choices" class="choices" role="group" aria-label="Punkte in der letzten Runde"></div>
@@ -61,8 +67,10 @@
         <h2>So geht eine Runde</h2>
         <div id="rules-schaetzen">
           <ol>
-            <li>Alle Teams beraten und schreiben ihre Zahl geheim auf einen Zettel.</li>
-            <li>Auf Kommando halten alle ihre Zettel hoch, die Spielleitung tippt die Zahlen ein.</li>
+            <li data-tips="zettel">Alle Teams beraten und schreiben ihre Zahl geheim auf einen Zettel.</li>
+            <li data-tips="zettel">Auf Kommando halten alle ihre Zettel hoch, die Spielleitung tippt die Zahlen ein.</li>
+            <li data-tips="handys">Jedes Team scannt den QR-Code mit einem Handy und tippt sein Team an.</li>
+            <li data-tips="handys">Alle Teams beraten und schicken ihre Zahl ab, geheim bis zur Auflösung.</li>
             <li>Die Tipps erscheinen auf dem Maßband, dann kommt die Lösung.</li>
           </ol>
           <p><strong>3 Punkte</strong> für den besten Tipp, <strong>1 Punkt</strong> für den zweitbesten (ab drei Tipps). Dazu <strong>2 Extrapunkte</strong> für jede Punktlandung: höchstens 5 % daneben, bei Jahreszahlen höchstens 2 Jahre.</p>
@@ -89,6 +97,7 @@
     <header class="bar">
       <span id="round-info" class="round-info"></span>
       <div class="bar-tools">
+        <button id="btn-join" class="btn btn-small" title="Damit verbinden sich die Handys der Teams" hidden></button>
         <button id="btn-undo" class="btn btn-small" title="Strg+Z">Rückgängig</button>
         <button class="btn btn-small" data-tool="ton" title="Taste M"></button>
         <button class="btn btn-small" data-tool="vollbild" title="Taste F"></button>
@@ -102,6 +111,7 @@
     </div>
 
     <div class="board">
+      <div id="join" class="join" hidden></div>
       <div id="prompt" class="prompt">
         <div id="prompt-unit" class="prompt-unit"></div>
         <div id="prompt-clock" class="prompt-clock"></div>
@@ -129,6 +139,8 @@
   <script src="../gemeinsam/basis.js"></script>
   <script src="../gemeinsam/funk.js"></script>
   <script src="../gemeinsam/fernseher.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="../gemeinsam/qr.js"></script>
   <script src="daten.js"></script>
   <script src="zahlen.js"></script>
   <script src="zahlenstrahl.js"></script>

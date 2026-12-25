@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schätz-Duell: Team-Handy</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='9' width='30' height='14' rx='3' fill='%23ffd658'/%3E%3Cpath d='M6 9v7M11 9v4M16 9v7M21 9v4M26 9v7' stroke='%232b1e3a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="schaetzduell.css">
+  <link rel="stylesheet" href="team.css">
+</head>
+<body>
+  <div id="strip" class="tv-strip" role="status">
+    <span id="status" class="tv-status"></span>
+    <button id="btn-team" class="btn btn-small" hidden>Team wechseln</button>
+  </div>
+
+  <main class="phone">
+    <header id="seat" class="seat" hidden>
+      <strong id="seat-name"></strong>
+      <span id="seat-score"></span>
+    </header>
+
+    <section id="pick" hidden>
+      <h1>Welches Team seid ihr?</h1>
+      <div id="pick-list" class="pick-list"></div>
+    </section>
+
+    <section id="wait" hidden>
+      <h1 id="wait-title"></h1>
+      <p id="wait-text"></p>
+    </section>
+
+    <section id="ask" hidden>
+      <p id="ask-info" class="hint"></p>
+      <h1 id="ask-title"></h1>
+      <p id="ask-left"></p>
+      <p id="ask-clock" class="ask-clock"></p>
+      <form id="tip-form" autocomplete="off">
+        <input id="tip-input" type="text" inputmode="decimal" maxlength="24" aria-label="Eure Schätzung">
+        <p id="tip-preview" class="tip-preview" aria-live="polite"></p>
+        <button id="tip-send" class="btn btn-main btn-big">Tipp abgeben</button>
+      </form>
+      <div id="bets" class="big-bets" role="group" aria-label="Euer Tipp"></div>
+      <p id="ask-status" class="ask-status" aria-live="polite"></p>
+    </section>
+
+    <section id="result" hidden>
+      <p id="result-title"></p>
+      <h1 id="result-solution"></h1>
+      <p id="result-note" class="hint"></p>
+      <p id="result-tip"></p>
+      <p id="result-gain" class="result-gain"></p>
+    </section>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="../gemeinsam/funk.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="zahlen.js"></script>
+  <script src="team.js"></script>
+</body>
+</html>

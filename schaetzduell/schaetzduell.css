@@ -37,7 +37,14 @@
 .prompt-clock:empty { display: none; }
 .prompt-clock.is-over { color: #ff8d95; }
 
+/* QR-Code für die Handys der Teams */
+.join { display: grid; height: 100%; place-items: center; }
+.qr { width: min(96cqh, 60cqw); height: min(96cqh, 60cqw); border-radius: 10px; background: #fff; }
+.qr path { fill: #000; }
+
 /* ==================== TIPPS EINTRAGEN ==================== */
+.tip-status { margin-top: 8px; padding: 0.3em 0.2em; border-radius: 8px; color: var(--ink-soft); font-size: clamp(0.85rem, 1.35vw, 1.3rem); font-weight: 600; line-height: 1.3; }
+.tip-status.is-ready { background: var(--team); color: var(--main-ink); }
 input.tip-input.is-invalid { border-color: var(--alert); }
 .tip-preview { margin-top: 4px; min-height: 1.3em; color: var(--ink-soft); font-size: clamp(0.85rem, 1.2vw, 1.15rem); line-height: 1.3; overflow-wrap: anywhere; }
 .stage[data-phase="tipps"] .adjust { visibility: hidden; }
@@ -187,7 +194,7 @@ input.tip-input.is-invalid { border-color: var(--alert); }
 html.is-remote { --bet-min: 4em; }
 html.is-remote .board { height: 180px; }
 /* Beim Eintragen und Auflösen zählen auf dem Handy nur die Karten und Knöpfe */
-html.is-remote :is(.stage[data-phase="tipps"] .board, .board:has(.line:not([hidden]))) { display: none; }
+html.is-remote :is(.stage:is([data-phase="tipps"], [data-phase="verbinden"]) .board, .board:has(.line:not([hidden]))) { display: none; }
 .is-remote .source { display: none; }
 
 @media (max-width: 720px) {

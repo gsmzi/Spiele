@@ -1,8 +1,9 @@
 /*
- * Verschlüsselte Verbindung zwischen Handy (Steuerung) und Fernseher (Anzeige).
+ * Verschlüsselte Verbindung zwischen zwei Seiten: Handy (Steuerung) und Fernseher (Anzeige)
+ * oder Spiel und Handys der Teams.
  *
  * Die Spiele liegen auf einem reinen Dateiserver, deshalb vermitteln öffentliche MQTT-Dienste.
- * Der Fernseher erzeugt einen Zufallsschlüssel und zeigt ihn als QR-Code. Alle Nachrichten sind
+ * Eine Seite erzeugt einen Zufallsschlüssel und zeigt ihn als QR-Code. Alle Nachrichten sind
  * damit verschlüsselt (AES-GCM), auch der Name des Themas ist daraus abgeleitet. Der Schlüssel
  * steht im Teil hinter dem # der Adresse und wird dadurch an keinen Server geschickt.
  * Jede Nachricht geht über alle Dienste gleichzeitig, damit der Ausfall eines Dienstes nicht stört.
@@ -15,6 +16,7 @@ window.Funk = (function () {
   const SILENCE_MS = 40000;
   const MAX_RETRY_MS = 15000;
   const SECRET = /^[\w-]{22}$/;
+  const PARTNER = { tv: 'handy', handy: 'tv', spiel: 'team', team: 'spiel' };
 
   const utf8 = new TextEncoder();
 
@@ -162,14 +164,14 @@ window.Funk = (function () {
     return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  // side: 'tv' oder 'handy'. Jede Nachricht trägt ihren Absender (from) und eine laufende Nummer (n).
+  // side: 'tv' oder 'handy' (Fernseher), 'spiel' oder 'team' (Handys der Teams, siehe teams.js). Jede Nachricht trägt ihren Absender (from) und eine laufende Nummer (n).
   async function openRoom(secret, side, { onOpen, onMessage }) {
     const derive = async purpose =>
       new Uint8Array(await crypto.subtle.digest('SHA-256', utf8.encode(`spiele:${purpose}:${secret}`)));
     const key = await crypto.subtle.importKey('raw', await derive('key'), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const name = Array.from((await derive('topic')).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
     const inbox = `spiele/${name}/${side}`;
-    const outbox = `spiele/${name}/${side === 'tv' ? 'handy' : 'tv'}`;
+    const outbox = `spiele/${name}/${PARTNER[side]}`;
 
     const me = createSecret();
     const seen = new Set();

@@ -2,6 +2,8 @@
  * Schätz-Duell mit zwei Spielarten (state.mode) und ihren Phasen (state.phase):
  *   schaetzen:  frage → tipps (Zahlen eintragen) → linie (Tipps am Maßband) → aufloesen
  *   vergleich:  raten (mehr oder weniger?) → aufloesen
+ * Tippen die Teams am eigenen Handy (state.handys, siehe team.html), kommt vor der ersten Frage
+ * verbinden (QR-Code) dazu, und tipps entfällt, sobald alle Tipps da sind.
  */
 (function () {
   'use strict';
@@ -29,6 +31,8 @@
   const TIMES = [[0, 'Ohne'], [30, '30 Sekunden'], [60, '1 Minute'], [90, '1½ Minuten'], [120, '2 Minuten']];
   const VOTES = [['teams', 'Teams tippen'], ['aufstehen', 'Alle stehen auf']];
   const DOUBLE = [[true, 'Doppelte Punkte'], [false, 'Zählt normal']];
+  const TIPS = [['zettel', 'Spielleitung trägt ein'], ['handys', 'Teams am eigenen Handy']];
+  const MAX_TIP = 24;      // Zeichen
 
   // ==================== FRAGEN ====================
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -74,10 +78,15 @@
   // ==================== EINSTELLUNGEN & STARTANSICHT ====================
   const settings = Object.assign({
     mode: 'schaetzen', topics: SCHAETZDUELL_DATEN.map(t => t.id),
-    rounds: { schaetzen: 8, vergleich: 15 }, seconds: 60, vote: 'teams', doubleLast: true
+    rounds: { schaetzen: 8, vergleich: 15 }, seconds: 60, vote: 'teams', doubleLast: true, tips: 'zettel'
   }, store.get(KEY.settings, {}));
 
   const teamSetup = Basis.createTeamSetup($('team-setup'));
+
+  // Beim Aufstehen gibt es keine Tipps, und ohne Internet keine Verbindung.
+  const usesPhones = () => settings.tips === 'handys' && Funk.available
+    && !(settings.mode === 'vergleich' && settings.vote === 'aufstehen');
+  let tipsRefused = false;
 
   function change(update) {
     update();
@@ -106,6 +115,15 @@
     renderChoices($('vote-choices'), VOTES, v => v === settings.vote, v => { settings.vote = v; });
     renderChoices($('double-choices'), DOUBLE, d => d === settings.doubleLast, d => { settings.doubleLast = d; });
 
+    renderChoices($('tips-choices'), TIPS, way => (way === 'handys') === (settings.tips === 'handys' && Funk.available), way => {
+      tipsRefused = way === 'handys' && !Funk.available;
+      if (!tipsRefused) settings.tips = way;
+    });
+    $('tips-info').textContent = tipsRefused ? 'Eigene Handys gehen nur in der Online-Fassung: gsmzi.github.io/Spiele'
+      : usesPhones() ? 'Vor der ersten Frage erscheint ein QR-Code. Pro Team reicht ein Handy.' : '';
+    $('tips-section').hidden = compare && settings.vote === 'aufstehen';
+    document.querySelectorAll('[data-tips]').forEach(node => { node.hidden = (node.dataset.tips === 'handys') !== usesPhones(); });
+
     $('own-details').hidden = compare;
     $('time-section').hidden = compare;
     $('vote-section').hidden = !compare;
@@ -113,7 +131,7 @@
     $('rules-schaetzen').hidden = compare;
     $('rules-vergleich').hidden = !compare;
     $('vote-info').textContent = settings.vote === 'teams'
-      ? 'Jedes Team legt sich gemeinsam fest, die Spielleitung klickt die Tipps an.'
+      ? `Jedes Team legt sich gemeinsam fest${usesPhones() ? '.' : ', die Spielleitung klickt die Tipps an.'}`
       : 'Alle stehen und zeigen ihren Tipp mit den Armen. Punkte vergibt die Spielleitung mit + an den Team-Karten.';
 
     const count = compare ? comparable(settings.topics).length : questionsFor(settings.topics).length;
@@ -138,6 +156,8 @@
   let state = null;
   let done = false;          // Auflösung ist fertig, Punkte werden angezeigt
   let landed = false;        // Lösung steht schon am Maßband
+  let joinOpen = false;      // QR-Code für die Handys der Teams ist mitten im Spiel eingeblendet
+  let fromHost = null;       // Anzeige am Fernseher: { url, counts, given } vom Gerät der Spielleitung
   const history = Basis.createHistory();
   const sequence = Basis.createSequence();
 
@@ -193,7 +213,8 @@
 
   function setupRound() {
     state.result = null;
-    done = landed = false;
+    state.sent = {};         // Teams, deren Tipp vom eigenen Handy kam
+    done = landed = joinOpen = false;
     if (state.mode === 'vergleich') {
       state.phase = 'raten';
       state.bets = {};
@@ -216,9 +237,14 @@
       mode, topics, teams: teamSetup.getTeams(), round: 1,
       rounds: Math.min(settings.rounds[mode], available), seconds: settings.seconds,
       vote: settings.vote, doubleLast: settings.doubleLast && !(mode === 'vergleich' && settings.vote === 'aufstehen'),
-      question: null, a: null, b: null, seen: [], chain: 0
+      question: null, a: null, b: null, seen: [], chain: 0,
+      game: Date.now(), handys: usesPhones()
     };
     setupRound();
+    if (state.handys) {
+      phones.open();
+      if (state.teams.some((_, i) => !phones.count(i))) state.phase = 'verbinden';
+    }
     persist();
     play('weiter');
     show('game');
@@ -236,6 +262,8 @@
       timer.reset(state.seconds);
     }
     done = landed = state.phase === 'aufloesen';
+    // Kennt niemand mehr den alten QR-Code, erscheint gleich ein neuer.
+    if (state.handys) joinOpen = !phones.open() && state.phase !== 'verbinden';
     show('game');
   }
 
@@ -243,7 +271,18 @@
     if (!history.size) return;
     sequence.cancel();
     const before = state.round;
+    const { tipTexts, bets, sent } = state;
+    const key = state.handys && questionKey();
     state = history.pop();
+    // Tipps vom Handy gehören dem Team: Bei derselben Frage bleiben sie, das Handy schickt sie nicht noch einmal.
+    if (key && state.handys && key === questionKey()) {
+      for (const i of Object.keys(sent)) {
+        state.sent[i] = true;
+        if (state.mode === 'vergleich') state.bets[i] = bets[i];
+        else state.tipTexts[i] = tipTexts[i];
+      }
+    }
+    joinOpen = false;
     // Eine schon aufgelöste Runde erscheint sofort fertig, ohne neuen Trommelwirbel.
     done = landed = state.phase === 'aufloesen';
     if (state.round !== before) timer.reset(state.seconds);
@@ -256,10 +295,12 @@
     history.push(state);
     if (timer.running) timer.toggle();
     state.phase = phase;
+    joinOpen = false;
     persist();
     play('weiter');
     render();
-    if (phase === 'tipps') document.querySelector('.tip-input').focus();
+    const field = document.querySelector('.tip-input');
+    if (phase === 'tipps' && field) field.focus();
   }
 
   function otherQuestion() {
@@ -288,6 +329,84 @@
     return invalid === 0 && Object.keys(tips).length > 0;
   }
 
+  // ==================== HANDYS DER TEAMS ====================
+  const phones = TeamHandys.createHost({ page: 'schaetzduell/team.html', view: teamView, onTip: receiveTip, onChange: refreshTips });
+  const phoneCount = i => (fromHost ? fromHost.counts[i] : phones.count(i));
+
+  function hasTip(i) {
+    if (fromHost) return fromHost.given[i];
+    if (state.mode === 'vergleich') return Boolean(state.bets[i]);
+    return Zahlen.parse(state.tipTexts[i] || '', state.question) !== null;
+  }
+  const allTips = () => state.teams.every((_, i) => hasTip(i));
+  const questionKey = () => `${state.game}:${state.round}:${idOf(state.question || state.b)}`;
+  // Solange Tipps noch geheim sind, stehen sie weder am Fernseher noch auf fremden Handys.
+  const isSecret = () => state.handys && ['verbinden', 'frage', 'tipps', 'raten'].includes(state.phase);
+
+  function receiveTip(team, key, tip) {
+    if (!state || !state.handys || $('view-game').hidden || !state.teams[team] || key !== questionKey()) return false;
+    if (state.phase === 'raten') {
+      if (tip !== 'less' && tip !== 'more') return false;
+      state.bets[team] = tip;
+    } else if (state.phase === 'frage' || state.phase === 'tipps') {
+      if (typeof tip !== 'string' || tip.length > MAX_TIP || Zahlen.parse(tip, state.question) === null) return false;
+      state.tipTexts[team] = tip;
+    } else return false;
+    state.sent[team] = true;
+    persist();
+    play('weiter');
+    refreshTips();
+    return true;
+  }
+
+  // Nur die Karten auffrischen: Ein Feld, in das gerade getippt wird, darf nicht neu entstehen.
+  function refreshTips() {
+    if (!state || !state.handys || $('view-game').hidden) return;
+    [...$('scoreboard').children].forEach((card, i) => {
+      const old = card.querySelector('.tip, .tip-status, .bets');
+      if (old && !old.contains(document.activeElement)) old.replaceWith(extraControls(i) || '');
+    });
+    $('announce-text').textContent = announcement()[1];
+    updatePrimary();
+    sync();
+  }
+
+  function sync() {
+    Fernseher.push();
+    phones.push();
+  }
+
+  const shownScore = i => state.teams[i].score - (state.phase === 'aufloesen' && !done ? state.result.gains[i] : 0);
+
+  // Was die Handys der Teams sehen; die Lösung erst, wenn sie für alle aufgedeckt ist
+  function teamView() {
+    if (!state) return { phase: 'pause', teams: [] };
+    if (!state.handys) return { phase: 'aus', teams: [] };
+    const teams = state.teams.map(({ name, color }, i) => ({ name, color, score: shownScore(i), phones: phones.count(i) }));
+    if (!$('view-end').hidden) return { phase: 'ende', teams };
+    if ($('view-game').hidden) return { phase: 'pause', teams };
+    if (state.phase === 'verbinden') return { phase: 'verbinden', teams };
+
+    const compare = state.mode === 'vergleich';
+    const { year, unit, topic, note } = compare ? state.b : state.question;
+    const q = { year, unit };
+    const next = {
+      phase: state.phase, mode: state.mode, teams, key: questionKey(), round: state.round, rounds: state.rounds, topic,
+      title: announcement()[0], question: q, given: teams.map((_, i) => hasTip(i)), seconds: state.seconds, timer: timer.save()
+    };
+    if (compare) Object.assign(next, { left: `${state.a.name}, ${Zahlen.format(state.a.value, state.a)}`, compare: state.compare });
+    if (state.phase === 'aufloesen' && done) {
+      const { tips } = compare ? { tips: {} } : readTips();
+      next.result = {
+        title: compare ? state.b.name : state.question.text, note,
+        solution: Zahlen.format((compare ? state.b : state.question).value, q),
+        gains: state.result.gains,
+        tips: teams.map((_, i) => (compare ? state.compare[state.bets[i]] : i in tips && `${Zahlen.format(tips[i], q)} (${Zahlen.difference(tips[i], state.question)})`) || null)
+      };
+    }
+    return next;
+  }
+
   function setBet(team, side) {
     history.push(state);
     if (state.bets[team] === side) delete state.bets[team];
@@ -312,7 +431,7 @@
     render();
     play('trommel');
     sequence.run([
-      [DRUM_MS, () => { landed = true; line.setSolution('steht', state.question); Fernseher.push(); }],
+      [DRUM_MS, () => { landed = true; line.setSolution('steht', state.question); sync(); }],
       [DRUM_MS + SCORE_MS, () => {
         done = true;
         play(bullseyes.length ? 'volltreffer' : 'gut');
@@ -378,7 +497,8 @@
 
   function primary() {
     switch (state.phase) {
-      case 'frage': return goTo('tipps');
+      case 'verbinden': return goTo(state.mode === 'vergleich' ? 'raten' : 'frage');
+      case 'frage': return goTo(state.handys && allTips() ? 'linie' : 'tipps');
       case 'tipps': if (tipsReady()) goTo('linie'); return;
       case 'linie': return revealEstimate();
       case 'raten': return revealCompare();
@@ -388,7 +508,7 @@
 
   // ==================== ANZEIGE ====================
   const line = Zahlenstrahl.create($('line'));
-  const timer = Basis.createTimer(renderTimer, () => play('zeit'), Fernseher.push);
+  const timer = Basis.createTimer(renderTimer, () => play('zeit'), () => sync());
 
   function renderTimer() {
     Basis.renderTimerButton(document.querySelector('.timer'), timer);
@@ -405,19 +525,22 @@
     if (view === 'start') renderStart();
     if (view === 'game') render();
     if (view === 'end') Basis.renderRanking($('end-title'), $('end-list'), state.teams);
-    Fernseher.push();
+    sync();
   }
 
   const namesOf = indices => Basis.listNames(indices.map(i => state.teams[i].name));
 
   function announcement() {
+    if (state.phase === 'verbinden') {
+      return ['Handys verbinden', `${Fernseher.isRemote ? 'Der QR-Code steht auf dem Fernseher. ' : ''}Ein Handy pro Team scannt den Code und tippt das eigene Team an.`];
+    }
     const double = factor() === 2 ? 'Letzte Runde, doppelte Punkte! ' : '';
     if (state.mode === 'vergleich') {
       const { question, more, less } = state.compare;
       const title = `${state.b.name}: ${question}`;
       const stand = state.vote === 'aufstehen';
       if (state.phase === 'raten') {
-        return [title, stand ? `Arme hoch für „${more}“, Arme verschränken für „${less}“.` : `${double}Alle Teams legen sich gleichzeitig fest.`];
+        return [title, stand ? `Arme hoch für „${more}“, Arme verschränken für „${less}“.` : double + (!state.handys ? 'Alle Teams legen sich gleichzeitig fest.' : allTips() ? 'Alle Tipps sind da!' : 'Beratet leise und tippt am Handy.')];
       }
       if (!done) return [title, '\u00a0'];
       const answer = `${state.compare[state.result.side]}!`;
@@ -428,8 +551,9 @@
 
     const title = state.question.text;
     switch (state.phase) {
-      case 'frage': return [title, `${double}Beratet leise und schreibt eure Zahl auf.`];
-      case 'tipps': return [title, 'Zettel hoch! Die Spielleitung trägt die Tipps ein, wer keinen hat, bleibt leer.'];
+      case 'frage': return [title, double + (!state.handys ? 'Beratet leise und schreibt eure Zahl auf.'
+        : allTips() ? 'Alle Tipps sind da!' : 'Beratet leise und schickt eure Zahl vom Handy ab.')];
+      case 'tipps': return [title, state.handys ? 'Wer noch keinen Tipp geschickt hat, sagt ihn jetzt der Spielleitung.' : 'Zettel hoch! Die Spielleitung trägt die Tipps ein, wer keinen hat, bleibt leer.'];
       case 'linie': return [title, 'Wer ist am nächsten dran?'];
       case 'aufloesen': {
         if (!done) return [title, '\u00a0'];
@@ -441,14 +565,25 @@
     return [title, ''];
   }
 
+  let joinUrl = '';
+  function renderJoin() {
+    const url = fromHost ? fromHost.url : phones.url;
+    if (!url || (url === joinUrl && $('join').firstChild)) return;
+    joinUrl = url;
+    $('join').replaceChildren(QR.svg(url, 'QR-Code für die Handys der Teams'));
+  }
+
   function renderBoard() {
     const estimate = state.mode === 'schaetzen';
     const onLine = estimate && (state.phase === 'linie' || state.phase === 'aufloesen');
-    $('prompt').hidden = !estimate || onLine;
-    $('line').hidden = !onLine;
-    $('duel').hidden = estimate;
+    const joining = state.phase === 'verbinden' || joinOpen;
+    $('join').hidden = !joining;
+    $('prompt').hidden = joining || !estimate || onLine;
+    $('line').hidden = joining || !onLine;
+    $('duel').hidden = joining || estimate;
 
-    if (onLine) {
+    if (joining) renderJoin();
+    else if (onLine) {
       const revealed = state.phase === 'aufloesen';
       line.render({
         question: state.question, teams: state.teams, tips: readTips().tips,
@@ -469,7 +604,15 @@
         card(state.b, known && done ? Zahlen.format(state.b.value, state.b) : '?', 'value-b', done ? state.compare[state.result.side] : ''));
     }
     const source = estimate ? state.question.source : state.b.source;
-    $('source').textContent = done && source ? `Quelle: ${source}` : '\u00a0';
+    $('source').textContent = done && !joining && source ? `Quelle: ${source}` : '\u00a0';
+  }
+
+  const askLabel = () => (!state.handys ? 'Zettel hoch!' : allTips() ? 'Auf das Maßband' : 'Fehlende Tipps eintragen');
+
+  // Hauptknopf anpassen, ohne ihn neu zu erzeugen: Er könnte gerade gedrückt werden.
+  function updatePrimary() {
+    if (state.phase === 'frage') $('btn-primary').textContent = askLabel();
+    if (state.phase === 'tipps') $('btn-primary').disabled = !tipsReady();
   }
 
   function renderActions() {
@@ -477,10 +620,11 @@
       el('button', { class: 'btn btn-main btn-big', id: 'btn-primary', disabled, onclick: primary }, label);
     const other = (label, onclick, extra = '') => el('button', { class: `btn btn-big ${extra}`, onclick }, label);
     const buttons = [];
-    if (state.phase === 'frage') {
+    if (state.phase === 'verbinden') buttons.push(main('Los geht’s'));
+    else if (state.phase === 'frage') {
       buttons.push(other('Andere Frage', otherQuestion));
       if (state.seconds) buttons.push(other('', () => timer.toggle(), 'timer'));
-      buttons.push(main('Zettel hoch!'));
+      buttons.push(main(askLabel()));
     } else if (state.phase === 'tipps') {
       buttons.push(other('Zurück', undo), main('Auf das Maßband', !tipsReady()));
     } else if (state.phase === 'linie') {
@@ -498,7 +642,7 @@
     const { question } = state;
     const preview = el('div', { class: 'tip-preview' });
     const input = el('input', {
-      class: 'tip-input', type: 'text', inputmode: 'decimal', maxlength: 24, autocomplete: 'off',
+      class: 'tip-input', type: 'text', inputmode: 'decimal', maxlength: MAX_TIP, autocomplete: 'off',
       placeholder: 'Tipp', 'aria-label': `Tipp von ${state.teams[i].name}`
     });
     // So sieht die Spielleitung sofort, wie die Eingabe verstanden wurde.
@@ -512,9 +656,9 @@
     input.addEventListener('input', () => {
       state.tipTexts[i] = input.value;
       persist();
-      Fernseher.push();
+      sync();
       update();
-      $('btn-primary').disabled = !tipsReady();
+      updatePrimary();
     });
     update();
     return el('div', { class: 'tip' }, input, preview);
@@ -528,7 +672,24 @@
     return el('div', { class: 'bets', role: 'group', 'aria-label': `Tipp von ${state.teams[i].name}` }, button('less'), button('more'));
   }
 
+  function tipStatus(i) {
+    const count = phoneCount(i);
+    const connected = count > 1 ? `${count} Handys verbunden` : count ? 'Handy verbunden' : 'kein Handy';
+    const joining = state.phase === 'verbinden';
+    const ready = joining ? count > 0 : hasTip(i);
+    return el('div', { class: 'tip-status' + (ready ? ' is-ready' : '') }, joining || (!ready && !count) ? connected : ready ? 'Tipp ist da' : 'überlegt noch');
+  }
+
+  // Eigene Handys: Die Spielleitung trägt nur für Teams ohne Handy ein, und das nur, wo es niemand sieht.
+  function phoneControls(i) {
+    if (Fernseher.isDisplay || state.sent[i] || state.phase === 'verbinden') return tipStatus(i);
+    if (state.phase === 'tipps' || (state.phase === 'frage' && Fernseher.isRemote && !phoneCount(i))) return tipField(i);
+    if (state.phase === 'raten' && !phoneCount(i)) return betButtons(i);
+    return tipStatus(i);
+  }
+
   function extraControls(i) {
+    if (isSecret()) return phoneControls(i);
     if (state.phase === 'tipps') return tipField(i);
     if (state.mode === 'vergleich' && state.vote === 'teams') return betButtons(i);
     return null;
@@ -538,6 +699,8 @@
     $('view-game').dataset.phase = state.phase;
     $('round-info').textContent = `Runde ${state.round} von ${state.rounds} · ${(state.question || state.b).topic}`;
     $('btn-undo').disabled = history.size === 0;
+    $('btn-join').hidden = !state.handys || state.phase === 'verbinden';
+    $('btn-join').textContent = joinOpen ? 'QR-Code schließen' : 'QR-Code für Teams';
 
     const [title, text] = announcement();
     $('announce-title').textContent = title;
@@ -549,23 +712,27 @@
     const solved = state.phase === 'aufloesen';
     const showGains = solved && done && !(state.mode === 'vergleich' && state.vote === 'aufstehen');
     Basis.renderScoreboard($('scoreboard'), state.teams, {
-      shown: i => state.teams[i].score - (solved && !done ? state.result.gains[i] : 0),
+      shown: shownScore,
       delta: i => (showGains && state.result.gains[i] > 0 ? state.result.gains[i] : null),
       extra: extraControls,
       onAdjust: adjustScore
     });
-    Fernseher.push();
+    sync();
   }
 
   // ==================== FERNSEHER ====================
   function tvSnapshot() {
     if ($('view-game').hidden && $('view-end').hidden) return { view: 'start' };
     const { seen, topics, ...shared } = state;
-    return { view: $('view-end').hidden ? 'game' : 'end', done, landed, timer: timer.save(), state: shared };
+    if (isSecret()) Object.assign(shared, { tipTexts: {}, bets: {} });
+    const handys = state.handys ? {
+      url: phones.url, counts: state.teams.map((_, i) => phones.count(i)), given: state.teams.map((_, i) => isSecret() && hasTip(i))
+    } : null;
+    return { view: $('view-end').hidden ? 'game' : 'end', done, landed, joinOpen, handys, timer: timer.save(), state: shared };
   }
 
   function showOnTv(next, previous) {
-    ({ state, done, landed } = next);
+    ({ state, done, landed, joinOpen, handys: fromHost } = next);
     timer.load(next.timer);
     if (next.view === 'game' && !$('view-game').hidden) render();
     else show(next.view);
@@ -584,6 +751,7 @@
   $('btn-start').addEventListener('click', startClicked);
   $('btn-resume').addEventListener('click', resume);
   $('btn-undo').addEventListener('click', undo);
+  $('btn-join').addEventListener('click', () => { joinOpen = !joinOpen; render(); });
   $('btn-menu').addEventListener('click', openMenu);
   $('btn-again').addEventListener('click', newGame);
   $('btn-end-undo').addEventListener('click', undo);
