@@ -139,7 +139,7 @@ body.is-shop .tv-strip { height: 34px; padding-block: 0; font-size: 0.85rem; }
 .task-name { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 10px; border: 2px solid var(--bench-line); border-radius: var(--soft); background: var(--bench); color: var(--bench-ink); font-size: 1.1rem; text-align: left; }
 .task-best { color: var(--bench-soft); font-size: 0.85em; font-weight: 600; white-space: nowrap; }
 .task-more { margin-left: auto; color: var(--bench-soft); font-size: 0.85em; }
-.task-more::after { content: " ▾"; }
+.task-more:not(:empty)::after { content: " ▾"; }
 .task-parts { color: var(--bench-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
 .task-tip { padding: 5px 10px; border-left: 6px solid var(--kit-wenn); background: var(--bench); }
 .shop-run { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }

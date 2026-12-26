@@ -8,9 +8,17 @@
  *   kit                 Bausteine für Baukasten.create, dazu isProgram(program) und sizeOf(program).
  *                       Mit own { title, take } bleibt das Werk für den Auftritt von den Übungen getrennt:
  *                       title heißt der Knopf dafür, take übernimmt eine gelöste Übung.
- *                       live: Änderungen gelten sofort, auch während einer Fahrt (run.adopt(program)).
- *   tasks, partners     Aufgaben { id, stage, title, text, tips } und freies Training [[Kennung, Name], …]
+ *                       Ohne take gibt es diesen Knopf nicht, own.stage: ab dieser Etappe.
+ *                       kitOf(task, extra): Baukasten für diese Aufgabe, level: feste Etappe für alle Bausteine.
+ *                       labels { practice, next, more, list, own }: andere Wörter für Übung, Nächste Aufgabe, Aufgaben …
+ *                       ballot(data) → { program, kit, title }: Beim Auftritt tippen alle auf einen Baustein.
+ *                       showNote(data): Text, der beim Auftritt statt des Programms dasteht.
+ *                       duty(data, rid) → Aufgabe, die beim Auftritt auf diesem Gerät zu lösen ist;
+ *                       dutyDone, dutyOver { title, text }: Meldung danach oder wenn die Zeit um ist.
+ *   tasks, partners     Aufgaben { id, stage, title, text, tips, program: Anfang } und freies Training [{ …, free: true }]
  *   createRun(task, program, extra)   ein Versuch: { state, won, parts(), step(), events, tick: Sekunden je Schritt,
+ *                       adopt(program): vorhanden, wenn Änderungen auch mitten im Versuch gelten,
+ *                       ending: { title, text } statt „Noch nicht ganz“, won.note: Zeile zum Erfolg,
  *                       time: Zeit in Sekunden, daraus wird die eigene Bestzeit }
  *   createStage(root)   Zeichenfläche mit draw(run), drawShow(show, rid) und watch(run) → [Regel, Befehl]
  *   createShow(data)    der gemeinsame Auftritt: { t, step(), … }
@@ -54,12 +62,15 @@ window.WerkstattHandy = (function () {
           el('div', { class: 'shop-task' },
             el('button', { id: 'btn-tasks', class: 'task-name', 'aria-haspopup': 'dialog' }), el('p', { id: 'task-text' }), el('p', { id: 'task-parts', class: 'task-parts' }), el('p', { id: 'task-tip', class: 'task-tip', hidden: true })),
           el('div', { class: 'shop-run' }, el('button', { id: 'btn-run', class: 'btn btn-main btn-big' }), el('button', { id: 'btn-fast', class: 'btn', 'aria-pressed': 'false' }, 'schneller'))),
-        el('section', { class: 'shop-code' }, el('div', { id: 'extra', class: 'shop-extra' }), el('div', { id: 'kit' }))),
+        el('section', { class: 'shop-code' }, el('div', { id: 'extra', class: 'shop-extra' }), el('div', { id: 'kit' }), el('div', { id: 'ballot', class: 'ballot', hidden: true }))),
       el('dialog', { id: 'tasks', class: 'dialog tasks' }, el('h2', {}, 'Training'), el('div', { id: 'task-list' }), el('button', { class: 'btn', id: 'btn-tasks-close' }, 'Schließen')));
   }
 
   function start({ page, kit, tasks, partners = [], createRun, createStage, createShow, story, extra = null, emptyProgram }) {
     build();
+    const labels = { practice: 'Übung', next: 'Nächste Aufgabe', more: 'Aufgaben', list: 'Training', free: 'Freies Training', ...kit.labels };
+    $('btn-practice').textContent = labels.practice;
+    $('tasks').querySelector('h2').textContent = labels.list;
     let view = null;
     let status = 'connecting';
     let slow = false;
@@ -78,22 +89,26 @@ window.WerkstattHandy = (function () {
     let show = null;            // laufender Auftritt: { key, sim, begun }
     let shownShow = '';
 
-    const editor = Baukasten.create($('kit'), {
-      ...kit, onChange(program, dragging = false) {
-        if (isOwn()) mine.program = program;
-        else {
-          mine.work[current.id] = program;
-          mine.latest = current.id;
-        }
-        if (!dragging) mine.changes++;
-        if (kit.live && run && !run.over) run.adopt(program);
-        else {
-          stopRun();
-          renderPreview();
-        }
-        save();
+    let editor = null;
+    let editorKit = null;
+    function buildEditor(next) {
+      editorKit = next;
+      editor = Baukasten.create($('kit'), { ...next, resetTo: () => current.program || null, onChange: changed });
+    }
+    function changed(program, dragging = false) {
+      if (isOwn()) mine.program = program;
+      else {
+        mine.work[current.id] = program;
+        mine.latest = current.id;
       }
-    });
+      if (!dragging) mine.changes++;
+      if (run && !run.over && run.adopt) run.adopt(program);
+      else {
+        stopRun();
+        renderPreview();
+      }
+      save();
+    }
     const chooser = Robbi.createChooser($('chooser'), { onChange(look) { mine.look = look; dress(); save(); } });
     const dress = () => { $('stage').dataset.look = JSON.stringify(mine.look); };
     const stageView = createStage($('stage'));
@@ -115,11 +130,23 @@ window.WerkstattHandy = (function () {
 
     // ==================== EIGENES WERK UND ÜBUNGEN ====================
     const isOwn = () => !kit.own || Boolean(current.free);
-    const programNow = () => (isOwn() ? mine.program : mine.work[current.id] || emptyProgram());
+    const programNow = () => (isOwn() ? mine.program : mine.work[current.id] || (current.program ? copy(current.program) : emptyProgram()));
     // Wer noch nichts Eigenes hat, tritt mit seiner letzten Übung auf.
-    const forShow = () => (kit.own && !kit.sizeOf(mine.program) && mine.work[mine.latest]) || mine.program;
+    const forShow = () => (kit.own && kit.own.take && !kit.sizeOf(mine.program) && mine.work[mine.latest]) || mine.program;
     let practice = null;        // Übung, zu der „Übung“ zurückführt
     const copy = program => JSON.parse(JSON.stringify(program));
+
+    // Zeigt das Programm zur gewählten Aufgabe, wenn nötig mit einem anderen Baukasten.
+    function showProgram() {
+      if (isOwn() && extra && extra.programFor && !kit.sizeOf(mine.program)) mine.program = copy(extra.programFor(mine.extra));
+      const next = kit.kitOf ? kit.kitOf(current, mine.extra) : kit;
+      if (next !== editorKit) buildEditor(next);
+      editor.setStage(kit.level || stageNow());
+      const program = programNow();
+      if (editor.program === program) return;
+      editor.load(program);
+      if (isOwn()) mine.program = editor.program;
+    }
 
     function takeOver() {
       const program = copy(programNow());
@@ -133,8 +160,8 @@ window.WerkstattHandy = (function () {
       if (!ready && !want) return;
       clearTimeout(save.timer);
       save.timer = setTimeout(() => {
-        const { look, extra: value, stars, best, changes, dice } = mine;
-        phone.sendTip('robo', ready ? { want, look, program: forShow(), extra: value, stars, best, changes, dice } : { want });
+        const { look, extra: value, stars, best, changes, dice, vote } = mine;
+        phone.sendTip('robo', ready ? { want, look, program: forShow(), extra: value, stars, best, changes, dice, vote } : { want });
       }, now ? 0 : 350);
     }
 
@@ -154,8 +181,6 @@ window.WerkstattHandy = (function () {
       chooser.load(mine.look);
       dress();
       if (!kit.isProgram(mine.program)) mine.program = emptyProgram();
-      editor.load(mine.program);
-      mine.program = editor.program;
       phone.tell(view.rid);
       save(true);
       pickTask(nextTask());
@@ -174,7 +199,7 @@ window.WerkstattHandy = (function () {
       if (!task.free) practice = task;
       fails = 0;
       tipAt = 0;
-      if (kit.own) editor.load(programNow());
+      showProgram();
       renderSlots();
       renderExtra();
       renderTask();
@@ -182,7 +207,18 @@ window.WerkstattHandy = (function () {
     }
 
     function renderExtra() {
-      if (extra) extra.render($('extra'), mine.extra, stageNow(), value => { mine.extra = value; mine.changes++; stopRun(); save(); render(); renderPreview(); }, isOwn());
+      if (extra) extra.render($('extra'), mine.extra, stageNow(), value => {
+        mine.extra = value;
+        if (extra.programFor && isOwn()) {
+          mine.program = copy(extra.programFor(value));
+          showProgram();
+        }
+        mine.changes++;
+        stopRun();
+        save();
+        render();
+        renderPreview();
+      }, isOwn());
     }
 
     // Vor dem Start steht alles an seinem Platz.
@@ -195,6 +231,7 @@ window.WerkstattHandy = (function () {
     }
 
     function startRun() {
+      if (current.closed) return;
       if (run && run.over) stopRun();
       else if (run) return stopRun(true);
       run = createRun(current, programNow(), mine.extra);
@@ -266,7 +303,11 @@ window.WerkstattHandy = (function () {
       const box = $('verdict');
       box.hidden = false;
       box.dataset.kind = won ? 'gut' : '';
-      if (won && !current.free) {
+      if (won && current.duty) {
+        mine.vote = { key: current.duty, at: 'ok' };
+        save(true);
+        box.replaceChildren(el('strong', {}, kit.dutyDone.title), el('p', {}, kit.dutyDone.text));
+      } else if (won && !current.free) {
         const n = 1 + (won.quick ? 1 : 0) + (won.small ? 1 : 0);
         const better = n > starsOf(current.id);
         if (better) {
@@ -277,14 +318,16 @@ window.WerkstattHandy = (function () {
         const hint = n === 3 ? won.more || 'Alle drei Sterne!' : !won.quick ? quick : small;
         const next = nextTask();
         const more = next && next !== current && !starsOf(next.id);
-        box.replaceChildren(starRow(n), el('strong', {}, 'Geschafft!'), timeNode() || '', el('p', {}, hint),
+        box.replaceChildren(starRow(n), el('strong', {}, kit.solved || 'Geschafft!'), timeNode() || '', won.note ? el('p', { class: 'verdict-note' }, won.note) : '', el('p', {}, hint),
           el('div', { class: 'verdict-buttons' }, el('button', { class: 'btn', onclick: () => stopRun() }, 'Weiter tüfteln'),
-            kit.own ? el('button', { class: `btn${more ? '' : ' btn-main'}`, onclick: takeOver }, kit.own.take) : null,
-            more ? el('button', { class: 'btn btn-main', onclick: () => pickTask(next) }, 'Nächste Aufgabe') : null));
+            kit.own && kit.own.take ? el('button', { class: `btn${more ? '' : ' btn-main'}`, onclick: takeOver }, kit.own.take) : null,
+            more ? el('button', { class: 'btn btn-main', onclick: () => pickTask(next) }, labels.next) : null));
         fails = 0;
       } else {
         miss();
-        box.replaceChildren(el('strong', {}, current.free ? 'Ende der Probe' : state === 'vorbei' ? 'Noch nicht ganz' : 'Fertig'), timeNode() || '', el('p', {}, current.free ? 'Noch einmal?' : 'Ändere etwas am Programm und probiere es gleich noch einmal.'),
+        // Der Versuch darf selbst sagen, was war: ending { title, text }
+        if (run.ending) box.replaceChildren(el('strong', {}, run.ending.title), el('p', {}, run.ending.text), el('div', { class: 'verdict-buttons' }, el('button', { class: 'btn btn-main', onclick: () => stopRun() }, 'Weiter')));
+        else box.replaceChildren(el('strong', {}, current.free ? 'Ende der Probe' : state === 'vorbei' ? 'Noch nicht ganz' : 'Fertig'), timeNode() || '', el('p', {}, current.free ? 'Noch einmal?' : 'Ändere etwas am Programm und probiere es gleich noch einmal.'),
           el('div', { class: 'verdict-buttons' }, el('button', { class: 'btn btn-main', onclick: () => stopRun() }, 'Weiter tüfteln')));
       }
       renderTask();
@@ -298,7 +341,7 @@ window.WerkstattHandy = (function () {
     function renderTask() {
       const known = current.free ? null : starRow(starsOf(current.id));
       const best = mine.best[current.id];
-      $('btn-tasks').replaceChildren(el('strong', {}, current.title), known || '', best ? el('span', { class: 'task-best' }, `${best.toFixed(1).replace('.', ',')} s`) : '', el('span', { class: 'task-more' }, 'Aufgaben'));
+      $('btn-tasks').replaceChildren(el('strong', {}, current.title), known || '', best ? el('span', { class: 'task-best' }, `${best.toFixed(1).replace('.', ',')} s`) : '', el('span', { class: 'task-more' }, current.duty ? '' : labels.more));
       $('task-text').textContent = current.text;
       const running = Boolean(run && !run.over);
       $('btn-run').textContent = running ? 'Stopp' : run ? 'Noch einmal' : 'Start';
@@ -311,8 +354,8 @@ window.WerkstattHandy = (function () {
     }
 
     function renderSlots() {
-      if (!kit.own) return;
-      $('slots').hidden = false;
+      $('slots').hidden = !kit.own || stageNow() < (kit.own.stage || 1) || Boolean(current.duty);
+      if ($('slots').hidden) return;
       $('btn-own').textContent = kit.own.title;
       $('btn-own').setAttribute('aria-pressed', String(isOwn()));
       $('btn-practice').setAttribute('aria-pressed', String(!isOwn()));
@@ -321,24 +364,66 @@ window.WerkstattHandy = (function () {
     function renderTasks() {
       const stages = [...new Set(tasks.map(t => t.stage))];
       const go = task => { $('tasks').close(); pickTask(task); };
-      const free = partners.length ? el('section', {}, el('h3', {}, kit.own ? kit.own.title : 'Freies Training'), ...partners.map(task => el('button', { class: 'task-row', disabled: (task.stage || 1) > stageNow(), 'aria-current': String(task === current), onclick: () => go(task) }, el('span', {}, task.title), (task.stage || 1) > stageNow() ? el('small', {}, 'kommt noch') : null))) : '';
+      const free = partners.length ? el('section', {}, el('h3', {}, kit.own ? kit.own.title : labels.free), ...partners.map(task => el('button', { class: 'task-row', disabled: (task.stage || 1) > stageNow(), 'aria-current': String(task === current), onclick: () => go(task) }, el('span', {}, task.title), (task.stage || 1) > stageNow() ? el('small', {}, 'kommt noch') : null))) : '';
       $('task-list').replaceChildren(kit.own ? free : '', ...stages.map(n => el('section', {}, el('h3', {}, `Etappe ${n}`),
         ...tasks.filter(t => t.stage === n).map(t => el('button', { class: 'task-row', disabled: n > stageNow(), 'aria-current': String(t === current), onclick: () => go(t) }, el('span', {}, t.title), n > stageNow() ? el('small', {}, 'kommt noch') : starRow(starsOf(t.id)))))),
       kit.own ? '' : free);
     }
 
     // ==================== GEMEINSAMER AUFTRITT ====================
-    function watchShow() {
+    // Liefert true, wenn die Daten zum laufenden Auftritt da sind.
+    function loadShow() {
+      if (!view.show) return false;
       const { data, key, at } = view.show;
       if (data) show = { key, sim: createShow(data), data, base: performance.now() - at * 1000 };
-      if (!show || show.key !== key) return phone.tell(`${mine.rid}`);      // Daten fehlen: noch einmal, bitte
+      if (!show || show.key !== key) {
+        phone.tell(`${mine.rid}`);      // Daten fehlen: noch einmal, bitte
+        return false;
+      }
       phone.tell(`${mine.rid}|${key}`);
       show.base = performance.now() - at * 1000;
       show.paused = view.show.paused;
-      if (shownShow === key) return;
-      shownShow = key;
+      return true;
+    }
+
+    // Alle tippen auf einen Baustein; die Auflösung kommt, wenn show.sim.revealed gesetzt ist.
+    function openBallot({ program, kit: parts, title }) {
+      const node = Baukasten.preview(program, parts);
+      const note = el('p', { class: 'kit-title' }, title);
+      const mark = () => {
+        const at = mine.vote && mine.vote.key === show.key ? mine.vote.at : '';
+        node.querySelectorAll('.is-voted').forEach(n => n.classList.remove('is-voted'));
+        const chip = at && node.querySelector(`[data-at="${at}"]`);
+        if (chip) chip.classList.add('is-voted');
+      };
+      node.querySelectorAll('[data-at]').forEach(chip => chip.addEventListener('click', () => {
+        if (show.sim.revealed) return;
+        mine.vote = { key: show.key, at: chip.dataset.at };
+        mark();
+        save(true);
+      }));
+      $('ballot').replaceChildren(note, node);
+      mark();
+      return () => {
+        const { spot, finding } = show.sim.revealed;
+        const right = mine.vote && mine.vote.key === show.key && mine.vote.at === spot;
+        const chip = node.querySelector(`[data-at="${spot}"]`);
+        if (chip) chip.classList.add('is-sick');
+        note.textContent = `${right ? 'Genau der war krank!' : 'Dieser war krank.'} ${finding}`;
+      };
+    }
+
+    function watchShow() {
+      if (shownShow === show.key) return;
+      shownShow = show.key;
+      const ballot = kit.ballot ? kit.ballot(show.data) : null;
+      const note = kit.showNote ? kit.showNote(show.data) : null;      // Text statt des Programms
+      $('ballot').hidden = !ballot && !note;
+      $('kit').hidden = !$('ballot').hidden;
+      if (note) $('ballot').replaceChildren(el('p', { class: 'kit-title' }, note));
+      let reveal = ballot ? openBallot(ballot) : null;
       const me = show.data.robots.find(r => r.rid === mine.rid);
-      if (kit.own && me) editor.load(me.program);
+      if (kit.own && !kit.kitOf && me) editor.load(me.program);
       const loop = () => {
         if (!show || !view || view.phase !== 'show') return;
         const events = [];
@@ -350,7 +435,11 @@ window.WerkstattHandy = (function () {
           }
         }
         stageView.drawShow(show, mine.rid, events);
-        editor.setActive(...stageView.watchShow(show, mine.rid));
+        if (reveal && show.sim.revealed) {
+          reveal();
+          reveal = null;
+        }
+        if (!ballot) editor.setActive(...stageView.watchShow(show, mine.rid));
         requestAnimationFrame(loop);
       };
       loop();
@@ -385,8 +474,26 @@ window.WerkstattHandy = (function () {
 
     function renderClock() {
       const on = Boolean(view && view.phase === 'werkstatt' && view.hasClock);
+      if (current.duty && show) {
+        if (show.paused) return;
+        const rest = show.data.seconds - Math.max(0, (performance.now() - show.base) / 1000);
+        $('shop-clock').textContent = Basis.clockText(Math.max(0, Math.ceil(rest)));
+        if (rest <= 0) endDuty();
+        return;
+      }
       $('shop-clock').textContent = on ? Basis.clockText(timer.seconds) : view && view.stage ? `Etappe ${view.stage}` : '';
       $('shop-clock').classList.toggle('is-over', on && timer.seconds <= 60);
+    }
+
+    // Die Zeit für den Auftrag ist um: Wer noch nicht fertig war, bekommt freundlich Bescheid.
+    function endDuty() {
+      if (current.closed) return;
+      current.closed = true;
+      if (mine.vote && mine.vote.key === current.duty) return;
+      stopRun();
+      $('verdict').hidden = false;
+      $('verdict').dataset.kind = '';
+      $('verdict').replaceChildren(el('strong', {}, kit.dutyOver.title), el('p', {}, kit.dutyOver.text));
     }
 
     function renderPick() {
@@ -416,7 +523,7 @@ window.WerkstattHandy = (function () {
         $('look-name').textContent = view.name;
         return;
       }
-      if (view.phase === 'platz') return wait('Alles bereit!', 'Gleich geht es in die Werkstatt.', [Robbi.portrait(mine.look), el('strong', { class: 'own-name' }, view.name)]);
+      if (view.phase === 'platz') return wait('Alles bereit!', `Gleich geht es in die ${kit.place || 'Werkstatt'}.`, [Robbi.portrait(mine.look), el('strong', { class: 'own-name' }, view.name)]);
       if (view.phase === 'ende') return wait('Geschafft!', '', [certificate()]);
       if (view.phase === 'preise') {
         stopRun();
@@ -424,15 +531,29 @@ window.WerkstattHandy = (function () {
       }
       open('shop');
       const showing = view.phase === 'show';
-      document.body.classList.toggle('is-show', showing);
+      const loaded = showing && loadShow();
+      const duty = loaded && kit.duty ? kit.duty(show.data, mine.rid) : null;
+      document.body.classList.toggle('is-show', showing && !duty);
+      if (duty && current.duty !== show.key) {
+        delete mine.work[duty.id];
+        pickTask({ ...duty, duty: show.key });
+      }
+      if (!showing || duty) {
+        $('ballot').hidden = true;
+        $('kit').hidden = false;
+      }
       renderHead();
-      editor.setStage(stageNow());
+      if (editor) editor.setStage(kit.level || stageNow());
       renderExtra();
+      renderSlots();
+      if (duty) return;
       if (showing) {
         stopRun();
         $('verdict').hidden = true;
-        return watchShow();
+        if (loaded) watchShow();
+        return;
       }
+      if (current.duty) pickTask(nextTask());
       // Eine neue Etappe beginnt mit ihrer ersten Aufgabe.
       if (render.stage !== stageNow()) {
         render.stage = stageNow();
@@ -455,7 +576,8 @@ window.WerkstattHandy = (function () {
     $('btn-practice').addEventListener('click', () => { if (isOwn()) pickTask(practice || nextTask()); });
     $('btn-run').addEventListener('click', startRun);
     $('btn-fast').addEventListener('click', () => { fast = !fast; renderTask(); });
-    $('btn-tasks').addEventListener('click', () => { stopRun(); renderTasks(); $('tasks').showModal(); });
+    $('btn-tasks').addEventListener('click', () => { if (current.duty) return; stopRun(); renderTasks(); $('tasks').showModal(); });
+    setInterval(() => { if (current.duty) renderClock(); }, 500);
     $('btn-tasks-close').addEventListener('click', () => $('tasks').close());
 
     Basis.bindTools();

@@ -11,13 +11,18 @@
  *
  * Werkstatt.create({ … }) braucht vom Spiel:
  *   id, page          Kennung und Seite für die Geräte
- *   stages            [{ title, text, demo: { task, program, extra } }], die Etappen
+ *   stages            [{ title, text, demo: { task, program, extra } }], die Etappen; mit programs und labels
+ *                     zeigt das Beispiel mehrere Programme im Wechsel
  *   finale            [{ title, text }], Durchgänge am Schluss
  *   acts              so viele Durchgänge hat ein gewöhnlicher Auftritt
  *   kit               Bausteine, dazu isProgram und showMinutes, so lange dauern Auftritt und Auszeichnungen etwa;
  *                     gauge(show) liefert beim Auftritt laufend die zweite Zeile, music(data, Sekunde) den Ton;
  *                     isExtra(value) prüft die Einstellung neben dem Programm;
- *                     mit work(robot) zeigen Auszeichnungen und Abschluss sein Werk statt des Roboters
+ *                     mit work(robot) zeigen Auszeichnungen und Abschluss sein Werk statt des Roboters;
+ *                     takes(show, rid, at), voteText, isDone: Stimmen der Geräte beim Auftritt (show.votes);
+ *                     panel(box, show) füllt beim Auftritt den Platz des Beispiels; scoreOf(robot), perGear,
+ *                     teamText(n), doneText(Name, Titel), endText(Roboter, n): eigene Zählung und Texte;
+ *                     place: anderer Ort statt „Werkstatt“ (weiblich, zum Beispiel „Klinik“)
  *   endActions        Knöpfe am Schluss: [{ label, onclick(Roboter) }]
  *   createRun, createStage, createShow   wie in werkstatt-handy.js
  *   actData(context)  Daten für einen Durchgang: { seconds, … }; geht an alle Geräte
@@ -57,6 +62,7 @@ window.Werkstatt = (function () {
 
   function create({ id, page, stages, finale, acts, kit, isExtra, createRun, createStage, createShow, actData, results, award, ticker, sounds, endActions = [] }) {
     build();
+    const PLACE = kit.place || 'Werkstatt';
     const KEY = { game: `${id}.stand`, settings: `${id}.einstellungen` };
     const settings = Object.assign({ minutes: 10 }, store.get(KEY.settings, {}));
     let state = null;
@@ -84,7 +90,7 @@ window.Werkstatt = (function () {
     // Mitmachen darf jeder, der gerade da ist. Wer schon wieder weg ist, hält niemanden auf.
     const active = () => { const here = present(); return all().filter(r => here.has(r.rid)); };
     const starsOf = r => Object.values(r.stars).reduce((a, b) => a + b, 0);
-    const teamStars = () => all().reduce((sum, r) => sum + starsOf(r), 0);
+    const teamStars = () => all().reduce((sum, r) => sum + (kit.scoreOf ? kit.scoreOf(r) : starsOf(r)), 0);
 
     function newRobot() {
       const rid = `r${Date.now().toString(36)}${Object.keys(state.robots).length}`;
@@ -118,10 +124,21 @@ window.Werkstatt = (function () {
         robot.dice = Number(tip.dice);
         robot.name = Namen.robot(all().filter(r => r.rid !== rid).map(r => r.name));
       }
-      Object.keys(robot.stars).filter(task => !old[task]).forEach(task => tell(`${robot.name} hat „${kit.titleOf(task)}“ geschafft!`));
+      Object.keys(robot.stars).filter(task => !old[task]).forEach(task => tell(kit.doneText ? kit.doneText(robot.name, kit.titleOf(task)) : `${robot.name} hat „${kit.titleOf(task)}“ geschafft!`));
+      takeVote(rid, tip.vote);
       persist();
       if (before !== JSON.stringify([robot.look, robot.stars, robot.name])) sync();
       return true;
+    }
+
+    // Beim Auftritt darf jedes Gerät eine Stimme abgeben, wenn das Spiel das vorsieht.
+    function takeVote(rid, vote) {
+      if (!kit.takes || !show || show.over || !vote || vote.key !== show.key || typeof vote.at !== 'string' || show.votes[rid] === vote.at || !kit.takes(show, rid, vote.at)) return;
+      show.votes[rid] = vote.at;
+      const line = kit.voteText && kit.voteText(show, rid);
+      if (line) tell(line);
+      if (kit.isDone && kit.isDone(show)) show.data.seconds = Math.min(show.data.seconds, Math.max(0, elapsed()) + 3);
+      render();
     }
 
     function tell(text) {
@@ -232,13 +249,15 @@ window.Werkstatt = (function () {
       state.act = act;
       if (act === 0) state.rounds = [];
       news = [];
-      show = { key: `${state.game}:${state.stage}:${act}:${Date.now()}`, data, sim: createShow(data), at: -LEAD_S, base: performance.now() + LEAD_S * 1000, paused: false, over: false, ticked: 9 };
+      show = { key: `${state.game}:${state.stage}:${act}:${Date.now()}`, data, sim: createShow(data), at: -LEAD_S, base: performance.now() + LEAD_S * 1000, paused: false, over: false, ticked: 9, votes: {} };
       persist(true);
       sync();
     }
 
     // Musik begleitet den Auftritt, wenn das Spiel eine hat (kit.music). Bei Pause schweigt sie.
-    const music = on => { if (kit.music && !Fernseher.isDisplay) play(on ? kit.music(show.data, Math.max(0, elapsed())) : 'stille'); };
+    // Liefert kit.music nichts, hat dieser Durchgang keine Musik.
+    const tune = () => (kit.music ? kit.music(show.data, Math.max(0, elapsed())) : null);
+    const music = on => { if (tune() && !Fernseher.isDisplay) play(on ? tune() : 'stille'); };
 
     function stopShow() {
       if (show && !show.over) music(false);
@@ -253,7 +272,7 @@ window.Werkstatt = (function () {
       if (left < show.ticked) {
         show.ticked = left;
         if (left > 0) play('weiter');
-        else if (kit.music) music(true);
+        else if (tune()) music(true);
         else play('gut');
       }
       const events = [];
@@ -282,6 +301,7 @@ window.Werkstatt = (function () {
         advance();
         if (show) {
           view.drawShow(show, null, show.pending || []);
+          if (kit.panel) kit.panel($('example'), show);
           show.pending = [];
           const left = Math.ceil(-(show.over ? 0 : elapsed()));
           $('countdown').hidden = left <= 0;
@@ -298,7 +318,8 @@ window.Werkstatt = (function () {
     }
 
     function finishAct() {
-      const values = results(show.sim, show.data);
+      const values = results(show.sim, show.data, show.votes);
+      show.data.robots.forEach((r, i) => { if (values[i].bonus && state.robots[r.rid]) state.robots[r.rid].bonus = (state.robots[r.rid].bonus || 0) + values[i].bonus; });
       state.rounds.push(Object.fromEntries(show.data.robots.map((r, i) => [r.rid, values[i]])));
       persist(true);
       play('ende');
@@ -312,7 +333,7 @@ window.Werkstatt = (function () {
       const bots = cast.map(rid => {
         const robot = state.robots[rid];
         const sum = kit.total(state.rounds.map(r => r[rid]).filter(Boolean));
-        return { key: rid, sum, last: robot.last, size: kit.sizeOf(robot.program), changes: robot.changes - (robot.counted || 0), titles: robot.titles.length, had: robot.titles.map(t => t.id) };
+        return { key: rid, sum, last: robot.last, size: kit.sizeOf(robot.program), changes: robot.changes - (robot.counted || 0), titles: robot.titles.length, had: robot.titles.map(t => t.id), stars: robot.stars };
       });
       const awards = award(bots, Math.min(6, Math.max(1, bots.length)));
       goTo('preise', { awards });
@@ -372,15 +393,15 @@ window.Werkstatt = (function () {
       const stage = stages[state.stage - 1];
       if (joinOpen) return ['Mitmachen', 'Code scannen, dann geht es auf dem Gerät weiter.'];
       if (state.phase === 'platz') {
-        if (!phones.online) return ['Roboter-Werkstatt', performance.now() - openedAt < SLOW_MS ? 'Verbindung wird aufgebaut …' : 'Keine Verbindung. Dieses Netz sperrt vermutlich die Ports 8884 und 8084. Ein anderes WLAN oder ein Hotspot hilft.'];
+        if (!phones.online) return [`Roboter-${PLACE}`, performance.now() - openedAt < SLOW_MS ? 'Verbindung wird aufgebaut …' : 'Keine Verbindung. Dieses Netz sperrt vermutlich die Ports 8884 und 8084. Ein anderes WLAN oder ein Hotspot hilft.'];
         const n = active().length;
-        return ['Holt euch euren Roboter!', n ? `${n === 1 ? 'Ein Roboter ist' : `${n} Roboter sind`} schon in der Werkstatt.` : 'Jedes Gerät scannt den Code und bekommt einen eigenen Roboter.'];
+        return ['Holt euch euren Roboter!', n ? `${n === 1 ? 'Ein Roboter ist' : `${n} Roboter sind`} schon in der ${PLACE}.` : 'Jedes Gerät scannt den Code und bekommt einen eigenen Roboter.'];
       }
       if (state.phase === 'werkstatt') return [`Etappe ${state.stage}: ${stage.title}`, stage.text];
       if (state.phase === 'show') {
         const info = isFinale() ? finale[state.act] : null;
         if (show && show.over) return [actsDone() ? 'Das war’s!' : 'Gleich geht es weiter', actsDone() ? 'Zeit für die Auszeichnungen.' : 'Kurz durchatmen.'];
-        return [info ? info.title : kit.actTitle(state.act + 1, actCount()), info ? info.text : kit.actText];
+        return [info ? info.title : kit.actTitle(state.act + 1, actCount(), show && show.data), info ? info.text : kit.actText];
       }
       return ['Auszeichnungen', isFinale() ? 'Was für ein Finale!' : state.stage === stages.length ? 'Und jetzt kommt das große Finale.' : 'Und in der nächsten Etappe geht es weiter.'];
     }
@@ -396,7 +417,7 @@ window.Werkstatt = (function () {
         info: isFinale() ? 'Finale' : `Etappe ${state.stage} von ${stages.length}`, clock: state.phase === 'werkstatt' && Boolean(settings.minutes),
         url: joinOpen || state.phase === 'platz' ? phones.url : null, code: phones.code || '', robots: here ? robots.map(r => ({ ...r, away: !here.has(r.rid) })) : robots,
         awards: state.phase === 'preise' ? state.awards.map(a => ({ ...a, ...pickRobot(a.key) })) : null,
-        show: show && state.phase === 'show' ? { key: show.key, data: show.data, at: elapsed(), paused: show.paused, over: show.over } : null
+        show: show && state.phase === 'show' ? { key: show.key, data: show.data, at: elapsed(), paused: show.paused, over: show.over, votes: show.votes } : null
       };
     }
     const pieceOf = ({ program, extra }) => (kit.work && program ? { program, extra } : {});
@@ -430,8 +451,12 @@ window.Werkstatt = (function () {
 
     function startDemo(stage) {
       const { demo: info } = stages[stage - 1];
+      const programs = info.programs || [info.program];
+      const again = demo && demo.stage === stage;
+      const turn = again ? (demo.turn + 1) % programs.length : 0;
       demoAt = 0;
-      demo = { stage, run: createRun(info.task, info.program, info.extra) };
+      demo = { stage, turn, run: createRun(info.task, programs[turn], info.extra) };
+      if (!again || programs.length > 1) $('example').replaceChildren(el('p', { class: 'example-title' }, info.labels ? info.labels[turn] : 'Zum Beispiel:'), Baukasten.preview(programs[turn], kit.kitOf ? kit.kitOf(info.task) : kit, kit.level || stage));
     }
 
     const garageNode = ({ name, away, titles, ...robot }) => el('figure', { class: `garage-robot${away ? ' is-away' : ''}` }, portrait(robot), el('figcaption', { vars: { '--len': Math.max(...name.split('-').map(part => part.length + 1)) } }, name), titles && titles.length ? el('small', {}, titles.length > 1 ? `${titles.length} Titel` : titles[0]) : null);
@@ -476,16 +501,14 @@ window.Werkstatt = (function () {
         $('prizes').dataset.key = JSON.stringify(now.awards);
         $('prizes').replaceChildren(...now.awards.map(a => el('article', { class: 'prize', vars: { '--team': Robbi.colorOf(a.look) } }, portrait(a), el('h2', {}, a.name), el('strong', {}, a.robot), el('p', {}, a.text))));
       }
-      $('example').hidden = !working;
-      if (working && (!demo || demo.stage !== now.stage)) {
-        startDemo(now.stage);
-        $('example').replaceChildren(el('p', { class: 'example-title' }, 'Zum Beispiel:'), Baukasten.preview(stages[now.stage - 1].demo.program, kit, now.stage));
-      }
+      $('example').hidden = !(working || (kit.panel && now.phase === 'show' && !lobby));
+      if (working && (!demo || demo.stage !== now.stage)) startDemo(now.stage);
       if (!working) demo = null;
       renderNews(lobby ? [] : now.news);
       $('team-stars').hidden = lobby;
-      const gears = Math.floor(now.stars / STARS_PER_GEAR);
-      $('team-stars').replaceChildren(...[el('p', {}, now.stars === 1 ? '1 Stern gesammelt' : `${now.stars} Sterne gemeinsam gesammelt`), el('div', { class: 'team-bar', vars: { '--part': (now.stars % STARS_PER_GEAR) / STARS_PER_GEAR } }), gears ? el('div', { class: 'gears', 'aria-label': `${gears} goldene Zahnräder` }, ...Array.from({ length: Math.min(18, gears) }, () => gear(true))) : null].filter(Boolean));
+      const perGear = kit.perGear || STARS_PER_GEAR;
+      const gears = Math.floor(now.stars / perGear);
+      $('team-stars').replaceChildren(...[el('p', {}, kit.teamText ? kit.teamText(now.stars) : now.stars === 1 ? '1 Stern gesammelt' : `${now.stars} Sterne gemeinsam gesammelt`), el('div', { class: 'team-bar', vars: { '--part': (now.stars % perGear) / perGear } }), gears ? el('div', { class: 'gears', 'aria-label': `${gears} goldene Zahnräder` }, ...Array.from({ length: Math.min(18, gears) }, () => gear(true))) : null].filter(Boolean));
       clockShown = now.clock;
       $('clock').hidden = lobby || !(now.clock || now.phase === 'show');
       $('clock').classList.remove('is-over');
@@ -493,8 +516,8 @@ window.Werkstatt = (function () {
     }
 
     function renderEnd(now) {
-      $('end-title').textContent = 'Geschafft, Werkstatt zu!';
-      $('end-text').textContent = `${now.robots.length} Roboter, ${now.stars} Sterne. Beim nächsten Mal könnt ihr mit denselben Robotern weitermachen.`;
+      $('end-title').textContent = `Geschafft, ${PLACE} zu!`;
+      $('end-text').textContent = `${kit.endText ? kit.endText(now.robots.length, now.stars) : `${now.robots.length} Roboter, ${now.stars} Sterne.`} Beim nächsten Mal könnt ihr mit denselben Robotern weitermachen.`;
       const cols = Math.max(4, Math.ceil(Math.sqrt(now.robots.length * 3.2)));
       $('end-garage').style.setProperty('--cols', cols);
       $('end-garage').style.setProperty('--rows', Math.max(1, Math.ceil(now.robots.length / cols)));
@@ -512,7 +535,7 @@ window.Werkstatt = (function () {
       const buttons = [];
       if (phase === 'platz') {
         if (navigator.clipboard) buttons.push(other(copied ? 'Link kopiert' : 'Link kopieren', copyLink));
-        buttons.push(main(state.stage > 1 ? 'Weiter in der Werkstatt' : 'In die Werkstatt', !all().length));
+        buttons.push(main(state.stage > 1 ? `Weiter in der ${PLACE}` : `In die ${PLACE}`, !all().length));
       }
       if (phase === 'werkstatt') {
         if (settings.minutes) buttons.push(other('', () => timer.toggle(), 'timer'), other('+ 2 Minuten', () => { timer.reset(timer.seconds + 120); timer.toggle(); }));
@@ -615,7 +638,7 @@ window.Werkstatt = (function () {
             news = [];
             show = { ...next.show, sim: createShow(next.show.data), ticked: 0 };
           }
-          Object.assign(show, { paused: next.show.paused, over: next.show.over, at: next.show.at, base: performance.now() - next.show.at * 1000 });
+          Object.assign(show, { paused: next.show.paused, over: next.show.over, votes: next.show.votes || {}, at: next.show.at, base: performance.now() - next.show.at * 1000 });
         } else if (show) stopShow();
         draw(show ? { ...next, news: news.length ? news : next.news } : next);
         if (next.view === 'game') timer.load(next.timer);

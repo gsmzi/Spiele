@@ -13,7 +13,6 @@ window.Flitzer = (function () {
     tasks: Fahrschule.TASKS.map(t => t.id), titleOf: id => Fahrschule.taskOf(id).title,
     words: { always: 'Was tut er sonst?', when: name => `Was tut er bei „${name}“?` },
     hints: { quick: 'Schaffst du es ganz ohne Abschleppwagen?', small: 'Dreh an den Reglern: Da geht noch was!' },
-    live: true,
     goLabel: 'Ab auf die Rennstrecke!',
     actTitle: n => (n === 1 ? 'Das Rennen' : 'Überraschungsstrecke'),
     actText: 'Alle fahren zusammen, jeder gegen die eigene Zeit.',

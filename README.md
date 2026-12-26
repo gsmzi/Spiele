@@ -19,6 +19,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Bei den
 | Roboter-Disko | [`robodisko/`](robodisko/) | spielbar |
 | Linienflitzer | [`linienflitzer/`](linienflitzer/) | spielbar |
 | Zeichenroboter | [`zeichenroboter/`](zeichenroboter/) | spielbar |
+| Roboter-Klinik | [`roboklinik/`](roboklinik/) | spielbar |
 
 Die Startseite ist in drei Bereiche gegliedert: Quiz und Raten, Mit Handys und Tablets, Roboter programmieren. Mit `#quiz`, `#geraete` oder `#roboter` hinter der Adresse öffnet sich gleich der passende.
 
@@ -196,6 +197,20 @@ Stille Post mit Bildern: Alle zeichnen gleichzeitig einen Begriff, dann wandern 
 | Strg+Z | letzten Schritt zurücknehmen |
 | F / M | Vollbild / Ton |
 
+## Roboter-Werkstatt: Überblick
+
+Fünf Spiele für eine Robotik-AG oder den Informatikunterricht ab Klasse 5, jedes füllt eine Doppelstunde. Alle laufen gleich ab: ein Gerät pro Kind, fünf Etappen aus Erklären, Programmieren, gemeinsamem Auftritt am Beamer und Auszeichnungen, dazu ein Finale. Jedes Kind hat einen eigenen Roboter, der Stand bleibt für die nächste Woche gespeichert.
+
+| Spiel | Darum geht es beim Programmieren | Passt zu |
+|---|---|---|
+| Robo-Sumo | Wenn-dann-Regeln, Sensoren, was wichtiger ist | Fahrrobotern mit Farb- und Abstandssensor |
+| Roboter-Disko | Abläufe, Wiederholungen, eigene Figuren, auf Ereignisse reagieren | tanzenden und humanoiden Robotern |
+| Linienflitzer | Werte einstellen, messen, verbessern | Fahrrobotern, die einer Linie folgen |
+| Zeichenroboter | Winkel, Schleifen in Schleifen, wachsende Werte | Plottern und Robotern mit Stift |
+| Roboter-Klinik | Fehler suchen und mit kleinen Eingriffen beheben | allen vieren zuvor |
+
+Die Reihenfolge ist frei, nur die Klinik kommt am besten zuletzt: Ihre Patienten stammen aus den anderen Spielen. In keinem Spiel schadet ein Fehler anderen, und der Beamer nennt nur, wem etwas gelungen ist.
+
 ## Roboter-Werkstatt: Robo-Sumo
 
 Für eine Robotik-AG oder den Informatikunterricht ab Klasse 5. Jedes Kind programmiert am iPad, Handy oder Computer seinen eigenen Roboter mit Wenn-dann-Regeln, und nach jeder Etappe steigen alle zusammen in den Ring. Geprüft mit 30 Geräten.
@@ -253,6 +268,20 @@ Jedes Kind programmiert einen Roboter mit Stift: erst einfache Figuren, dann Sch
 - **Drucken:** Am Schluss gibt es zwei Knöpfe: alle Bilder mit Namen (sechs je Seite) oder das Gemeinschaftsbild als Poster. Der Druckdialog kann auch als PDF speichern.
 - **Passt zu** Zeichenrobotern und Plottern: Ein Schritt entspricht einem Millimeter, die Programme lassen sich fast genauso übertragen.
 - **Prüfen:** Zeichenlogik in [`zeichenroboter/zeichnung.js`](zeichenroboter/zeichnung.js), Vorlagen in [`zeichenroboter/aufgaben.js`](zeichenroboter/aufgaben.js). Nach Änderungen `node werkzeuge/zeichen-pruefen.mjs` ausführen.
+
+Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind wie bei Robo-Sumo.
+
+## Roboter-Werkstatt: Roboter-Klinik
+
+Hier geht es ums Fehlersuchen. In der Klinik liegen Roboter aus den vier anderen Roboter-Spielen, und in jedem Programm steckt ein Fehler. Gezählt werden nur die Patienten, die alle zusammen geheilt haben.
+
+- **Stationen:** Zeichenstation, Tanzstation, Linienstation, Sumostation, zum Schluss Notaufnahme (zwei Fehler auf einmal) und Labor. Auf jeder warten vier Patienten.
+- **Sterne:** Je kleiner der Eingriff, desto mehr Sterne. Nach der Heilung steht der Befund da, „Von vorn“ stellt den kranken Zustand wieder her.
+- **Konsil:** Statt eines Auftritts schauen alle gemeinsam zwei schwere Fälle an und tippen auf dem eigenen Gerät auf den kranken Baustein. Der Beamer zeigt danach, wohin alle getippt haben, aber nie, wer was getippt hat. Vorher lohnt es sich, die Pause zu drücken und laut zu überlegen.
+- **Labor:** In der letzten Etappe baut jedes Kind in ein gesundes Programm selbst einen Fehler ein.
+- **Finale:** Beim Patiententausch heilt jedes Kind den Patienten eines anderen. Was in der Zeit nicht klappt, übernimmt am Ende der Chefarzt. Dann steigt das Klinikfest.
+- **Vorwissen:** Am schönsten nach den anderen Roboter-Spielen, nötig ist es nicht.
+- **Prüfen:** Patienten in [`roboklinik/patienten.js`](roboklinik/patienten.js), Regeln in [`roboklinik/behandlung.js`](roboklinik/behandlung.js). Nach Änderungen dort oder an einem der vier Spiele `node werkzeuge/klinik-pruefen.mjs` ausführen.
 
 Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind wie bei Robo-Sumo.
 

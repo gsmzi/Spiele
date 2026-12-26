@@ -26,6 +26,22 @@ window.Galerie = (function () {
     return { count, item, part, x: item.x0 + (item.x1 - item.x0) * part, y: item.y0 + (item.y1 - item.y0) * part, a: item.a0 + (item.a1 - item.a0) * part };
   }
 
+  // Quadratische Plätze für count Bilder, so groß wie möglich, mit Raum für die Unterschrift: { x, y, size } je Bild
+  function places(count, left, top, width, height, caption) {
+    let best = null;
+    for (let cols = 1; cols <= count; cols++) {
+      const rows = Math.ceil(count / cols);
+      const size = Math.min(width / cols * 0.92, height / rows / (1 + caption) * 0.95);
+      if (!best || size > best.size) best = { cols, rows, size };
+    }
+    const { cols, rows, size } = best;
+    return Array.from({ length: count }, (_, i) => {
+      const row = Math.floor(i / cols);
+      const inRow = Math.min(cols, count - row * cols);
+      return { x: left + width / 2 + (i % cols - inRow / 2 + 0.5) * width / cols - size / 2, y: top + (row + 0.5) * height / rows - size * (1 + caption) / 2, size };
+    });
+  }
+
   function create(root) {
     const canvas = Basis.el('canvas', { class: 'ring', role: 'img', 'aria-label': 'Das Zeichenblatt' });
     const ctx = canvas.getContext('2d');
@@ -155,22 +171,6 @@ window.Galerie = (function () {
     }
 
     // ==================== AUSSTELLUNG ====================
-    // Rahmen für count Bilder, so groß wie möglich: { x, y, size } je Bild
-    function places(count, left, top, width, height, caption) {
-      let best = null;
-      for (let cols = 1; cols <= count; cols++) {
-        const rows = Math.ceil(count / cols);
-        const size = Math.min(width / cols * 0.92, height / rows / (1 + caption) * 0.95);
-        if (!best || size > best.size) best = { cols, rows, size };
-      }
-      const { cols, rows, size } = best;
-      return Array.from({ length: count }, (_, i) => {
-        const row = Math.floor(i / cols);
-        const inRow = Math.min(cols, count - row * cols);
-        return { x: left + width / 2 + (i % cols - inRow / 2 + 0.5) * width / cols - size / 2, y: top + (row + 0.5) * height / rows - size * (1 + caption) / 2, size };
-      });
-    }
-
     function sheetsFor(show) {
       if (!wall || wall.data !== show.data) wall = { data: show.data, small: show.sim.pictures.map(() => Blatt.create()), large: show.sim.pictures.map(() => Blatt.create()) };
       return wall;
@@ -277,5 +277,5 @@ window.Galerie = (function () {
     sonst: ['M4 5H20V19H4Z', 'M7 15L11 10L14 14L16 12L18 15']
   };
 
-  return { ICONS, create, momentOf };
+  return { ICONS, create, places, momentOf };
 })();

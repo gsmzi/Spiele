@@ -16,6 +16,7 @@
  *   icons        { id: [Pfad, …] } im Feld 24 × 24
  *   maxRules, maxSteps
  *   words        andere Texte, siehe WORDS
+ *   resetTo()    liefert das Programm für „Von vorn“ oder null, dann fehlt der Knopf
  *   onChange(program, dragging)  nach jeder Änderung; dragging: Der Regler wird noch gezogen
  */
 window.Baukasten = (function () {
@@ -45,7 +46,7 @@ window.Baukasten = (function () {
   // Überschrift einer Regel; title ersetzt das übliche „wenn …“
   const titleOf = ({ id, name, title }) => title || (id === 'sonst' ? 'sonst' : `wenn ${name}`);
 
-  function create(root, { when, todo, icons, maxRules, maxSteps, words = {}, onChange }) {
+  function create(root, { when, todo, icons, maxRules, maxSteps, words = {}, resetTo = () => null, onChange }) {
     let program = [{ when: 'sonst', todo: [] }];
     let stage = 1;
     let rule = 0;            // ausgewählte Regel
@@ -226,7 +227,8 @@ window.Baukasten = (function () {
       return el('div', { class: 'kit-slider' }, el('span', {}, field.name), tool('−', () => set(Math.max(min, data[i] - by), true)), input, tool('+', () => set(Math.min(max, data[i] + by), true)), out);
     }
 
-    const back = () => tool('Zurück', undo, !past.length, 'kit-undo');
+    const replace = next => change(() => { program = JSON.parse(JSON.stringify(next)); rule = program.length - 1; step = -1; });
+    const back = () => [tool('Zurück', undo, !past.length, 'kit-undo'), resetTo() ? tool('Von vorn', () => replace(resetTo())) : null].filter(Boolean);
     const orderTools = () => [tool(['▲', el('span', { class: 'kit-wide' }, ` ${text.up}`)], () => moveRule(-1), rule === 0), tool('▼', () => moveRule(1), rule >= program.length - 2)];
     const newRule = () => tool(text.rule, () => { adding = true; render(); }, program.length >= maxRules || !when.some(w => w.id !== 'sonst' && (w.stage || 1) <= stage), 'is-main');
 
@@ -250,7 +252,7 @@ window.Baukasten = (function () {
           el('div', { class: 'kit-tools' }, el('p', { class: 'kit-title' }, single ? `${titleOf(whenOf(here.when))}: ${name}` : name), ...tools),
           ...args.map((values, i) => (since[i] || 1) <= stage && (values.slider ? slider(values, data, i + 1) : options(values, data[i + 1], value => change(() => { data[i + 1] = value; })))),
           el('div', { class: 'kit-parts is-small' }, ...todo.filter(t => (t.stage || 1) <= stage && usable(t)).map(t => part(t, () => addStep(t.id), !single && !roomIn(here), single && t.id === data[0]))),
-          el('div', { class: 'kit-tools' }, newRule(), back())
+          el('div', { class: 'kit-tools' }, newRule(), ...back())
         ];
       }
       const info = whenOf(here.when);
@@ -260,7 +262,7 @@ window.Baukasten = (function () {
         el('p', { class: 'kit-title' }, full ? text.full : here.when === 'sonst' ? text.always : text.when(info.name)),
         el('div', { class: 'kit-parts' }, ...todo.filter(usable).map(t => part(t, () => addStep(t.id), full))),
         el('div', { class: 'kit-tools' }, newRule(),
-          ...(here.when === 'sonst' ? [] : [...orderTools(), tool(text.remove, remove, false, 'is-danger')]), back())
+          ...(here.when === 'sonst' ? [] : [...orderTools(), tool(text.remove, remove, false, 'is-danger')]), ...back())
       ];
     }
 
@@ -303,7 +305,7 @@ window.Baukasten = (function () {
         render();
       },
       // Wie laden, lässt sich aber zurücknehmen
-      replace(next) { change(() => { program = JSON.parse(JSON.stringify(next)); rule = program.length - 1; step = -1; }); },
+      replace,
       setStage(n) {
         if (n === stage) return;
         stage = n;

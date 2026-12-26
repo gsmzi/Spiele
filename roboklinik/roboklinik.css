@@ -1,0 +1,76 @@
+/* Roboter-Klinik: Himbeerrot mit Mint. Darunter die Farben der vier Stationen aus den anderen Roboter-Spielen. */
+:root {
+  --bg: #7d2348;
+  --panel: #96325a;
+  --panel-deep: #571430;
+  --line: #d488a5;
+  --ink: #fff;
+  --ink-soft: #ffdce8;
+  --main: #8ff0c6;
+  --main-ink: #161616;
+  --alert: #ffd0c2;
+  --ward: #571430;
+  --ward-bed: #fdfdfb;
+  --ward-sheet: #bfe6d6;
+  --ward-well: #8ff0c6;
+  --ward-label: #fff;
+  /* Sumo */
+  --ring: #ffeccb;
+  --ring-line: #ffffff;
+  --ring-edge: #6d1f0b;
+  --ring-grid: rgba(120, 60, 10, 0.12);
+  --ring-label: #161616;
+  --ring-halo: #ffeccb;
+  --ring-star: #ffc400;
+  --ring-mark: #e0271a;
+  /* Disko */
+  --wall-color: #1f0e3c;
+  --tile-a: #47298a;
+  --tile-b: #35206a;
+  --glow-1: #ff4fa3;
+  --glow-2: #35d0ff;
+  --glow-3: #ffd43d;
+  --glow-4: #8dff6a;
+  --label: #fff;
+  --halo: #1f0e3c;
+  --dot: #fff;
+  /* Linie */
+  --floor: #eef0e6;
+  --floor-grid: rgba(0, 60, 50, 0.08);
+  --track: #161616;
+  --mark-red: #e5342b;
+  --mark-blue: #1f6fe5;
+  --floor-label: #161616;
+  --floor-halo: #eef0e6;
+  --floor-me: #ffb627;
+  --trail-slow: #2a8fd8;
+  --trail-fast: #ff6a13;
+  /* Zeichnen */
+  --desk: #182c58;
+  --paper: #fff;
+  --guide: #d7deec;
+  --frame: #0e1c3b;
+  --desk-label: #fff;
+  --desk-me: #ffcf3f;
+}
+.ward { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: var(--ward); }
+.verdict .verdict-note { font-weight: 600; }
+
+/* Konsil: Abstimmung auf den Geräten, Ergebnis am Beamer */
+.ballot { display: grid; align-content: start; gap: 10px; min-height: 0; padding: 4px; overflow-y: auto; }
+.ballot[hidden] { display: none; }
+.ballot .kit-title { font-size: 1.25rem; }
+.ballot .kit-rules { overflow: visible; }
+.is-show .ballot .kit-rules { pointer-events: auto; }
+.ballot .kit-step { cursor: pointer; touch-action: manipulation; }
+.ballot .kit-step.is-voted { box-shadow: 0 0 0 4px var(--kit-run); }
+.kit-step.is-sick { outline: 5px solid #e5342b; outline-offset: 2px; }
+.kit-step[data-votes] { position: relative; }
+.kit-step[data-votes]::after { content: attr(data-votes); position: absolute; top: -0.7em; right: -0.5em; min-width: 1.6em; padding: 0 0.3em; border-radius: 99px; background: #161616; color: #fff; font-size: 0.85em; line-height: 1.6; text-align: center; }
+#view-game[data-phase="show"] #example .kit-rules { overflow: visible; }
+.lab-bases .kit-option { font-size: 0.88rem; }
+@media (max-width: 600px) {
+  .shop-extra:has(.lab-bases) > span { display: none; }
+  .shop-extra .lab-bases { flex-wrap: wrap; }
+  .shop-extra .lab-bases .kit-option { flex: 1 0 30%; min-height: 30px; }
+}

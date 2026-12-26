@@ -121,7 +121,11 @@ window.Bahn = (function () {
       ctx.fillText(value, x, y);
     }
 
-    const mix = (a, b, t) => `color-mix(in srgb, ${a} ${Math.round((1 - t) * 100)}%, ${b})`;
+    // Zwischenton zweier Farben #rrggbb. Ältere iPads kennen color-mix() in Zeichenflächen nicht.
+    function mix(a, b, t) {
+      const part = (color, i) => parseInt(color.slice(1 + i * 2, 3 + i * 2), 16);
+      return `rgb(${[0, 1, 2].map(i => Math.round(part(a, i) + (part(b, i) - part(a, i)) * t)).join()})`;
+    }
 
     // Die Spur zeigt mit ihrer Farbe das Tempo. Sie bleibt liegen, bis die nächste Fahrt beginnt.
     function trace(run, scale, still) {
