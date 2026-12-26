@@ -36,7 +36,7 @@
   // Drei Bereiche, damit die Auswahl übersichtlich bleibt. Mit #roboter hinter der Adresse geht es direkt dorthin.
   const AREAS = [
     ['quiz', 'Quiz und Raten', 'Schätzen, erklären, erraten. Ein Rechner reicht.'],
-    ['geraete', 'Mit Handys und Tablets', 'Jedes Team oder jedes Kind hat ein Gerät in der Hand.'],
+    ['geraete', 'Mit Handys und Tablets', 'Jedes Team oder jede Person hat ein Gerät in der Hand.'],
     ['roboter', 'Roboter programmieren', 'Befehle, Regeln und Sensoren, ab Klasse 5.']
   ];
   const isArea = id => AREAS.some(([known]) => known === id);

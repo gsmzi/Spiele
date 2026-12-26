@@ -14,7 +14,7 @@ window.Klinik = (function () {
   const PEOPLE = [...Patienten.PATIENTS, ...Patienten.CASES, ...Patienten.DEMOS];
   const personOf = id => PEOPLE.find(p => p.id === id);
   const TASKS = Patienten.PATIENTS.map(p => ({ id: p.id, stage: p.stage, title: p.name, text: `„${p.says}“ ${p.goal}`, tips: p.tips, program: p.sick }));
-  const LAB = [{ id: 'labor', stage: 5, title: 'Mein Patient', text: 'Bau in ein gesundes Programm einen Fehler ein. Nachher muss ihn ein anderes Kind finden.', free: true }];
+  const LAB = [{ id: 'labor', stage: 5, title: 'Mein Patient', text: 'Bau in ein gesundes Programm einen Fehler ein. Nachher muss ihn jemand anderes finden.', free: true }];
 
   const patientOf = (task, extra) => {
     if (typeof task === 'string') return personOf(task);
@@ -192,7 +192,7 @@ window.Klinik = (function () {
   function story({ sum }) {
     const lines = [];
     if (sum.asked) lines.push(sum.right === sum.asked ? 'Im Konsil hast du jeden kranken Baustein gefunden!' : sum.right ? 'Im Konsil hast du einen kranken Baustein gefunden.' : 'Im Konsil waren es zwei knifflige Fälle.');
-    if (sum.swapped) lines.push('Du hast den Patienten eines anderen Kindes geheilt!');
+    if (sum.swapped) lines.push('Du hast beim Tausch einen fremden Patienten geheilt!');
     return lines;
   }
 

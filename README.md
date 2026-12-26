@@ -40,7 +40,7 @@ Alle Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Han
 - **Verbindung weg:** Das Handy verbindet sich von selbst neu, sonst zeigt der Fernseher wieder den QR-Code. Nach „Trennen“ läuft das Spiel auf dem Handy weiter. Es steuert immer das Handy, das zuletzt gescannt hat.
 - **Nur online:** Das Handy muss die Seite öffnen können. Per Doppelklick geöffnet läuft nur „Ein Rechner für alles“.
 - **Veröffentlichen:** GitHub Pages übernimmt jeden Push auf `main` nach etwa einer Minute.
-- **Roboter-Spiele:** Bei vielen Kindern ist die [Leitung auf dem Handy](#leitung-auf-dem-handy) die bessere Wahl, dort hängt das Spiel nicht am Handy.
+- **Roboter-Spiele:** In großen Gruppen ist die [Leitung auf dem Handy](#leitung-auf-dem-handy) die bessere Wahl, dort hängt das Spiel nicht am Handy.
 - **Technik:** Zwischen den Geräten vermitteln zwei öffentliche MQTT-Dienste gleichzeitig (HiveMQ und EMQX, Liste in [`gemeinsam/funk.js`](gemeinsam/funk.js)). Alles ist Ende-zu-Ende verschlüsselt, der Schlüssel steht nur im QR-Code. Beide Dienste sind für Tests gedacht und garantieren keine Verfügbarkeit. Gebraucht werden Internet und die Ports 8884 oder 8084, die in Schul- und Firmennetzen gesperrt sein können.
 
 ## Wellenlänge
@@ -200,7 +200,7 @@ Stille Post mit Bildern: Alle zeichnen gleichzeitig einen Begriff, dann wandern 
 
 ## Roboter-Werkstatt: Überblick
 
-Fünf Spiele für eine Robotik-AG oder den Informatikunterricht ab Klasse 5, jedes füllt eine Doppelstunde. Alle laufen gleich ab: ein Gerät pro Kind, fünf Etappen aus Erklären, Programmieren, gemeinsamem Auftritt am Beamer und Auszeichnungen, dazu ein Finale. Jedes Kind hat einen eigenen Roboter, der Stand bleibt für die nächste Woche gespeichert.
+Fünf Spiele für eine Robotik-AG oder den Informatikunterricht ab Klasse 5, jedes füllt eine Doppelstunde. Alle laufen gleich ab: ein Gerät pro Person, fünf Etappen aus Erklären, Programmieren, gemeinsamem Auftritt am Beamer und Auszeichnungen, dazu ein Finale. Alle haben einen eigenen Roboter, der Stand bleibt für die nächste Woche gespeichert.
 
 | Spiel | Darum geht es beim Programmieren | Passt zu |
 |---|---|---|
@@ -217,25 +217,25 @@ Die Reihenfolge ist frei, nur die Klinik kommt am besten zuletzt: Ihre Patienten
 Das Spiel läuft auf dem Rechner am Beamer, das eigene Handy steuert mit. Schläft es ein, geht am Rechner trotzdem alles weiter.
 
 1. Ein Roboter-Spiel am Rechner öffnen und im Startmenü auf „Leitung aufs Handy“ klicken.
-2. Den QR-Code mit dem Handy scannen, am besten bevor die Kinder ihre Geräte holen. Er gilt nur für das erste Handy.
+2. Den QR-Code mit dem Handy scannen, am besten bevor die anderen ihre Geräte holen. Er gilt nur für das erste Handy.
 
 - **Ablauf:** weiter, Pause, Uhr anhalten, zwei Minuten mehr, Rückgängig und für Nachzügler den QR-Code am Beamer zeigen.
 - **Alle herschauen:** Alle Geräte zeigen nur noch „Schau nach vorn!“, und die Uhr wartet. Die Sperre bleibt auch beim Wechsel in die nächste Etappe bestehen, so lässt sich der neue Baustein in Ruhe erklären. Aufheben geht am Handy und mit „Geräte freigeben“ am Rechner.
 - **Etappe wählen:** in jede Etappe, gleich ins Finale oder zum Abschluss springen, wenn die Zeit knapp wird. „Rückgängig“ führt zurück.
-- **Überblick:** Bei jedem Roboter steht, an welcher Aufgabe das Kind sitzt und wie viele es in dieser Etappe gelöst hat. Oben stehen alle, die vielleicht Hilfe brauchen, nach sechs Versuchen ohne Erfolg oder drei Minuten ohne Änderung. Das sieht nur die Leitung, der Beamer zeigt es nie.
-- **Einen Roboter antippen:** Sein Gerät winkt, damit es im Raum zu finden ist. Oder das Kind darf sich einen anderen Roboter aussuchen. Oder er wird gelöscht, zum Beispiel wenn sich jemand zweimal angemeldet hat. Gelöschte lassen sich unten in der Liste zurückholen.
+- **Überblick:** Bei jedem Roboter steht, welche Aufgabe gerade dran ist und wie viele in dieser Etappe schon gelöst sind. Oben stehen alle, die vielleicht Hilfe brauchen, nach sechs Versuchen ohne Erfolg oder drei Minuten ohne Änderung. Das sieht nur die Leitung, der Beamer zeigt es nie.
+- **Einen Roboter antippen:** Sein Gerät winkt, damit es im Raum zu finden ist. Oder dort lässt sich ein anderer Roboter aussuchen. Oder er wird gelöscht, zum Beispiel wenn sich jemand zweimal angemeldet hat. Gelöschte lassen sich unten in der Liste zurückholen.
 - **Mit Fernseher und Handy:** Führt das Handy das Spiel selbst, steht derselbe Überblick dort unter dem Spielfeld. Dann darf es aber nicht einschlafen.
 
 ## Roboter-Werkstatt: Robo-Sumo
 
-Für eine Robotik-AG oder den Informatikunterricht ab Klasse 5. Jedes Kind programmiert am iPad, Handy oder Computer seinen eigenen Roboter mit Wenn-dann-Regeln, und nach jeder Etappe steigen alle zusammen in den Ring. Geprüft mit 30 Geräten.
+Für eine Robotik-AG oder den Informatikunterricht ab Klasse 5. Alle programmieren am iPad, Handy oder Computer ihren eigenen Roboter mit Wenn-dann-Regeln, und nach jeder Etappe geht es zusammen in den Ring. Geprüft mit 30 Geräten.
 
 - **Doppelstunde:** Fünf Etappen und das Finale dauern zusammen etwa 90 Minuten, wenn die Werkstatt je Etappe zehn Minuten offen ist. Die Zeit lässt sich im Startmenü ändern und unterwegs um zwei Minuten verlängern.
 - **Etappen:** losfahren (Befehle, Schleife), den Rand erkennen (Farbsensor), den Gegner sehen (Näherungssensor), fühlen und suchen (Taster, Uhr, Zufall), stark oder schnell (Getriebe). Am Beamer läuft jeweils ein Beispiel mit dem neuen Baustein.
 - **Training:** drei Aufgaben je Etappe mit je drei Sternen: gelöst, schnell gelöst, mit wenigen Bausteinen gelöst. Nach drei Fehlversuchen kommt ein Tipp. Dazu freies Training gegen Kisten und andere Roboter.
 - **Regeln und ihre Reihenfolge:** Die oberste Regel, die gerade zutrifft, fängt an und läuft bis zum Ende. Nur eine wichtigere Regel weiter oben darf sie unterbrechen. Beim Fahren leuchtet die Regel auf, die gerade läuft.
-- **Niemand ist der Buhmann:** Jedes Kind hat seinen eigenen Roboter mit Fantasienamen, und Fehler schaden niemand anderem. Es gibt keine Rangliste, sondern Auszeichnungen für ganz verschiedene Stärken, verteilt auf möglichst viele Kinder. Die Sterne aus dem Training zählen gemeinsam, und im Finale treten alle zusammen gegen den Koloss an.
-- **Nächste Woche weitermachen:** Der Beamer-Rechner merkt sich alle Roboter. „Weiter bei Etappe …“ zeigt einen neuen QR-Code, und jedes Kind sucht sich seinen Roboter aus der Liste.
+- **Niemand ist der Buhmann:** Alle haben ihren eigenen Roboter mit Fantasienamen, und Fehler schaden niemand anderem. Es gibt keine Rangliste, sondern Auszeichnungen für ganz verschiedene Stärken, verteilt auf möglichst viele. Die Sterne aus dem Training zählen gemeinsam, und im Finale treten alle zusammen gegen den Koloss an.
+- **Nächste Woche weitermachen:** Der Beamer-Rechner merkt sich alle Roboter. „Weiter bei Etappe …“ zeigt einen neuen QR-Code, und alle suchen sich ihren Roboter aus der Liste.
 - **Computer ohne Kamera:** Unter dem QR-Code steht ein kurzer Code. Auf der Startseite (<https://is.gd/teamspiele>) bei „Mitmachen mit Code“ eintippen.
 - **Nur online**, wie Raumschiff und Kritzelpost. Im Schul-WLAN vorher mit einem Gerät ausprobieren.
 - **Prüfen:** Der Ring rechnet in [`robosumo/arena.js`](robosumo/arena.js), die Aufgaben stehen in [`robosumo/aufgaben.js`](robosumo/aufgaben.js). Nach Änderungen `node werkzeuge/sumo-pruefen.mjs` ausführen: Das löst jede Aufgabe und rechnet 40 Kämpfe mit 30 Robotern durch.
@@ -249,12 +249,12 @@ Für eine Robotik-AG oder den Informatikunterricht ab Klasse 5. Jedes Kind progr
 
 ## Roboter-Werkstatt: Roboter-Disko
 
-Dieselbe Werkstatt wie bei Robo-Sumo, nur wird getanzt: Jedes Kind programmiert einen Tanz für seinen Roboter, dann tanzen alle gleichzeitig zur selben Musik. Es gibt weder Sieger noch Verlierer.
+Dieselbe Werkstatt wie bei Robo-Sumo, nur wird getanzt: Alle programmieren einen Tanz für ihren Roboter, dann tanzen die Roboter gleichzeitig zur selben Musik. Es gibt weder Sieger noch Verlierer.
 
 - **Etappen:** Schritt für Schritt (Abläufe im Takt), noch einmal (Wiederholungen und Figur A, ein eigener Baustein), Strophe und Refrain (auf die Musik reagieren), Gas und Bremse (halbe und doppelte Schläge, Figur B), ab ins Rampenlicht (das eigene Solo). Zum Schluss kommt die Gala, bei der Zugabe steht jeder Roboter einmal ganz allein vorn.
-- **Mein Tanz und Übung:** Oben auf dem Gerät wechselt das Kind zwischen dem eigenen Tanz für die Show und drei Übungen je Etappe. Beim Nachtanzen macht eine Figur vor, was das eigene Programm genauso können soll. Eine gelöste Übung lässt sich als eigener Tanz übernehmen.
+- **Mein Tanz und Übung:** Oben auf dem Gerät lässt sich zwischen dem eigenen Tanz für die Show und drei Übungen je Etappe wechseln. Beim Nachtanzen macht eine Figur vor, was das eigene Programm genauso können soll. Eine gelöste Übung lässt sich als eigener Tanz übernehmen.
 - **Show:** etwa eine Minute. Vorn steht immer eine andere Gruppe mit Namen im Rampenlicht, jeder Roboter gleich lange.
-- **Musik:** entsteht im Browser und kommt vom Beamer oder Fernseher. Die Geräte der Kinder bleiben still, zum Mitzählen leuchten acht Punkte.
+- **Musik:** entsteht im Browser und kommt vom Beamer oder Fernseher. Die einzelnen Geräte bleiben still, zum Mitzählen leuchten acht Punkte.
 - **Passt zu** Ottobots und humanoiden Robotern wie dem Alpha Mini, die selbst tanzen können.
 - **Prüfen:** Die Schritte rechnet [`robodisko/tanz.js`](robodisko/tanz.js), die Aufgaben stehen in [`robodisko/aufgaben.js`](robodisko/aufgaben.js). Nach Änderungen `node werkzeuge/disko-pruefen.mjs` ausführen.
 
@@ -262,7 +262,7 @@ Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind 
 
 ## Roboter-Werkstatt: Linienflitzer
 
-Jedes Kind bringt seinem Roboter bei, einer schwarzen Linie zu folgen, und stellt Tempo und Lenkung immer besser ein. Beim Rennen fahren alle gleichzeitig, verglichen wird nur mit der eigenen Bestzeit.
+Alle bringen ihrem Roboter bei, einer schwarzen Linie zu folgen, und stellen Tempo und Lenkung immer besser ein. Beim Rennen fahren alle gleichzeitig, verglichen wird nur mit der eigenen Bestzeit.
 
 - **Etappen:** Immer der Linie nach (zwei Sensoren, drei Regeln), Vollgas und Bremse (Regler für Tempo und Lenkung), Linie weg (Ecken und Lücken), vier Augen sehen mehr (zwei Sensoren außen), Rot und Blau (Farbmarken stellen das Gas um). Zum Schluss kommen das Nachtrennen und der Große Preis.
 - **Regler:** Sie lassen sich auch verstellen, während der Roboter fährt. Die Spur zeigt mit ihrer Farbe, wo er schnell war, und an ihren Schlenkern, wo er gezappelt hat.
@@ -275,7 +275,7 @@ Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind 
 
 ## Roboter-Werkstatt: Zeichenroboter
 
-Jedes Kind programmiert einen Roboter mit Stift: erst einfache Figuren, dann Schleifen in Schleifen, am Ende eigene Mandalas.
+Alle programmieren einen eigenen Roboter mit Stift: erst einfache Figuren, dann Schleifen in Schleifen, am Ende eigene Mandalas.
 
 - **Etappen:** Stift an (vorwärts und drehen), noch einmal (Figur A wiederholen), Muster im Kreis (Bögen und Figur in Figur), größer und kleiner (Figuren wachsen lassen, Stift heben), die Mandala-Maschine (viele Arme, auf Wunsch gespiegelt).
 - **Mein Bild und Übung:** Beim eigenen Bild ist jede Änderung sofort zu sehen. In den Übungen wird eine Vorlage nachgezeichnet: ein Stern für alle Linien, einer für sauberes Zeichnen, einer für wenige Bausteine.
@@ -293,8 +293,8 @@ Hier geht es ums Fehlersuchen. In der Klinik liegen Roboter aus den vier anderen
 - **Stationen:** Zeichenstation, Tanzstation, Linienstation, Sumostation, zum Schluss Notaufnahme (zwei Fehler auf einmal) und Labor. Auf jeder warten vier Patienten.
 - **Sterne:** Je kleiner der Eingriff, desto mehr Sterne. Nach der Heilung steht der Befund da, „Von vorn“ stellt den kranken Zustand wieder her.
 - **Konsil:** Statt eines Auftritts schauen alle gemeinsam zwei schwere Fälle an und tippen auf dem eigenen Gerät auf den kranken Baustein. Der Beamer zeigt danach, wohin alle getippt haben, aber nie, wer was getippt hat. Vorher lohnt es sich, die Pause zu drücken und laut zu überlegen.
-- **Labor:** In der letzten Etappe baut jedes Kind in ein gesundes Programm selbst einen Fehler ein.
-- **Finale:** Beim Patiententausch heilt jedes Kind den Patienten eines anderen. Was in der Zeit nicht klappt, übernimmt am Ende der Chefarzt. Dann steigt das Klinikfest.
+- **Labor:** In der letzten Etappe bauen alle selbst einen Fehler in ein gesundes Programm ein.
+- **Finale:** Beim Patiententausch heilen alle einen Patienten, den jemand anderes gebaut hat. Was in der Zeit nicht klappt, übernimmt am Ende der Chefarzt. Dann steigt das Klinikfest.
 - **Vorwissen:** Am schönsten nach den anderen Roboter-Spielen, nötig ist es nicht.
 - **Prüfen:** Patienten in [`roboklinik/patienten.js`](roboklinik/patienten.js), Regeln in [`roboklinik/behandlung.js`](roboklinik/behandlung.js). Nach Änderungen dort oder an einem der vier Spiele `node werkzeuge/klinik-pruefen.mjs` ausführen.
 

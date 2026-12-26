@@ -15,7 +15,7 @@ window.KlinikPreise = (function () {
     doctor('tanz', 'Tanzdoktor', 'disko', ['einen Tanzroboter', 'Tanzroboter']),
     doctor('linie', 'Liniendoktor', 'linie', ['einen Linienflitzer', 'Linienflitzer']),
     doctor('sumo', 'Sumodoktor', 'sumo', ['einen Sumoroboter', 'Sumoroboter']),
-    { id: 'hilfe', name: 'Erste Hilfe', value: b => b.sum.swapped || null, text: () => 'den Roboter eines anderen Kindes geheilt' },
+    { id: 'hilfe', name: 'Erste Hilfe', value: b => b.sum.swapped || null, text: () => 'beim Tausch einen fremden Patienten geheilt' },
     { id: 'labor', name: 'Virenlabor', value: b => (b.size ? b.size : null), text: () => 'einen eigenen Patienten für die Klinik gebaut' },
     { id: 'mutig', name: 'Forschergeist', value: b => (b.changes >= 3 ? b.changes : null), text: b => `${b.changes} Behandlungen ausprobiert` }
   ];

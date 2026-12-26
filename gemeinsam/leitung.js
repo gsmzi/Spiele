@@ -109,7 +109,7 @@ window.Leitung = (function () {
         el('h2', {}, 'Leitung aufs Handy'),
         el('div', { class: 'desk-qr' }, QR.svg(room.url, 'QR-Code für das Handy der Spielleitung')),
         el('p', {}, isSlow ? 'Keine Verbindung. Dieses Netz sperrt vermutlich die Ports 8884 und 8084. Ein anderes WLAN oder ein Hotspot hilft.'
-          : 'Scanne den Code mit deinem Handy, bevor die Kinder ihre Geräte holen. Er gilt nur für das erste Handy.'),
+          : 'Scanne den Code mit deinem Handy, bevor die anderen ihre Geräte holen. Er gilt nur für das erste Handy.'),
         el('div', { class: 'dialog-actions' }, action('Abbrechen', () => dialog.close()))
       ]));
     }
@@ -257,7 +257,7 @@ window.Leitung = (function () {
     async function askToRemove({ rid, name, here }) {
       const sure = await Basis.confirmDialog({
         title: `${name} löschen?`, ok: 'Löschen',
-        text: `${here ? 'Das Kind an diesem Gerät sucht sich dann einen neuen Roboter aus. ' : ''}Unten in der Liste kannst du ihn zurückholen.`
+        text: `${here ? 'Wer an diesem Gerät sitzt, sucht sich dann einen neuen Roboter aus. ' : ''}Unten in der Liste kannst du ihn zurückholen.`
       });
       if (sure) order('loeschen', rid);
     }
