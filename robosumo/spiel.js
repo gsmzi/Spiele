@@ -37,7 +37,7 @@
 
   Werkstatt.create({
     id: 'robosumo', page: 'robosumo/team.html', stages: STAGES, finale: FINALE, acts: 3,
-    kit: Sumo.kit, isExtra: Arena.isGear, award: Preise.award,
+    kit: Sumo.kit, isExtra: Arena.isGear, award: SumoPreise.award,
     createRun: Sumo.createRun, createStage: Sumo.createStage, createShow: Sumo.createShow,
     actData: Sumo.actData, results: Sumo.results, ticker: Sumo.ticker, sounds: Sumo.sounds
   });

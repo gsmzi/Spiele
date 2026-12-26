@@ -14,7 +14,8 @@
  *   stages            [{ title, text, demo: { task, program, extra } }], die Etappen
  *   finale            [{ title, text }], Durchgänge am Schluss
  *   acts              so viele Durchgänge hat ein gewöhnlicher Auftritt
- *   kit               Bausteine, dazu isProgram; isExtra(value) prüft die Einstellung neben dem Programm
+ *   kit               Bausteine, dazu isProgram und showMinutes, so lange dauern Auftritt und Auszeichnungen etwa;
+ *                     isExtra(value) prüft die Einstellung neben dem Programm
  *   createRun, createStage, createShow   wie in werkstatt-handy.js
  *   actData(context)  Daten für einen Durchgang: { seconds, … }; geht an alle Geräte
  *   results(sim, data)      Werte je Roboter nach dem Durchgang
@@ -159,6 +160,7 @@ window.Werkstatt = (function () {
     }
 
     function enter() {
+      if (kit.music) play('stille');       // Nach dem Neuladen spielt der Fernseher sonst weiter.
       phones.open();
       openedAt = performance.now();
       setTimeout(() => { if (state.phase === 'platz' && !phones.online) render(); }, SLOW_MS + 100);
@@ -226,7 +228,11 @@ window.Werkstatt = (function () {
       sync();
     }
 
+    // Musik begleitet den Auftritt, wenn das Spiel eine hat (kit.music). Bei Pause schweigt sie.
+    const music = on => { if (kit.music && !Fernseher.isDisplay) play(on ? kit.music(show.data, Math.max(0, elapsed())) : 'stille'); };
+
     function stopShow() {
+      if (show && !show.over) music(false);
       show = null;
       view.reset();
     }
@@ -237,7 +243,9 @@ window.Werkstatt = (function () {
       const left = Math.ceil(-now);
       if (left < show.ticked) {
         show.ticked = left;
-        play(left > 0 ? 'weiter' : 'gut');
+        if (left > 0) play('weiter');
+        else if (kit.music) music(true);
+        else play('gut');
       }
       const events = [];
       while (show.sim.t < Math.min(now, show.data.seconds)) {
@@ -331,6 +339,7 @@ window.Werkstatt = (function () {
       if (show.paused) show.base = performance.now() - show.at * 1000;
       else show.at = elapsed();
       show.paused = !show.paused;
+      if (show.at > 0) music(!show.paused);
       sync();
     }
 
@@ -360,7 +369,7 @@ window.Werkstatt = (function () {
         if (show && show.over) return [actsDone() ? 'Das war’s!' : 'Gleich geht es weiter', actsDone() ? 'Zeit für die Auszeichnungen.' : 'Kurz durchatmen.'];
         return [info ? info.title : kit.actTitle(state.act + 1, actCount()), info ? info.text : kit.actText];
       }
-      return ['Auszeichnungen', isFinale() ? 'Was für ein Finale!' : 'Und in der nächsten Etappe geht es weiter.'];
+      return ['Auszeichnungen', isFinale() ? 'Was für ein Finale!' : state.stage === stages.length ? 'Und jetzt kommt das große Finale.' : 'Und in der nächsten Etappe geht es weiter.'];
     }
 
     function snapshot() {
@@ -543,8 +552,8 @@ window.Werkstatt = (function () {
         store.set(KEY.settings, settings);
         renderStart();
       });
-      const total = Math.round((stages.length * (settings.minutes + 5) + 15) / 5) * 5;
-      $('minute-info').textContent = settings.minutes ? `Alle ${stages.length} Etappen mit Auftritten und Finale dauern zusammen etwa ${total} Minuten.` : 'Du entscheidest, wann es in den Ring geht.';
+      const total = Math.round((stages.length * (settings.minutes + (kit.showMinutes || 5)) + 15) / 5) * 5;
+      $('minute-info').textContent = settings.minutes ? `Alle ${stages.length} Etappen mit Auftritten und Finale dauern zusammen etwa ${total} Minuten.` : 'Du entscheidest, wann es weitergeht.';
       const saved = state || store.get(KEY.game);
       const running = isRunning(saved);
       $('offline').hidden = Funk.available;
@@ -574,6 +583,7 @@ window.Werkstatt = (function () {
       }
     });
     window.addEventListener('pagehide', () => { if (state) persist(true); });
+    window.addEventListener('ton', ({ detail: on }) => { if (on && show && !show.paused && !show.over && elapsed() > 0) music(true); });
 
     requestAnimationFrame(paint);
     setInterval(() => { runDemo(); if (document.hidden) advance(); }, 66);

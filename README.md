@@ -16,6 +16,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Bei den
 | Blechschaden | [`blechschaden/`](blechschaden/) | spielbar |
 | Kritzelpost | [`kritzelpost/`](kritzelpost/) | spielbar |
 | Robo-Sumo | [`robosumo/`](robosumo/) | spielbar |
+| Roboter-Disko | [`robodisko/`](robodisko/) | spielbar |
 
 Die Startseite ist in drei Bereiche gegliedert: Quiz und Raten, Mit Handys und Tablets, Roboter programmieren. Mit `#quiz`, `#geraete` oder `#roboter` hinter der Adresse öffnet sich gleich der passende.
 
@@ -213,6 +214,19 @@ Für eine Robotik-AG oder den Informatikunterricht ab Klasse 5. Jedes Kind progr
 | T | Werkstattzeit anhalten oder weiterlaufen lassen |
 | Strg+Z | einen Schritt zurück, Programme und Sterne bleiben |
 | F / M | Vollbild / Ton |
+
+## Roboter-Werkstatt: Roboter-Disko
+
+Dieselbe Werkstatt wie bei Robo-Sumo, nur wird getanzt: Jedes Kind programmiert einen Tanz für seinen Roboter, dann tanzen alle gleichzeitig zur selben Musik. Es gibt weder Sieger noch Verlierer.
+
+- **Etappen:** Schritt für Schritt (Abläufe im Takt), noch einmal (Wiederholungen und Figur A, ein eigener Baustein), Strophe und Refrain (auf die Musik reagieren), Gas und Bremse (halbe und doppelte Schläge, Figur B), ab ins Rampenlicht (das eigene Solo). Zum Schluss kommt die Gala, bei der Zugabe steht jeder Roboter einmal ganz allein vorn.
+- **Mein Tanz und Übung:** Oben auf dem Gerät wechselt das Kind zwischen dem eigenen Tanz für die Show und drei Übungen je Etappe. Beim Nachtanzen macht eine Figur vor, was das eigene Programm genauso können soll. Eine gelöste Übung lässt sich als eigener Tanz übernehmen.
+- **Show:** etwa eine Minute. Vorn steht immer eine andere Gruppe mit Namen im Rampenlicht, jeder Roboter gleich lange.
+- **Musik:** entsteht im Browser und kommt vom Beamer oder Fernseher. Die Geräte der Kinder bleiben still, zum Mitzählen leuchten acht Punkte.
+- **Passt zu** Ottobots und humanoiden Robotern wie dem Alpha Mini, die selbst tanzen können.
+- **Prüfen:** Die Schritte rechnet [`robodisko/tanz.js`](robodisko/tanz.js), die Aufgaben stehen in [`robodisko/aufgaben.js`](robodisko/aufgaben.js). Nach Änderungen `node werkzeuge/disko-pruefen.mjs` ausführen.
+
+Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind wie bei Robo-Sumo.
 
 ## Ein neues Spiel hinzufügen
 

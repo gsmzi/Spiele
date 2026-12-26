@@ -9,11 +9,11 @@ import vm from 'node:vm';
 
 const context = { window: {}, performance };
 vm.createContext(context);
-for (const file of ['arena.js', 'aufgaben.js', 'preise.js']) {
-  vm.runInContext(fs.readFileSync(new URL(`../robosumo/${file}`, import.meta.url), 'utf8'), context);
+for (const file of ['robosumo/arena.js', 'robosumo/aufgaben.js', 'gemeinsam/preise.js', 'robosumo/preise.js']) {
+  vm.runInContext(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), context);
   Object.assign(context, context.window);
 }
-const { Arena, Training, Preise } = context;
+const { Arena, Training, SumoPreise: Preise } = context;
 const own = value => JSON.parse(JSON.stringify(value));     // Objekte aus dem anderen Kontext vergleichbar machen
 let bad = 0;
 const report = (where, text) => { bad++; console.log(`✗ ${where}: ${text}`); };

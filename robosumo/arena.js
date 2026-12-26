@@ -41,7 +41,7 @@ window.Arena = (function () {
     { id: 'stoss', name: 'angerempelt', stage: 4, sensor: 'Taster', arg: [['hinten', 'von hinten'], ['seite', 'von der Seite'], ['vorn', 'von vorn']] },
     { id: 'takt', name: 'immer wieder', stage: 4, sensor: 'Uhr', arg: [[2, 'alle 2 s'], [3, 'alle 3 s'], [5, 'alle 5 s'], [8, 'alle 8 s']] },
     { id: 'start', name: 'am Anfang', stage: 4, sensor: 'einmal' },
-    { id: 'sonst', name: 'sonst', stage: 1, sensor: 'immer' }
+    { id: 'sonst', name: 'sonst', stage: 1, sensor: 'immer wieder' }
   ];
   const DO = [
     { id: 'vor', name: 'vor', kind: 'fahren', stage: 1, args: [TEMPO, TIME], first: [2, 1] },

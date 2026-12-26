@@ -1,18 +1,10 @@
-/*
- * Auszeichnungen nach den Kämpfen von „Robo-Sumo“. Es gibt keine Rangliste, sondern Titel für ganz
- * verschiedene Stärken. Wer schon Titel hat, lässt anderen den Vortritt: So kommt im Lauf einer
- * Doppelstunde möglichst jedes Kind einmal nach vorn.
- */
-window.Preise = (function () {
+/* Titel für „Robo-Sumo“, verteilt von gemeinsam/preise.js */
+window.SumoPreise = (function () {
   'use strict';
 
-  const number = n => String(Math.round(n));
-  const once = (n, one, many) => (n === 1 ? one : `${number(n)}${many}`);
+  const { number, once } = Preise;
 
-  /*
-   * value(bot) liefert die Stärke, null heißt: kommt nicht infrage. Je größer, desto besser.
-   * bot: { sum: Werte aus allen Kämpfen, last: Werte vom vorigen Mal oder null, size: Bausteine }
-   */
+  // bot.sum: Werte aus allen Kämpfen, bot.last: vom vorigen Mal
   const TITLES = [
     { id: 'schieber', name: 'Rausschmeißer', value: b => b.sum.pushes || null, text: b => `${once(b.sum.pushes, 'einmal', '-mal')} jemanden hinausgeschoben` },
     { id: 'fels', name: 'Fels in der Brandung', value: b => (b.sum.best >= 8 ? b.sum.best : null), text: b => `${number(b.sum.best)} Sekunden am Stück im Ring` },
@@ -27,38 +19,5 @@ window.Preise = (function () {
     { id: 'mutig', name: 'Neugierig', value: b => (b.changes >= 3 ? b.changes : null), text: b => `${number(b.changes)} Änderungen am Programm ausprobiert` }
   ];
 
-  const FIELDS = ['inside', 'pushes', 'falls', 'way', 'spin', 'bumps', 'hits'];
-
-  // Werte mehrerer Kämpfe zusammenzählen, die längste Zeit am Stück bleibt die längste
-  function total(rounds) {
-    const sum = Object.fromEntries(FIELDS.map(f => [f, rounds.reduce((n, r) => n + r[f], 0)]));
-    sum.best = Math.max(0, ...rounds.map(r => r.best));
-    return sum;
-  }
-
-  /*
-   * bots: [{ key, sum, last, size, changes, titles: so viele hat er schon, had: Kennungen davon }]
-   * Liefert höchstens count Titel für verschiedene Roboter: [{ id, name, text, key }]
-   */
-  function award(bots, count = 6, random = Math.random) {
-    const result = [];
-    const given = new Set();
-    const list = TITLES.map(title => ({ title, roll: random() })).sort((a, b) => a.roll - b.roll).map(x => x.title);
-    // Der Aufsteiger und der Rausschmeißer sind immer dabei, wenn es einen gibt.
-    list.sort((a, b) => ['aufsteiger', 'schieber'].includes(b.id) - ['aufsteiger', 'schieber'].includes(a.id));
-    for (const title of list) {
-      if (result.length >= count) break;
-      const able = bots.map(bot => ({ bot, value: title.value(bot) })).filter(x => x.value !== null && !given.has(x.bot.key) && !(x.bot.had || []).includes(title.id)).sort((a, b) => b.value - a.value);
-      if (!able.length) continue;
-      // Unter den Besten bekommt ihn, wer bisher am wenigsten Titel hat.
-      const top = able.slice(0, Math.max(3, Math.ceil(able.length * 0.4)));
-      const fewest = Math.min(...top.map(x => x.bot.titles));
-      const { bot } = top.find(x => x.bot.titles === fewest);
-      given.add(bot.key);
-      result.push({ id: title.id, name: title.name, text: title.text(bot), key: bot.key });
-    }
-    return result;
-  }
-
-  return { TITLES, total, award };
+  return Preise.create({ titles: TITLES, fields: ['inside', 'pushes', 'falls', 'way', 'spin', 'bumps', 'hits'], most: ['best'], always: ['aufsteiger', 'schieber'] });
 })();

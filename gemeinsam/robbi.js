@@ -124,12 +124,60 @@ window.Robbi = (function () {
     ctx.restore();
   }
 
+  /*
+   * Dieselbe Figur von vorn, zum Tanzen. y ist der Boden, size die Höhe des Rumpfs.
+   * pose: { lift, squat, lean, flip, left, right, step, nod }: Sprunghöhe und Kniebeuge (0 bis 1), Neigung in
+   *       Grad, Drehung (-1 bis 1), Arme (0: unten, 90: zur Seite, 180: oben), Beine (-1 bis 1), Kopfnicken
+   */
+  function figure(ctx, look, x, y, size, { lift = 0, squat = 0, lean = 0, flip = 1, left = 8, right = 8, step = 0, nod = 0 } = {}, time = 0) {
+    const unit = size / 78;
+    ctx.save();
+    // Schatten
+    ctx.globalAlpha = 0.28 * (1 - lift * 0.5);
+    shape(ctx, '#000', null, 0, c => c.ellipse(x, y, 38 * unit * (1 - lift * 0.3), 9 * unit, 0, 0, Math.PI * 2));
+    ctx.globalAlpha = 1;
+    ctx.translate(x, y - lift * 62 * unit);
+    ctx.scale(unit * (Math.abs(flip) < 0.12 ? 0.12 : flip), unit);
+    ctx.rotate(lean * Math.PI / 180);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    const hip = -30 + squat * 16;
+    [-1, 1].forEach(side => {
+      const raise = Math.max(0, side * step) * 14;
+      shape(ctx, null, LINE, 9, lines([side * 15, hip], [side * (17 + squat * 14), hip / 2 - raise * 0.6], [side * 17, -4 - raise]));
+      shape(ctx, LINE, null, 0, round(side * 17 - 13, -9 - raise, 26, 10, 4));
+    });
+    ctx.translate(0, hip - 38);
+    [[-1, left], [1, right]].forEach(([side, angle]) => {
+      const a = angle * Math.PI / 180;
+      const elbow = [side * (36 + Math.sin(a) * 18), -8 + Math.cos(a) * 18];
+      const hand = [elbow[0] + side * Math.sin(a) * 18, elbow[1] + Math.cos(a) * 18];
+      shape(ctx, null, LINE, 9, lines([side * 34, -8], elbow, hand));
+      shape(ctx, '#fff', LINE, 3.5, disc(hand[0], hand[1], 7));
+    });
+    shape(ctx, colorOf(look), LINE, 4.5, round(-34, -38 + nod * 3, 68, 78, 17));
+    ctx.translate(0, nod * 5);
+    PAINT_FACE[look.f](ctx);
+    // Der Aufsatz sitzt von vorn gesehen oben auf dem Kopf; Ohren und Hörner stehen dort schon.
+    if (look.h !== 5 && look.h !== 6) {
+      ctx.translate(0, look.h === 1 ? -18 : look.h === 9 ? -72 : -74);
+      if (look.h === 1) ctx.scale(1, -1);
+      if (look.h === 1) ctx.translate(0, -7);
+    }
+    PAINT_TOP[look.h](ctx, time);
+    ctx.restore();
+  }
+
   // ==================== EINZELBILD ====================
-  // Steht still und schaut nach oben, zum Beispiel neben dem Namen
+  // Steht still, zum Beispiel neben dem Namen: von oben gesehen oder nach standUp() von vorn auf zwei Beinen
   const PORTRAIT = 160;
-  function portrait(look, attrs = {}) {
+  let standing = false;
+  const standUp = () => { standing = true; };
+  function portrait(look, attrs = {}, close = false) {
     const canvas = Basis.el('canvas', { class: 'robbi', width: PORTRAIT, height: PORTRAIT, 'aria-hidden': 'true', ...attrs });
-    draw(canvas.getContext('2d'), look, PORTRAIT / 2, PORTRAIT * 0.5, -90, PORTRAIT * 0.44, {});
+    const ctx = canvas.getContext('2d');
+    // close: nah heran, damit Gesicht und Aufsatz auch auf kleinen Knöpfen zu erkennen sind
+    if (standing) figure(ctx, look, PORTRAIT / 2, PORTRAIT * (close ? 1.36 : 0.93), PORTRAIT * (close ? 0.86 : 0.52));
+    else draw(ctx, look, PORTRAIT / 2, PORTRAIT * 0.5, -90, PORTRAIT * 0.44, {});
     return canvas;
   }
 
@@ -153,7 +201,7 @@ window.Robbi = (function () {
       rows.forEach(({ key, buttons }) => buttons.forEach((button, i) => {
         button.setAttribute('aria-pressed', String(look[key] === i));
         if (key === 'c') button.style.background = COLORS[i][0];
-        else button.replaceChildren(portrait({ ...look, [key]: i }));
+        else button.replaceChildren(portrait({ ...look, [key]: i }, {}, true));
       }));
     }
     function set(next) {
@@ -165,5 +213,5 @@ window.Robbi = (function () {
     return { load(next) { look = next; render(); }, get look() { return look; } };
   }
 
-  return { COLORS, FACES, TOPS, isLook, colorOf, random, draw, portrait, createChooser };
+  return { COLORS, FACES, TOPS, isLook, colorOf, random, draw, figure, standUp, portrait, createChooser };
 })();

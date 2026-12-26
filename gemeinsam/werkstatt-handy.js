@@ -5,7 +5,9 @@
  *
  * WerkstattHandy.start({ … }) braucht vom Spiel:
  *   page                diese Seite, zum Beispiel 'robosumo/team.html'
- *   kit                 Bausteine für Baukasten.create, dazu isProgram(program)
+ *   kit                 Bausteine für Baukasten.create, dazu isProgram(program) und sizeOf(program).
+ *                       Mit own { title, take } bleibt das Werk für den Auftritt von den Übungen getrennt:
+ *                       title heißt der Knopf dafür, take übernimmt eine gelöste Übung.
  *   tasks, partners     Aufgaben { id, stage, title, text, tips } und freies Training [[Kennung, Name], …]
  *   createRun(task, program, extra)   ein Versuch: { state, won, parts(), step(), events, tick: Sekunden je Schritt }
  *   createStage(root)   Zeichenfläche mit draw(run), drawShow(show, rid) und watch(run) → [Regel, Befehl]
@@ -41,6 +43,7 @@ window.WerkstattHandy = (function () {
           el('div', { id: 'chooser', class: 'chooser' }), el('button', { id: 'btn-look', class: 'btn btn-main btn-big' }, 'Fertig'))),
       el('main', { id: 'shop', class: 'shop', hidden: true },
         el('header', { class: 'shop-head' }, el('button', { id: 'btn-me', class: 'shop-me', title: 'Aussehen ändern' }), el('strong', { id: 'shop-name' }),
+          el('div', { id: 'slots', class: 'shop-slots', role: 'group', hidden: true }, el('button', { id: 'btn-own' }), el('button', { id: 'btn-practice' }, 'Übung')),
           el('span', { id: 'shop-stars', class: 'shop-stars' }), el('span', { id: 'shop-clock', class: 'shop-clock' })),
         el('section', { class: 'shop-train' },
           el('div', { id: 'stage', class: 'shop-stage' }, el('div', { id: 'verdict', class: 'verdict', hidden: true })),
@@ -59,7 +62,8 @@ window.WerkstattHandy = (function () {
     let looking = false;        // „Aussehen ändern“ ist offen
     let want = null;            // gewünschter Platz: 'neu' oder Kennung eines Roboters
     // Eigener Roboter: gilt hier, das Spiel bekommt nach jeder Änderung den ganzen Stand.
-    let mine = { rid: null, look: Robbi.random(), program: emptyProgram(), extra: extra ? extra.value : null, stars: {}, changes: 0, dice: 0 };
+    // work: Programme der Übungen, bleiben auf diesem Gerät; latest: zuletzt bearbeitete Übung
+    let mine = { rid: null, look: Robbi.random(), program: emptyProgram(), work: {}, latest: null, extra: extra ? extra.value : null, stars: {}, changes: 0, dice: 0 };
     let ready = false;          // unser Stand ist geladen
     let current = tasks[0];
     let run = null;             // laufender Versuch
@@ -72,7 +76,11 @@ window.WerkstattHandy = (function () {
 
     const editor = Baukasten.create($('kit'), {
       ...kit, onChange(program) {
-        mine.program = program;
+        if (isOwn()) mine.program = program;
+        else {
+          mine.work[current.id] = program;
+          mine.latest = current.id;
+        }
         mine.changes++;
         stopRun();
         save();
@@ -98,14 +106,28 @@ window.WerkstattHandy = (function () {
     });
     setTimeout(() => { slow = true; render(); }, SLOW_MS);
 
+    // ==================== EIGENES WERK UND ÜBUNGEN ====================
+    const isOwn = () => !kit.own || Boolean(current.free);
+    const programNow = () => (isOwn() ? mine.program : mine.work[current.id] || emptyProgram());
+    // Wer noch nichts Eigenes hat, tritt mit seiner letzten Übung auf.
+    const forShow = () => (kit.own && !kit.sizeOf(mine.program) && mine.work[mine.latest]) || mine.program;
+    let practice = null;        // Übung, zu der „Übung“ zurückführt
+    const copy = program => JSON.parse(JSON.stringify(program));
+
+    function takeOver() {
+      const program = copy(programNow());
+      pickTask(partners[0]);
+      editor.replace(program);
+    }
+
     // ==================== STAND ====================
     function save(now = false) {
       Funk.session.set(KEEP, { page, game: view && view.game, mine });
       if (!ready && !want) return;
       clearTimeout(save.timer);
       save.timer = setTimeout(() => {
-        const { rid, ...rest } = mine;
-        phone.sendTip('robo', ready ? { want, ...rest } : { want });
+        const { look, extra: value, stars, changes, dice } = mine;
+        phone.sendTip('robo', ready ? { want, look, program: forShow(), extra: value, stars, changes, dice } : { want });
       }, now ? 0 : 350);
     }
 
@@ -124,7 +146,8 @@ window.WerkstattHandy = (function () {
       looking = !mine.done;
       chooser.load(mine.look);
       dress();
-      editor.load(kit.isProgram(mine.program) ? mine.program : emptyProgram());
+      if (!kit.isProgram(mine.program)) mine.program = emptyProgram();
+      editor.load(mine.program);
       mine.program = editor.program;
       phone.tell(view.rid);
       save(true);
@@ -141,8 +164,11 @@ window.WerkstattHandy = (function () {
     function pickTask(task) {
       stopRun();
       current = task;
+      if (!task.free) practice = task;
       fails = 0;
       tipAt = 0;
+      if (kit.own) editor.load(programNow());
+      renderSlots();
       renderTask();
       renderPreview();
     }
@@ -150,13 +176,13 @@ window.WerkstattHandy = (function () {
     // Vor dem Start steht alles an seinem Platz.
     function renderPreview() {
       $('verdict').hidden = true;
-      if (!run && !$('shop').hidden) stageView.draw(createRun(current, mine.program, mine.extra), true);
+      if (!run && !$('shop').hidden) stageView.draw(createRun(current, programNow(), mine.extra), true);
     }
 
     function startRun() {
-      if (run) return stopRun(true);
-      run = createRun(current, mine.program, mine.extra);
-      run.done = 0;
+      if (run && run.over) stopRun();
+      else if (run) return stopRun(true);
+      run = createRun(current, programNow(), mine.extra);
       $('verdict').hidden = true;
       document.body.classList.add('is-running');
       renderTask();
@@ -200,6 +226,7 @@ window.WerkstattHandy = (function () {
 
     function finishRun() {
       const { won, state } = run;
+      run.over = true;
       cancelAnimationFrame(frame);
       const box = $('verdict');
       box.hidden = false;
@@ -211,15 +238,18 @@ window.WerkstattHandy = (function () {
           mine.stars[current.id] = n;
           save(true);
         }
-        const hint = n === 3 ? 'Alle drei Sterne!' : !won.quick ? 'Geht es auch schneller?' : 'Schaffst du es mit weniger Bausteinen?';
+        const { quick = 'Geht es auch schneller?', small = 'Schaffst du es mit weniger Bausteinen?' } = kit.hints || {};
+        const hint = n === 3 ? 'Alle drei Sterne!' : !won.quick ? quick : small;
         const next = nextTask();
+        const more = next && next !== current && !starsOf(next.id);
         box.replaceChildren(starRow(n), el('strong', {}, 'Geschafft!'), el('p', {}, hint),
           el('div', { class: 'verdict-buttons' }, el('button', { class: 'btn', onclick: () => stopRun() }, 'Weiter tüfteln'),
-            next && next !== current ? el('button', { class: 'btn btn-main', onclick: () => pickTask(next) }, 'Nächste Aufgabe') : null));
+            kit.own ? el('button', { class: `btn${more ? '' : ' btn-main'}`, onclick: takeOver }, kit.own.take) : null,
+            more ? el('button', { class: 'btn btn-main', onclick: () => pickTask(next) }, 'Nächste Aufgabe') : null));
         fails = 0;
       } else {
         miss();
-        box.replaceChildren(el('strong', {}, current.free ? 'Ende der Trainingsrunde' : state === 'vorbei' ? 'Noch nicht ganz' : 'Fertig'), el('p', {}, current.free ? 'Noch einmal?' : 'Ändere etwas am Programm und probiere es gleich noch einmal.'),
+        box.replaceChildren(el('strong', {}, current.free ? 'Ende der Probe' : state === 'vorbei' ? 'Noch nicht ganz' : 'Fertig'), el('p', {}, current.free ? 'Noch einmal?' : 'Ändere etwas am Programm und probiere es gleich noch einmal.'),
           el('div', { class: 'verdict-buttons' }, el('button', { class: 'btn btn-main', onclick: () => stopRun() }, 'Weiter tüfteln')));
       }
       renderTask();
@@ -227,7 +257,7 @@ window.WerkstattHandy = (function () {
     }
 
     function renderParts() {
-      const parts = run ? run.parts() : createRun(current, mine.program, mine.extra).parts();
+      const parts = run ? run.parts() : createRun(current, programNow(), mine.extra).parts();
       $('task-parts').textContent = parts.map(([name, have, goal]) => (goal ? `${have} von ${goal} ${name}` : `${have} ${name}`)).join(' · ');
     }
 
@@ -235,8 +265,9 @@ window.WerkstattHandy = (function () {
       const known = current.free ? null : starRow(starsOf(current.id));
       $('btn-tasks').replaceChildren(el('strong', {}, current.title), known || '', el('span', { class: 'task-more' }, 'Aufgaben'));
       $('task-text').textContent = current.text;
-      $('btn-run').textContent = run ? 'Stopp' : 'Start';
-      $('btn-run').classList.toggle('btn-main', !run);
+      const running = Boolean(run && !run.over);
+      $('btn-run').textContent = running ? 'Stopp' : run ? 'Noch einmal' : 'Start';
+      $('btn-run').classList.toggle('btn-main', !running);
       $('btn-fast').setAttribute('aria-pressed', String(fast));
       const tips = (current.tips || []).slice(0, tipAt);
       $('task-tip').hidden = !tips.length;
@@ -244,12 +275,21 @@ window.WerkstattHandy = (function () {
       renderParts();
     }
 
+    function renderSlots() {
+      if (!kit.own) return;
+      $('slots').hidden = false;
+      $('btn-own').textContent = kit.own.title;
+      $('btn-own').setAttribute('aria-pressed', String(isOwn()));
+      $('btn-practice').setAttribute('aria-pressed', String(!isOwn()));
+    }
+
     function renderTasks() {
       const stages = [...new Set(tasks.map(t => t.stage))];
       const go = task => { $('tasks').close(); pickTask(task); };
-      $('task-list').replaceChildren(...stages.map(n => el('section', {}, el('h3', {}, `Etappe ${n}`),
+      const free = partners.length ? el('section', {}, el('h3', {}, kit.own ? kit.own.title : 'Freies Training'), ...partners.map(task => el('button', { class: 'task-row', disabled: (task.stage || 1) > stageNow(), 'aria-current': String(task === current), onclick: () => go(task) }, el('span', {}, task.title), (task.stage || 1) > stageNow() ? el('small', {}, 'kommt noch') : null))) : '';
+      $('task-list').replaceChildren(kit.own ? free : '', ...stages.map(n => el('section', {}, el('h3', {}, `Etappe ${n}`),
         ...tasks.filter(t => t.stage === n).map(t => el('button', { class: 'task-row', disabled: n > stageNow(), 'aria-current': String(t === current), onclick: () => go(t) }, el('span', {}, t.title), n > stageNow() ? el('small', {}, 'kommt noch') : starRow(starsOf(t.id)))))),
-      partners.length ? el('section', {}, el('h3', {}, 'Freies Training'), ...partners.map(task => el('button', { class: 'task-row', 'aria-current': String(task === current), onclick: () => go(task) }, el('span', {}, task.title)))) : '');
+      kit.own ? '' : free);
     }
 
     // ==================== GEMEINSAMER AUFTRITT ====================
@@ -262,6 +302,8 @@ window.WerkstattHandy = (function () {
       show.paused = view.show.paused;
       if (shownShow === key) return;
       shownShow = key;
+      const me = show.data.robots.find(r => r.rid === mine.rid);
+      if (kit.own && me) editor.load(me.program);
       const loop = () => {
         if (!show || !view || view.phase !== 'show') return;
         const events = [];
@@ -297,7 +339,7 @@ window.WerkstattHandy = (function () {
     }
 
     function renderHead() {
-      $('btn-me').replaceChildren(Robbi.portrait(mine.look));
+      $('btn-me').replaceChildren(Robbi.portrait(mine.look, {}, true));
       $('shop-name').textContent = view.name;
       $('shop-stars').replaceChildren(star(true), String(total()));
       renderClock();
@@ -371,6 +413,8 @@ window.WerkstattHandy = (function () {
     $('btn-name').addEventListener('click', () => { mine.dice++; save(true); });
     $('btn-look').addEventListener('click', () => { looking = false; mine.done = true; save(true); render(); });
     $('btn-me').addEventListener('click', () => { stopRun(); looking = true; render(); });
+    $('btn-own').addEventListener('click', () => { if (!isOwn()) pickTask(partners[0]); });
+    $('btn-practice').addEventListener('click', () => { if (isOwn()) pickTask(practice || nextTask()); });
     $('btn-run').addEventListener('click', startRun);
     $('btn-fast').addEventListener('click', () => { fast = !fast; renderTask(); });
     $('btn-tasks').addEventListener('click', () => { stopRun(); renderTasks(); $('tasks').showModal(); });

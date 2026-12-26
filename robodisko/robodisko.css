@@ -1,0 +1,23 @@
+/* Roboter-Disko: tiefes Violett mit bunten Scheinwerfern */
+:root {
+  --bg: #2c1652;
+  --panel: #41246f;
+  --panel-deep: #1f0e3c;
+  --line: #8a68c4;
+  --ink: #fff;
+  --ink-soft: #e2d6fa;
+  --main: #ff6fb5;
+  --main-ink: #161616;
+  --alert: #ffb3c7;
+  --wall-color: #1f0e3c;
+  --tile-a: #47298a;
+  --tile-b: #35206a;
+  --glow-1: #ff4fa3;
+  --glow-2: #35d0ff;
+  --glow-3: #ffd43d;
+  --glow-4: #8dff6a;
+  --label: #fff;
+  --halo: #1f0e3c;
+  --dot: #fff;
+}
+.arena .ring, .shop-stage .ring { border-radius: 14px; }

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roboter-Disko</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c1652'/%3E%3Cpath d='M16 2v4' stroke='%23fff' stroke-width='1.500'/%3E%3Ccircle cx='16' cy='17' r='11' fill='%23d9c8ff'/%3E%3Cpath d='M5 17h22M16 6v22M8 10h16M8 24h16' stroke='%232c1652' stroke-width='1.200'/%3E%3Cpath d='M10 11h5v5h-5z' fill='%23ff6fb5'/%3E%3Cpath d='M17 18h5v5h-5z' fill='%23ffd43d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="../gemeinsam/werkstatt.css">
+  <link rel="stylesheet" href="robodisko.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
+</head>
+<body>
+
+  <main id="view-start" class="start">
+    <header class="start-head">
+      <a class="back" href="../index.html#roboter">Alle Spiele</a>
+      <h1>Roboter-Disko</h1>
+      <p class="lead">Jedes Kind programmiert einen Tanz für seinen eigenen Roboter. Dann tanzen alle zur selben Musik, und jede Gruppe steht einmal im Rampenlicht.</p>
+      <div class="designs" data-design-choices></div>
+    </header>
+
+    <p id="offline" class="offline" hidden><strong>Dieses Spiel braucht die Online-Fassung.</strong> Programmiert wird auf iPads, Handys oder Computern, und die verbinden sich über das Internet: <span class="nowrap">gsmzi.github.io/Spiele</span></p>
+
+    <div class="start-grid">
+      <section class="block">
+        <h2>Zeit in der Werkstatt, je Etappe</h2>
+        <div id="minute-choices" class="choices" role="group" aria-label="Zeit in der Werkstatt"></div>
+        <p id="minute-info" class="hint" aria-live="polite"></p>
+        <h2>Was ihr braucht</h2>
+        <p>Ein Gerät pro Kind, geprüft mit 30. Zu zweit an einem Gerät geht auch gut.</p>
+        <h2>Nächste Woche weitermachen</h2>
+        <p>Alle Roboter bleiben in diesem Browser gespeichert. Beim nächsten Mal sucht sich jedes Kind seinen aus der Liste heraus.</p>
+      </section>
+
+      <section class="block rules">
+        <h2>Fünf Etappen</h2>
+        <ol>
+          <li><strong>Schritt für Schritt:</strong> Bewegungen im Takt aneinanderreihen</li>
+          <li><strong>Noch einmal!</strong> Wiederholungen und eine eigene Figur</li>
+          <li><strong>Strophe und Refrain:</strong> auf die Musik reagieren</li>
+          <li><strong>Gas und Bremse:</strong> halbe und doppelte Schläge</li>
+          <li><strong>Ab ins Rampenlicht:</strong> das eigene Solo</li>
+        </ol>
+        <p>Zum Schluss kommt die große Gala mit allen Robotern.</p>
+      </section>
+
+      <section class="block rules">
+        <h2>So läuft eine Etappe</h2>
+        <ol>
+          <li><strong>Werkstatt:</strong> Am Beamer läuft ein Beispiel mit dem neuen Baustein. Auf den Geräten warten dazu drei Aufgaben mit je drei Sternen.</li>
+          <li><strong>Show:</strong> Alle Roboter tanzen gleichzeitig. Vorn steht immer eine andere Gruppe mit Namen im Rampenlicht.</li>
+          <li><strong>Auszeichnungen:</strong> Es gibt weder Sieger noch Verlierer, sondern Titel für ganz verschiedene Tänze. Das Spiel verteilt sie so, dass möglichst jedes Kind einmal drankommt.</li>
+        </ol>
+        <p>Die Sterne aus dem Training zählen alle zusammen.</p>
+      </section>
+    </div>
+
+    <div class="start-actions">
+      <button id="btn-start" class="btn btn-main btn-big">Los geht’s</button>
+      <button id="btn-resume" class="btn btn-big" hidden></button>
+    </div>
+  </main>
+
+  <main id="view-game" class="stage" hidden></main>
+  <main id="view-end" class="end" hidden></main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="../gemeinsam/musik.js"></script>
+  <script src="../gemeinsam/funk.js"></script>
+  <script src="../gemeinsam/fernseher.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="../gemeinsam/qr.js"></script>
+  <script src="../gemeinsam/namen.js"></script>
+  <script src="../gemeinsam/robbi.js"></script>
+  <script src="../gemeinsam/baukasten.js"></script>
+  <script src="../gemeinsam/programm.js"></script>
+  <script src="../gemeinsam/preise.js"></script>
+  <script src="tanz.js"></script>
+  <script src="aufgaben.js"></script>
+  <script src="preise.js"></script>
+  <script src="flaeche.js"></script>
+  <script src="disko.js"></script>
+  <script src="../gemeinsam/werkstatt.js"></script>
+  <script src="spiel.js"></script>
+</body>
+</html>

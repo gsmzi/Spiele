@@ -71,7 +71,8 @@ window.Basis = (function () {
     return audioCtx;
   }
 
-  function tone(ctx, { freq, at = 0, dur = 0.2, type = 'triangle', vol = 0.18, to = null }) {
+  // out: anderer Ausgang als die Lautsprecher, damit sich Musik als Ganzes anhalten lässt
+  function tone(ctx, { freq, at = 0, dur = 0.2, type = 'triangle', vol = 0.18, to = null, out = ctx.destination }) {
     const t = ctx.currentTime + at;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -81,13 +82,13 @@ window.Basis = (function () {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(out);
     osc.start(t);
     osc.stop(t + dur + 0.05);
   }
 
   // Rauschen durch einen Tiefpass, dessen Grenze von from nach to wandert
-  function noise(ctx, { at = 0, dur = 0.1, vol = 0.2, from = 1400, to = from }) {
+  function noise(ctx, { at = 0, dur = 0.1, vol = 0.2, from = 1400, to = from, out = ctx.destination }) {
     if (!noiseBuffer) {
       noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.3), ctx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
@@ -103,7 +104,7 @@ window.Basis = (function () {
     if (to !== from) filter.frequency.exponentialRampToValueAtTime(to, t + dur);
     gain.gain.setValueAtTime(vol, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(out);
     src.start(t);
     src.stop(t + dur + 0.03);
   }
@@ -158,12 +159,19 @@ window.Basis = (function () {
   };
 
   // Mit always spielt der Ton auch, wenn er auf diesem Gerät ausgeschaltet ist.
+  // Hinter Doppelpunkten dürfen Zahlen stehen, zum Beispiel „disko:12.5:104“ (siehe musik.js).
   function play(name, always = false) {
-    if (!(soundOn || always) || !SOUNDS[name] || route(name)) return;
+    const [key, ...values] = name.split(':');
+    if (!(soundOn || always) || !SOUNDS[key] || route(name)) return;
     try {
       const ctx = audio();
-      if (ctx) SOUNDS[name](ctx);
+      if (ctx) SOUNDS[key](ctx, ...values.map(Number));
     } catch (e) { /* Ton ist nicht wichtig */ }
+  }
+
+  // Weitere Töne: make({ ctx, tone, noise }, …Zahlen)
+  function addSound(name, make) {
+    SOUNDS[name] = (ctx, ...values) => make({ ctx, tone, noise }, ...values);
   }
 
   // Leitet Töne um: Liefert send(name) true, bleibt dieses Gerät still (siehe fernseher.js).
@@ -172,11 +180,14 @@ window.Basis = (function () {
   }
 
   // ==================== WERKZEUGLEISTE (Ton, Vollbild, Punkte ändern) ====================
+  // Das Ereignis „ton“ meldet den neuen Stand, damit laufende Musik mitgeht.
   function toggleSound() {
+    if (soundOn) play('stille');
     soundOn = !soundOn;
     store.set('ton', soundOn);
     updateTools();
     play('weiter');
+    window.dispatchEvent(new CustomEvent('ton', { detail: soundOn }));
   }
 
   function toggleFullscreen() {
@@ -584,7 +595,7 @@ window.Basis = (function () {
   }
 
   return {
-    store, el, svg, play, routeSound, bindTools, confirmDialog, confirmNewGame,
+    store, el, svg, play, addSound, routeSound, bindTools, confirmDialog, confirmNewGame,
     createTeamSetup, renderScoreboard, renderRanking, listNames, renderChoices, renderModes,
     createHistory, createSequence, drawUnused, bindGameKeys, nextTipField,
     createTimer, clockText, renderTimerButton,

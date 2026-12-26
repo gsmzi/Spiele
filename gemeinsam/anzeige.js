@@ -260,16 +260,18 @@
         : slow ? 'Das dauert ungewöhnlich lange. Gebraucht werden Internet und die Ports 8884 oder 8084, in Schulnetzen sind sie oft gesperrt.' : '\u00a0')];
   }
 
+  let sounding = false;            // Gerade läuft ein Spiel, vielleicht mit Musik.
   function render() {
+    const live = Boolean(chosen && latest && latest.game === chosen && ['game', 'end'].includes(latest.snapshot.view) && (status === 'paired' || status === 'lost'));
+    if (sounding && !live) play('stille', true);
+    sounding = live;
     $('tv').hidden = !chosen;
     $('page').hidden = Boolean(chosen);
     if (!chosen) return;
-    const view = latest && latest.game === chosen && latest.snapshot.view;
-    const playing = (status === 'paired' || status === 'lost') && (view === 'game' || view === 'end');
     if (status === 'paired') loadFrame(chosen);
-    if (playing) post({ kind: 'state', snapshot: latest.snapshot });
+    if (live) post({ kind: 'state', snapshot: latest.snapshot });
 
-    const shown = playing && frameReady;
+    const shown = live && frameReady;
     $('tv').classList.toggle('is-playing', shown);
     $('tv-card').hidden = shown;
     if (!shown) $('tv-card').replaceChildren(...cardContent());

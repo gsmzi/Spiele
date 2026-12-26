@@ -11,7 +11,7 @@ window.Sumo = (function () {
 
   const kit = {
     when: Arena.WHEN, todo: Arena.DO, icons: Ring.ICONS, maxRules: 7, maxSteps: 5,
-    isProgram: Arena.isProgram, sizeOf: Training.sizeOf, total: Preise.total,
+    isProgram: Arena.isProgram, sizeOf: Training.sizeOf, total: SumoPreise.total,
     tasks: Training.TASKS.map(t => t.id), titleOf: id => Training.taskOf(id).title,
     goLabel: 'Alle in den Ring!',
     actTitle: (n, of) => `Runde ${n} von ${of}`,
