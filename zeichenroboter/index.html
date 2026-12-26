@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zeichenroboter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2324407a'/%3E%3Crect x='4' y='4' width='24' height='24' rx='2' fill='%23fff'/%3E%3Cg fill='none' stroke='%23e5383b' stroke-width='1.600'%3E%3Cpath id='p' d='M16 16Q11 11 16 6Q21 11 16 16'/%3E%3Cpath d='M16 16Q21 11 26 16Q21 21 16 16' stroke='%231c7ed6'/%3E%3Cpath d='M16 16Q21 21 16 26Q11 21 16 16'/%3E%3Cpath d='M16 16Q11 21 6 16Q11 11 16 16' stroke='%231c7ed6'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="../gemeinsam/werkstatt.css">
+  <link rel="stylesheet" href="zeichenroboter.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
+</head>
+<body>
+
+  <main id="view-start" class="start">
+    <header class="start-head">
+      <a class="back" href="../index.html#roboter">Alle Spiele</a>
+      <h1>Zeichenroboter</h1>
+      <p class="lead">Jedes Kind programmiert einen Roboter mit Stift: erst einfache Figuren, dann Schleifen in Schleifen, am Ende eigene Mandalas. Nach jeder Etappe gibt es eine Ausstellung, zum Schluss lässt sich alles drucken.</p>
+      <div class="designs" data-design-choices></div>
+    </header>
+
+    <p id="offline" class="offline" hidden><strong>Dieses Spiel braucht die Online-Fassung.</strong> Programmiert wird auf iPads, Handys oder Computern, und die verbinden sich über das Internet: <span class="nowrap">gsmzi.github.io/Spiele</span></p>
+
+    <div class="start-grid">
+      <section class="block">
+        <h2>Zeit in der Werkstatt, je Etappe</h2>
+        <div id="minute-choices" class="choices" role="group" aria-label="Zeit in der Werkstatt"></div>
+        <p id="minute-info" class="hint" aria-live="polite"></p>
+        <h2>Was ihr braucht</h2>
+        <p>Ein Gerät pro Kind, geprüft mit 30. Zu zweit an einem Gerät geht auch gut.</p>
+        <h2>Nächste Woche weitermachen</h2>
+        <p>Alle Roboter bleiben in diesem Browser gespeichert. Beim nächsten Mal sucht sich jedes Kind seinen aus der Liste heraus.</p>
+      </section>
+
+      <section class="block rules">
+        <h2>Fünf Etappen</h2>
+        <ol>
+          <li><strong>Stift an!</strong> vorwärts fahren und drehen</li>
+          <li><strong>Noch einmal!</strong> eine eigene Figur wiederholen</li>
+          <li><strong>Muster im Kreis:</strong> Bögen und Schleifen in Schleifen</li>
+          <li><strong>Größer und kleiner:</strong> Figuren, die wachsen</li>
+          <li><strong>Die Mandala-Maschine:</strong> viele Arme und ein Spiegel</li>
+        </ol>
+        <p>Zum Schluss kommen die Vernissage und ein Gemeinschaftsbild aus allen Zeichnungen.</p>
+      </section>
+
+      <section class="block rules">
+        <h2>So läuft eine Etappe</h2>
+        <ol>
+          <li><strong>Werkstatt:</strong> Am Beamer läuft ein Beispiel mit dem neuen Baustein. Auf den Geräten warten dazu drei Aufgaben mit je drei Sternen.</li>
+          <li><strong>Ausstellung:</strong> Alle Roboter malen gleichzeitig, dann hängt jedes Bild einmal groß vorn.</li>
+          <li><strong>Auszeichnungen:</strong> Es gibt keine Noten und keine Rangliste, sondern Titel für ganz verschiedene Bilder. Das Spiel verteilt sie so, dass möglichst jedes Kind einmal drankommt.</li>
+        </ol>
+        <p>Die Sterne aus dem Training zählen alle zusammen.</p>
+      </section>
+    </div>
+
+    <div class="start-actions">
+      <button id="btn-start" class="btn btn-main btn-big">Los geht’s</button>
+      <button id="btn-resume" class="btn btn-big" hidden></button>
+    </div>
+  </main>
+
+  <main id="view-game" class="stage" hidden></main>
+  <main id="view-end" class="end" hidden></main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script src="../gemeinsam/funk.js"></script>
+  <script src="../gemeinsam/fernseher.js"></script>
+  <script src="../gemeinsam/teams.js"></script>
+  <script src="../gemeinsam/qr.js"></script>
+  <script src="../gemeinsam/namen.js"></script>
+  <script src="../gemeinsam/robbi.js"></script>
+  <script src="../gemeinsam/baukasten.js"></script>
+  <script src="../gemeinsam/programm.js"></script>
+  <script src="../gemeinsam/gleichlauf.js"></script>
+  <script src="../gemeinsam/preise.js"></script>
+  <script src="zeichnung.js"></script>
+  <script src="aufgaben.js"></script>
+  <script src="preise.js"></script>
+  <script src="blatt.js"></script>
+  <script src="galerie.js"></script>
+  <script src="kunst.js"></script>
+  <script src="druck.js"></script>
+  <script src="../gemeinsam/werkstatt.js"></script>
+  <script src="spiel.js"></script>
+</body>
+</html>

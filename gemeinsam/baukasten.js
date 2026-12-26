@@ -10,6 +10,7 @@
  *                der Wert einstellen, plain: übliche Werte, die auf dem Baustein nicht eigens stehen
  *                Ein Befehl mit derselben id wie eine Regel ruft sie auf: Beim Einsetzen entsteht sie mit.
  *                Statt einer Auswahl kann ein Wert ein Schieberegler sein, siehe programm.js.
+ *                Hat eine Auswahl swatch(Wert), zeigen Knöpfe und Bausteine diese Farbe.
  *                max: 1 bei einer Regel heißt, sie hat genau einen Befehl, ein neuer ersetzt den alten;
  *                only: Regeln, in denen ein Befehl vorkommen darf
  *   icons        { id: [Pfad, …] } im Feld 24 × 24
@@ -34,6 +35,12 @@ window.Baukasten = (function () {
   // Was auf einem Baustein klein unter dem Namen steht: nur Werte, die es in dieser Etappe schon gibt
   const detailOf = ({ args = [], since = [], plain }, values, stage) => args
     .map((options, i) => ((since[i] || 1) > stage || (plain && plain[i] === values[i]) ? '' : labelOf(options, values[i]))).filter(Boolean).join(' · ');
+
+  // Farbpunkt vor dem Wert
+  const dotOf = ({ args = [] }, values) => {
+    const i = args.findIndex(options => options.swatch);
+    return i < 0 ? null : el('i', { class: 'kit-dot', vars: { '--dot': args[i].swatch(values[i]) } });
+  };
 
   // Überschrift einer Regel; title ersetzt das übliche „wenn …“
   const titleOf = ({ id, name, title }) => title || (id === 'sonst' ? 'sonst' : `wenn ${name}`);
@@ -168,7 +175,7 @@ window.Baukasten = (function () {
       return el('button', {
         type: 'button', class: `kit-step kit-${todoOf(id).kind || 'tun'}`, 'aria-pressed': String(r === rule && s === step && !adding),
         'data-at': `${r}.${s}`, onclick: () => select(r, s)
-      }, icon(id), el('span', {}, name), detail ? el('small', {}, detail) : null);
+      }, icon(id), el('span', {}, name), detail ? el('small', {}, dotOf(todoOf(id), values), detail) : null);
     }
 
     function ruleNode({ when: id, arg, todo: steps }, r) {
@@ -188,7 +195,7 @@ window.Baukasten = (function () {
         icon(id), el('span', {}, name), locked ? el('small', {}, `ab Etappe ${from}`) : null);
     };
     const options = (values, current, onPick) => el('div', { class: 'kit-options', role: 'group' }, ...values.map(([value, label]) =>
-      el('button', { type: 'button', class: 'kit-option', 'aria-pressed': String(value === current), onclick: () => onPick(value) }, label)));
+      el('button', { type: 'button', class: `kit-option${values.swatch ? ' is-swatch' : ''}`, title: label, 'aria-pressed': String(value === current), vars: values.swatch ? { '--dot': values.swatch(value) } : {}, onclick: () => onPick(value) }, values.swatch ? '' : label)));
     const tool = (label, onclick, disabled = false, extra = '') => el('button', { type: 'button', class: `kit-tool ${extra}`, disabled, onclick }, ...[label].flat());
 
     // Schieberegler mit Plus und Minus. Beim Ziehen bleibt die Werkbank stehen, nur der Baustein ändert sich.
@@ -319,7 +326,7 @@ window.Baukasten = (function () {
         el('div', { class: 'kit-steps' }, ...steps.map(([key, ...values], s) => {
           const t = todo.find(x => x.id === key);
           const detail = detailOf(t, values, stage);
-          return el('span', { class: `kit-step kit-${t.kind || 'tun'}`, 'data-at': `${r}.${s}` }, drawing(icons[key] || []), el('span', {}, t.name), detail ? el('small', {}, detail) : null);
+          return el('span', { class: `kit-step kit-${t.kind || 'tun'}`, 'data-at': `${r}.${s}` }, drawing(icons[key] || []), el('span', {}, t.name), detail ? el('small', {}, dotOf(t, values), detail) : null);
         })));
     }));
   }

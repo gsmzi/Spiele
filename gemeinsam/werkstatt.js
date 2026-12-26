@@ -16,7 +16,9 @@
  *   acts              so viele Durchgänge hat ein gewöhnlicher Auftritt
  *   kit               Bausteine, dazu isProgram und showMinutes, so lange dauern Auftritt und Auszeichnungen etwa;
  *                     gauge(show) liefert beim Auftritt laufend die zweite Zeile, music(data, Sekunde) den Ton;
- *                     isExtra(value) prüft die Einstellung neben dem Programm
+ *                     isExtra(value) prüft die Einstellung neben dem Programm;
+ *                     mit work(robot) zeigen Auszeichnungen und Abschluss sein Werk statt des Roboters
+ *   endActions        Knöpfe am Schluss: [{ label, onclick(Roboter) }]
  *   createRun, createStage, createShow   wie in werkstatt-handy.js
  *   actData(context)  Daten für einen Durchgang: { seconds, … }; geht an alle Geräte
  *   results(sim, data)      Werte je Roboter nach dem Durchgang
@@ -53,7 +55,7 @@ window.Werkstatt = (function () {
       el('div', { class: 'start-actions' }, el('button', { id: 'btn-more', class: 'btn btn-main btn-big' }, 'Weiter trainieren'), el('button', { id: 'btn-end-menu', class: 'btn btn-big' }, 'Zum Menü')));
   }
 
-  function create({ id, page, stages, finale, acts, kit, isExtra, createRun, createStage, createShow, actData, results, award, ticker, sounds }) {
+  function create({ id, page, stages, finale, acts, kit, isExtra, createRun, createStage, createShow, actData, results, award, ticker, sounds, endActions = [] }) {
     build();
     const KEY = { game: `${id}.stand`, settings: `${id}.einstellungen` };
     const settings = Object.assign({ minutes: 10 }, store.get(KEY.settings, {}));
@@ -66,7 +68,7 @@ window.Werkstatt = (function () {
     const history = Basis.createHistory(12);
     const view = createStage($('arena'));
 
-    const isRunning = s => Boolean(s && s.robots && s.phase !== 'ende' && (s.stage > 1 || s.phase !== 'platz' || Object.keys(s.robots).length));
+    const isRunning = s => Boolean(s && s.robots && (s.stage > 1 || s.phase !== 'platz' || Object.keys(s.robots).length));
     let persistTimer = null;
     const persist = (now = false) => {
       clearTimeout(persistTimer);
@@ -161,14 +163,14 @@ window.Werkstatt = (function () {
       enter();
     }
 
-    function enter() {
+    function enter(name = 'game') {
       if (kit.music) play('stille');       // Nach dem Neuladen spielt der Fernseher sonst weiter.
       phones.open();
       openedAt = performance.now();
       setTimeout(() => { if (state.phase === 'platz' && !phones.online) render(); }, SLOW_MS + 100);
       persist(true);
       play('weiter');
-      open('game');
+      open(name);
     }
 
     async function startClicked() {
@@ -185,8 +187,13 @@ window.Werkstatt = (function () {
       }
       const again = phones.open();
       if (!again) state.seats = {};
-      if (state.phase === 'show' || (!again && state.phase !== 'ende')) state.phase = again ? 'werkstatt' : 'platz';
-      enter();
+      const done = again && state.phase === 'ende';
+      if (!done) {
+        // Nach Finale und Abschluss geht es mit der letzten Etappe weiter.
+        state.stage = Math.min(state.stage, stages.length);
+        if (['show', 'ende'].includes(state.phase) || !again) state.phase = again ? 'werkstatt' : 'platz';
+      }
+      enter(done ? 'end' : 'game');
     }
 
     function goTo(phase, update = {}) {
@@ -382,7 +389,7 @@ window.Werkstatt = (function () {
       if (!state || !$('view-start').hidden) return { view: 'start' };
       const robots = (state.phase === 'platz' ? all() : active()).slice(0, NAME_LIMIT).map(({ rid, name, look }) => ({ rid, name, look }));
       const here = state.phase === 'platz' ? present() : null;
-      if (state.phase === 'ende') return { view: 'end', robots: all().slice(0, NAME_LIMIT).map(r => ({ name: r.name, look: r.look, titles: [...new Set(r.titles.map(t => t.name))] })), stars: teamStars() };
+      if (state.phase === 'ende') return { view: 'end', robots: all().slice(0, NAME_LIMIT).map(r => ({ name: r.name, look: r.look, titles: [...new Set(r.titles.map(t => t.name))], ...pieceOf(r) })), stars: teamStars() };
       const [title, text] = announcement();
       return {
         view: 'game', phase: state.phase, stage: state.stage, title, text, news, stars: teamStars(), timer: timer.save(),
@@ -392,7 +399,9 @@ window.Werkstatt = (function () {
         show: show && state.phase === 'show' ? { key: show.key, data: show.data, at: elapsed(), paused: show.paused, over: show.over } : null
       };
     }
-    const pickRobot = rid => ({ robot: state.robots[rid].name, look: state.robots[rid].look });
+    const pieceOf = ({ program, extra }) => (kit.work && program ? { program, extra } : {});
+    const pickRobot = rid => ({ robot: state.robots[rid].name, look: state.robots[rid].look, ...pieceOf(state.robots[rid]) });
+    const portrait = robot => (kit.work && robot.program ? kit.work(robot) : Robbi.portrait(robot.look));
 
     // ==================== ZEICHNEN ====================
     let demo = null;           // Beispiel am Beamer: { stage, run }
@@ -425,7 +434,7 @@ window.Werkstatt = (function () {
       demo = { stage, run: createRun(info.task, info.program, info.extra) };
     }
 
-    const garageNode = ({ name, look, away, titles }) => el('figure', { class: `garage-robot${away ? ' is-away' : ''}` }, Robbi.portrait(look), el('figcaption', { vars: { '--len': Math.max(...name.split('-').map(part => part.length + 1)) } }, name), titles && titles.length ? el('small', {}, titles.length > 1 ? `${titles.length} Titel` : titles[0]) : null);
+    const garageNode = ({ name, away, titles, ...robot }) => el('figure', { class: `garage-robot${away ? ' is-away' : ''}` }, portrait(robot), el('figcaption', { vars: { '--len': Math.max(...name.split('-').map(part => part.length + 1)) } }, name), titles && titles.length ? el('small', {}, titles.length > 1 ? `${titles.length} Titel` : titles[0]) : null);
 
     function renderNews(list) {
       const key = list.join('|');
@@ -465,7 +474,7 @@ window.Werkstatt = (function () {
       $('prizes').hidden = lobby || !now.awards;
       if (now.awards && $('prizes').dataset.key !== JSON.stringify(now.awards)) {
         $('prizes').dataset.key = JSON.stringify(now.awards);
-        $('prizes').replaceChildren(...now.awards.map(a => el('article', { class: 'prize', vars: { '--team': Robbi.colorOf(a.look) } }, Robbi.portrait(a.look), el('h2', {}, a.name), el('strong', {}, a.robot), el('p', {}, a.text))));
+        $('prizes').replaceChildren(...now.awards.map(a => el('article', { class: 'prize', vars: { '--team': Robbi.colorOf(a.look) } }, portrait(a), el('h2', {}, a.name), el('strong', {}, a.robot), el('p', {}, a.text))));
       }
       $('example').hidden = !working;
       if (working && (!demo || demo.stage !== now.stage)) {
@@ -573,6 +582,7 @@ window.Werkstatt = (function () {
     }
 
     // ==================== EREIGNISSE ====================
+    endActions.forEach(({ label, onclick }) => $('btn-end-menu').before(el('button', { class: 'btn btn-big', onclick: () => onclick(all()) }, label)));
     $('btn-start').addEventListener('click', startClicked);
     $('btn-resume').addEventListener('click', resume);
     $('btn-undo').addEventListener('click', undo);

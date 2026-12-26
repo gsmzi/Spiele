@@ -15,7 +15,9 @@
  *   createStage(root)   Zeichenfläche mit draw(run), drawShow(show, rid) und watch(run) → [Regel, Befehl]
  *   createShow(data)    der gemeinsame Auftritt: { t, step(), … }
  *   story(result)       eigenes Ergebnis als Zeilen
- *   extra               { value, isValid, render(box, value, stage, onChange) }: Einstellung neben dem Programm
+ *   extra               { value, render(box, value, stage, onChange, own) }: Einstellung neben dem Programm;
+ *                       own: Gerade ist das eigene Werk dran, keine Übung
+ * Ein Versuch mit quiet endet ohne Meldung, sein Ergebnis bleibt einfach stehen.
  */
 window.WerkstattHandy = (function () {
   'use strict';
@@ -174,14 +176,22 @@ window.WerkstattHandy = (function () {
       tipAt = 0;
       if (kit.own) editor.load(programNow());
       renderSlots();
+      renderExtra();
       renderTask();
       renderPreview();
+    }
+
+    function renderExtra() {
+      if (extra) extra.render($('extra'), mine.extra, stageNow(), value => { mine.extra = value; mine.changes++; stopRun(); save(); render(); renderPreview(); }, isOwn());
     }
 
     // Vor dem Start steht alles an seinem Platz.
     function renderPreview() {
       $('verdict').hidden = true;
-      if (!run && !$('shop').hidden) stageView.draw(createRun(current, programNow(), mine.extra), true);
+      if (run || $('shop').hidden) return;
+      const idle = createRun(current, programNow(), mine.extra);
+      stageView.draw(idle, true);
+      renderParts(idle);
     }
 
     function startRun() {
@@ -245,6 +255,11 @@ window.WerkstattHandy = (function () {
     function finishRun() {
       const { won, state } = run;
       run.over = true;
+      if (run.quiet) {
+        cancelAnimationFrame(frame);
+        editor.setActive(-1, -1);
+        return renderTask();
+      }
       const time = timeText();
       const timeNode = () => (time ? el('p', { class: 'verdict-time' }, time) : null);
       cancelAnimationFrame(frame);
@@ -276,9 +291,8 @@ window.WerkstattHandy = (function () {
       renderHead();
     }
 
-    function renderParts() {
-      const parts = run ? run.parts() : createRun(current, programNow(), mine.extra).parts();
-      $('task-parts').textContent = parts.map(([name, have, goal]) => (goal ? `${have} von ${goal} ${name}` : `${have} ${name}`)).join(' · ');
+    function renderParts(from = run || createRun(current, programNow(), mine.extra)) {
+      $('task-parts').textContent = from.parts().map(([name, have, goal]) => (goal ? `${have} von ${goal} ${name}` : `${have} ${name}`)).join(' · ');
     }
 
     function renderTask() {
@@ -343,6 +357,9 @@ window.WerkstattHandy = (function () {
     }
 
     // ==================== ANSICHTEN ====================
+    // Mit kit.work steht für den Roboter sein Werk, sobald es eins gibt.
+    const portrait = () => (kit.work && kit.sizeOf(forShow()) ? kit.work({ program: forShow(), extra: mine.extra }) : Robbi.portrait(mine.look));
+
     function open(id) {
       ['wait', 'pick', 'look'].forEach(name => { $(name).hidden = name !== id; });
       $('lobby').hidden = id === 'shop';
@@ -403,14 +420,14 @@ window.WerkstattHandy = (function () {
       if (view.phase === 'ende') return wait('Geschafft!', '', [certificate()]);
       if (view.phase === 'preise') {
         stopRun();
-        return wait(view.prize ? view.prize.name : 'Gut gemacht!', view.prize ? view.prize.text : 'So lief es bei dir:', [Robbi.portrait(mine.look), el('ul', { class: 'story' }, ...(view.result ? story(view.result) : []).map(line => el('li', {}, line)))]);
+        return wait(view.prize ? view.prize.name : 'Gut gemacht!', view.prize ? view.prize.text : 'So lief es bei dir:', [portrait(), el('ul', { class: 'story' }, ...(view.result ? story(view.result) : []).map(line => el('li', {}, line)))]);
       }
       open('shop');
       const showing = view.phase === 'show';
       document.body.classList.toggle('is-show', showing);
       renderHead();
       editor.setStage(stageNow());
-      if (extra) extra.render($('extra'), mine.extra, stageNow(), value => { mine.extra = value; mine.changes++; stopRun(); save(); render(); renderPreview(); });
+      renderExtra();
       if (showing) {
         stopRun();
         $('verdict').hidden = true;
@@ -425,7 +442,7 @@ window.WerkstattHandy = (function () {
 
     function certificate() {
       const { titles = [] } = view;
-      return el('div', { class: 'certificate' }, Robbi.portrait(mine.look), el('strong', { class: 'own-name' }, view.name), el('p', {}, `${total() === 1 ? '1 Stern' : `${total()} Sterne`} im Training, ${mine.changes === 1 ? '1 Änderung' : `${mine.changes} Änderungen`} am Programm.`),
+      return el('div', { class: 'certificate' }, portrait(), el('strong', { class: 'own-name' }, view.name), el('p', {}, `${total() === 1 ? '1 Stern' : `${total()} Sterne`} im Training, ${mine.changes === 1 ? '1 Änderung' : `${mine.changes} Änderungen`} am Programm.`),
         titles.length ? el('p', {}, `Ausgezeichnet als ${Basis.listNames(titles)}.`) : null);
     }
 

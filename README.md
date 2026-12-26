@@ -18,6 +18,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Bei den
 | Robo-Sumo | [`robosumo/`](robosumo/) | spielbar |
 | Roboter-Disko | [`robodisko/`](robodisko/) | spielbar |
 | Linienflitzer | [`linienflitzer/`](linienflitzer/) | spielbar |
+| Zeichenroboter | [`zeichenroboter/`](zeichenroboter/) | spielbar |
 
 Die Startseite ist in drei Bereiche gegliedert: Quiz und Raten, Mit Handys und Tablets, Roboter programmieren. Mit `#quiz`, `#geraete` oder `#roboter` hinter der Adresse öffnet sich gleich der passende.
 
@@ -239,6 +240,19 @@ Jedes Kind bringt seinem Roboter bei, einer schwarzen Linie zu folgen, und stell
 - **Rennen:** erst auf der Strecke, die alle üben konnten, dann auf einer unbekannten. Gezählt werden die Meter aller zusammen.
 - **Passt zu** Fahrrobotern mit Spur- oder Farbsensor: Regeln und Regler lassen sich fast genauso auf das echte Modell übertragen.
 - **Prüfen:** Strecken in [`linienflitzer/strecken.js`](linienflitzer/strecken.js), Fahrphysik in [`linienflitzer/fahrt.js`](linienflitzer/fahrt.js), Aufgaben in [`linienflitzer/aufgaben.js`](linienflitzer/aufgaben.js). Nach Änderungen `node werkzeuge/linien-pruefen.mjs` ausführen.
+
+Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind wie bei Robo-Sumo.
+
+## Roboter-Werkstatt: Zeichenroboter
+
+Jedes Kind programmiert einen Roboter mit Stift: erst einfache Figuren, dann Schleifen in Schleifen, am Ende eigene Mandalas.
+
+- **Etappen:** Stift an (vorwärts und drehen), noch einmal (Figur A wiederholen), Muster im Kreis (Bögen und Figur in Figur), größer und kleiner (Figuren wachsen lassen, Stift heben), die Mandala-Maschine (viele Arme, auf Wunsch gespiegelt).
+- **Mein Bild und Übung:** Beim eigenen Bild ist jede Änderung sofort zu sehen. In den Übungen wird eine Vorlage nachgezeichnet: ein Stern für alle Linien, einer für sauberes Zeichnen, einer für wenige Bausteine.
+- **Ausstellung:** Alle Roboter malen gleichzeitig, dann hängt jedes Bild einmal groß vorn. Im Finale kommen die Vernissage und ein Gemeinschaftsbild, in dem alle Zeichnungen nach Farben im Kreis liegen.
+- **Drucken:** Am Schluss gibt es zwei Knöpfe: alle Bilder mit Namen (sechs je Seite) oder das Gemeinschaftsbild als Poster. Der Druckdialog kann auch als PDF speichern.
+- **Passt zu** Zeichenrobotern und Plottern: Ein Schritt entspricht einem Millimeter, die Programme lassen sich fast genauso übertragen.
+- **Prüfen:** Zeichenlogik in [`zeichenroboter/zeichnung.js`](zeichenroboter/zeichnung.js), Vorlagen in [`zeichenroboter/aufgaben.js`](zeichenroboter/aufgaben.js). Nach Änderungen `node werkzeuge/zeichen-pruefen.mjs` ausführen.
 
 Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind wie bei Robo-Sumo.
 

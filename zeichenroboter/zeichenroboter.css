@@ -1,0 +1,37 @@
+/* Zeichenroboter: warmes Atelierblau mit weißen Blättern */
+:root {
+  --bg: #24407a;
+  --panel: #32539a;
+  --panel-deep: #182c58;
+  --line: #7f9ddb;
+  --ink: #fff;
+  --ink-soft: #d9e4ff;
+  --main: #ffcf3f;
+  --main-ink: #161616;
+  --alert: #ffc2b3;
+  --desk: #182c58;
+  --paper: #fff;
+  --guide: #d7deec;
+  --frame: #0e1c3b;
+  --desk-label: #fff;
+  --desk-me: #ffcf3f;
+}
+.arena .ring, .shop-stage .ring { border-radius: 14px; }
+/* Statt des Roboters zeigen Auszeichnungen und Abschluss sein Bild. */
+.robbi.piece, .garage .garage-robot .robbi.piece { width: 100%; max-width: 100%; object-fit: contain; }
+
+#print { display: none; }
+@page { margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  body > :not(#print) { display: none !important; }
+  #print { display: block; font-family: var(--font); }
+  .print-page { display: grid; grid-template: repeat(3, 1fr) / 1fr 1fr; gap: 6mm; height: 262mm; break-after: page; }
+  .print-page:last-child { break-after: auto; }
+  .print-page figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; min-height: 0; margin: 0; }
+  .print-page svg { width: 100%; height: 100%; }
+  .print-page figcaption { display: grid; gap: 1mm; font-size: 11pt; text-align: center; }
+  .print-page figcaption span { font-size: 9pt; }
+  .print-page.is-poster { grid-template: auto minmax(0, 1fr) auto / 1fr; justify-items: center; text-align: center; }
+  .print-page.is-poster h1 { color: #000; font-size: 26pt; }
+}
