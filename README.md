@@ -8,6 +8,8 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Bei den
 
 | Spiel | Ordner | Stand |
 |---|---|---|
+| Riskier was! (mit Fragen-Werkstatt) | [`riskierwas/`](riskierwas/) | spielbar |
+| Dalli Klick | [`dalliklick/`](dalliklick/) | spielbar |
 | Wellenlänge | [`wellenlaenge/`](wellenlaenge/) | spielbar |
 | Schätz-Duell (mit „Mehr oder weniger?“) | [`schaetzduell/`](schaetzduell/) | spielbar |
 | Familienduell (mit „Herdentrieb“ und Umfrage-Werkstatt) | [`familienduell/`](familienduell/) | spielbar |
@@ -37,13 +39,58 @@ Alle Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Han
 2. Ein Spiel aussuchen. Das schaltet Vollbild und Ton ein und zeigt den QR-Code.
 3. Den QR-Code mit der Handykamera scannen, auf dem Handy die Zahl der Teams wählen und das Spiel starten.
 
-- **Nur auf dem Handy zu sehen:** die Zielzone bei Wellenlänge (das Handy geht an die Person mit dem Hinweis) und die Antworten beim Familienduell. Wer dort selbst mitraten will, tippt auf „Antworten verdecken“ und lässt das Spiel die Antworten prüfen.
+- **Nur auf dem Handy zu sehen:** die Lösung bei Dalli Klick, die Zielzone bei Wellenlänge (das Handy geht an die Person mit dem Hinweis) und die Antworten beim Familienduell. Wer selbst mitraten will, tippt bei Dalli Klick auf die Lösung und beim Familienduell auf „Antworten verdecken“.
 - **Spiel wechseln:** auf dem Handy „Menü“ und „Alle Spiele“, der Fernseher zieht mit. Umgekehrt geht es am Fernseher mit der Zurück-Taste.
 - **Verbindung weg:** Das Handy verbindet sich von selbst neu, sonst zeigt der Fernseher wieder den QR-Code. Nach „Trennen“ läuft das Spiel auf dem Handy weiter. Es steuert immer das Handy, das zuletzt gescannt hat.
 - **Nur online:** Das Handy muss die Seite öffnen können. Per Doppelklick geöffnet läuft nur „Ein Rechner für alles“.
 - **Veröffentlichen:** GitHub Pages übernimmt jeden Push auf `main` nach etwa einer Minute.
 - **Roboter-Spiele:** In großen Gruppen ist die [Leitung auf dem Handy](#leitung-auf-dem-handy) die bessere Wahl, dort hängt das Spiel nicht am Handy.
 - **Technik:** Zwischen den Geräten vermitteln zwei öffentliche MQTT-Dienste gleichzeitig (HiveMQ und EMQX, Liste in [`gemeinsam/funk.js`](gemeinsam/funk.js)). Alles ist Ende-zu-Ende verschlüsselt, der Schlüssel steht nur im QR-Code. Beide Dienste sind für Tests gedacht und garantieren keine Verfügbarkeit. Gebraucht werden Internet und die Ports 8884 oder 8084, die in Schul- und Firmennetzen gesperrt sein können.
+
+## Riskier was!
+
+Zu jeder Frage gehören 16 Antworten, richtige und falsche durcheinander. Das Team, das dran ist, deckt eine nach der anderen auf: Die erste richtige bringt 50 Punkte, jede weitere 50 mehr als die davor. Bei einer falschen sind alle Punkte aus diesem Zug weg. Wer rechtzeitig sichert, behält sie, und das nächste Team spielt um den höheren Wert.
+
+- **Ende einer Frage:** Sind nur noch richtige oder nur noch falsche Antworten übrig, deckt das Spiel den Rest auf. Was gerade auf dem Spiel steht, zählt. „Auflösen“ beendet eine Frage früher.
+- **Fragen:** 200 in acht Fächern und drei Schwierigkeiten (leicht etwa ab 10 Jahren, mittel ab 13, schwer ab 16). Zu vielen Antworten erscheint nach dem Aufdecken eine Anmerkung. Sie stehen in [`riskierwas/fragen.js`](riskierwas/fragen.js). Nach Änderungen `node werkzeuge/riskier-pruefen.mjs` ausführen.
+- **Fragen-Werkstatt:** Im Startmenü lassen sich alle Fragen ansehen, durchsuchen, ausschalten und ändern. Eigene Fragen tippt oder fügt man als Text ein, auch mehrere auf einmal: oben die Frage, darunter je Zeile eine Antwort, richtige mit `+`, falsche mit `-`. Nach einem senkrechten Strich steht die Anmerkung, z. B. `+ Schnabeltier | obwohl es ein Säugetier ist`. Am schönsten sind 16 Antworten, vier reichen. Alles bleibt in diesem Browser gespeichert; mit „In Datei sichern“ und „Aus Datei laden“ kommt es auf einen anderen Rechner.
+- **Erst markieren:** Der erste Klick markiert eine Antwort nur, erst der zweite deckt sie auf. Gut für die Spannung und gegen Fehlklicks.
+- **Punkteverfall:** Auf Wunsch sinkt der Wert der nächsten richtigen Antwort alle paar Sekunden um ein Zehntel.
+- **Frühere Fassung:** Eigene und geänderte Fragen aus dem Repository „RiskierWas“ übernimmt das Spiel beim ersten Öffnen von selbst, wenn sie im selben Browser gespeichert sind. Dort gesicherte Dateien lassen sich in der Werkstatt laden.
+- **Danke** an Thommes Volz: Das Spiel geht auf seine Excel-Vorlage mit vielen der Fragen zurück.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | Punkte sichern oder weitergeben, am Ende nächste Frage; ist eine Antwort markiert: aufdecken |
+| → | Auflösen, dann nächste Frage |
+| ← / Rücktaste / Strg+Z | letzten Schritt zurücknehmen |
+| Esc | Markierung aufheben |
+| T oder P | Punkteverfall anhalten oder weiterlaufen lassen |
+| F / M | Vollbild / Ton |
+
+## Dalli Klick
+
+Ein Bild kommt Schritt für Schritt zum Vorschein, und alle Teams rufen, was sie erkennen. Wer zuerst richtig liegt, bekommt die Punkte: 20 am Anfang, mit jedem Schritt weniger, für das ganze Bild noch 1.
+
+- **Punkte geben:** auf „+14“ beim Team klicken oder die Zahl davor drücken. Dann erscheinen Bild und Lösung. War es doch falsch, deckt `Strg+Z` das Bild wieder zu.
+- **Lösung:** steht im Laptop-Fenster, im Spiel oben rechts. Das Fenster auf dem Laptop lassen, das Spiel auf den Beamer ziehen (Windows+P → „Erweitern“). Dort lassen sich auch alle Lösungen des Spiels ausdrucken. Mit Fernseher und Handy steht die Lösung auf dem Handy.
+- **Aufdeckarten:** Kacheln, Spirale, Tortenstücke, Herauszoomen, Unschärfe. Sind mehrere ausgewählt, wird für jedes Bild eine ausgelost.
+- **Von selbst aufdecken:** alle zwei bis acht Sekunden ein Schritt, „Anhalten“ macht eine Pause.
+- **Bilder:** 120 in sechs Themen. Unter „Bilder ansehen und abwählen“ lassen sich einzelne ausschließen. Im selben Spiel kommt kein Bild zweimal, und auch danach kommen erst alle anderen dran.
+- **Eigene Bilder:** im Startmenü auswählen und die Lösung dazuschreiben. Sie bleiben in diesem Browser und werden nirgends hochgeladen. Steuert ein Handy den Fernseher, schickt es ihm das gerade gespielte Bild verschlüsselt.
+- **Handy auf den Fernseher spiegeln:** geht auch ohne QR-Code. Das Spiel auf dem Handy öffnen, den Bildschirm spiegeln und das Handy quer halten. Ein Tipp aufs Bild deckt auf.
+- **Neue Bilder für alle:** quadratisch und als WebP nach [`dalliklick/bilder/`](dalliklick/bilder/) legen, eine Zeile in [`dalliklick/bilder.js`](dalliklick/bilder.js) ergänzen und `node werkzeuge/bilder-pruefen.mjs` ausführen.
+
+| Taste | Wirkung |
+|---|---|
+| Leertaste, Enter, Bild↓ | aufdecken, nach der Lösung nächstes Bild |
+| 1 bis 6 | Punkte an dieses Team (auch im Laptop-Fenster) |
+| L | auflösen, ohne Punkte zu vergeben |
+| N | nächstes Bild |
+| R | dieses Bild neu zudecken |
+| T oder P | Aufdecken von selbst anhalten oder weiterlaufen lassen |
+| ← / Rücktaste / Strg+Z | letzten Schritt zurücknehmen |
+| F / M | Vollbild / Ton |
 
 ## Wellenlänge
 

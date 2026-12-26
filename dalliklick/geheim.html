@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laptop-Fenster – Dalli Klick</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../gemeinsam/basis.css">
+  <link rel="stylesheet" href="dalliklick.css">
+  <link rel="stylesheet" href="../gemeinsam/designs.css">
+  <script src="../gemeinsam/design.js"></script>
+  <style>
+    .desk { display: grid; align-content: start; gap: 16px; max-width: 1100px; margin: 0 auto; padding: 18px 22px; }
+    .desk-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 22px; }
+    .desk-top img { width: min(34vw, 300px); max-height: 46vh; border-radius: 12px; object-fit: contain; }
+    .desk h1 { font-size: clamp(1.9rem, 5vw, 3.4rem); overflow-wrap: anywhere; }
+    .desk-facts { margin-top: 8px; font-size: 1.15rem; font-weight: 600; }
+    .desk-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+    .desk-team { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--team); color: #161616; font-size: 1.1rem; font-weight: 700; text-align: left; }
+    .desk-team:disabled { opacity: 0.55; cursor: default; }
+    .desk-team.is-first { opacity: 1; outline: 4px solid var(--ink); }
+    .desk-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .desk .actions { justify-content: flex-start; }
+    .desk details { margin: 0; }
+    .desk-list { columns: 3 200px; margin: 10px 0; padding-left: 1.6em; }
+    .desk-list li { break-inside: avoid; }
+    .desk-list .is-now { font-weight: 700; }
+    @media print {
+      html, body { background: #fff; color: #000; }
+      .desk > :not(details), .desk summary, .desk .btn { display: none; }
+      .desk-list { color: #000; font: 13pt/1.6 "Segoe UI", system-ui, sans-serif; }
+    }
+  </style>
+</head>
+<body>
+  <main class="desk">
+    <div class="desk-top">
+      <img id="image" alt="" hidden>
+      <div>
+        <p id="round" class="round-info"></p>
+        <h1 id="title"></h1>
+        <p id="note" class="hint"></p>
+        <p id="facts" class="desk-facts"></p>
+      </div>
+    </div>
+    <div id="teams" class="desk-teams"></div>
+    <div class="actions">
+      <button id="undo" class="btn btn-big">Rückgängig</button>
+      <button id="halt" class="btn btn-big"></button>
+      <button id="solve" class="btn btn-big">Auflösen</button>
+      <button id="next" class="btn btn-main btn-big"></button>
+    </div>
+    <details id="all" hidden>
+      <summary>Alle Lösungen dieses Spiels</summary>
+      <ol id="list" class="desk-list"></ol>
+      <button id="print" class="btn btn-small">Liste drucken</button>
+    </details>
+    <p id="foot" class="hint"></p>
+  </main>
+
+  <script src="../gemeinsam/basis.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const { el } = Basis;
+      const $ = id => document.getElementById(id);
+      let game = null;
+      let connected = false;
+
+      function render() {
+        const ready = Boolean(connected && game);
+        for (const id of ['teams', 'undo', 'halt', 'solve', 'next', 'all', 'image']) $(id).hidden = !ready;
+        $('foot').textContent = ready ? 'Bei wem es zuerst stimmt, das Team anklicken oder seine Zahl drücken. Die Leertaste deckt auf.'
+          : 'Dieses Fenster gehört auf den Laptop, nicht auf den Beamer. Dafür den Bildschirm mit Windows+P auf „Erweitern“ stellen.';
+        $('title').textContent = ready ? game.name : 'Laptop-Fenster';
+        $('note').textContent = ready ? game.note : connected ? 'Gerade läuft kein Spiel.' : 'Keine Verbindung zum Spiel. Bitte dieses Fenster aus dem Spiel heraus öffnen.';
+        $('round').textContent = ready ? `Bild ${game.round} von ${game.rounds}` : '';
+        $('facts').textContent = !ready ? '' : game.solved ? 'Aufgelöst'
+          : `Schritt ${game.step} von ${game.steps}, ${game.points === 1 ? '1 Punkt' : `${game.points} Punkte`}`;
+        if (!ready) return;
+        if (game.image) $('image').src = game.image;
+        $('image').hidden = !game.image;
+        $('teams').replaceChildren(...game.teams.map(({ name, color, score }, i) => el('button', {
+          class: 'desk-team' + (game.gain && game.gain.team === i ? ' is-first' : ''), vars: { '--team': color }, disabled: game.solved, onclick: () => link.send({ type: 'award', index: i })
+        }, el('kbd', {}, String(i + 1)), el('span', {}, name), el('span', {}, String(score)))));
+        $('undo').disabled = !game.canUndo;
+        $('solve').hidden = game.solved;
+        $('halt').hidden = !game.auto;
+        $('halt').textContent = game.auto;
+        $('next').textContent = game.main;
+        $('list').replaceChildren(...game.names.map((name, i) => el('li', { class: i + 1 === game.round ? 'is-now' : '' }, name)));
+      }
+
+      const link = Basis.createClientLink('dalliklick-geheim', next => {
+        if (JSON.stringify(next) === JSON.stringify(game)) return;   // sonst verliert ein Knopf jede Sekunde den Fokus
+        game = next;
+        render();
+      }, value => {
+        if (value === connected) return;
+        connected = value;
+        render();
+      });
+
+      for (const id of ['undo', 'halt', 'solve', 'next']) $(id).addEventListener('click', () => link.send({ type: id }));
+      $('print').addEventListener('click', () => window.print());
+
+      Basis.bindTools();
+      Basis.bindGameKeys({
+        active: () => Boolean(connected && game),
+        primary: () => link.send({ type: 'next' }),
+        undo: () => link.send({ type: 'undo' }),
+        onKey(e) {
+          const key = e.key.toLowerCase();
+          if (/^[1-6]$/.test(key)) link.send({ type: 'award', index: key - 1 });
+          else if (key === 'l') link.send({ type: 'solve' });
+          else if (key === 'p' || key === 't') link.send({ type: 'halt' });
+          else return false;
+          return true;
+        }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

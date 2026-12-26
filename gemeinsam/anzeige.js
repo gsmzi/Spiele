@@ -227,7 +227,9 @@
   }
 
   window.addEventListener('message', e => {
-    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data || e.data.kind !== 'ready') return;
+    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data) return;
+    if (e.data.kind === 'ask' && room) room.send({ type: 'ask', name: e.data.name, value: e.data.value });
+    if (e.data.kind !== 'ready') return;
     frameReady = true;
     render();
   });

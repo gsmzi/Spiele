@@ -1,0 +1,154 @@
+/* Riskier was!: helle Karten auf Filzgrün wie an einem Spieltisch */
+:root {
+  --bg: #0c4a33;
+  --panel: #15603f;
+  --panel-deep: #07301f;
+  --line: #4b9372;
+  --ink: #fff6e2;
+  --ink-soft: #c3e2d2;
+  --main-ink: #0a2a1c;
+  --ans: #fff6e2;            /* verdeckte Antwort: Fläche, Schrift, Nummer */
+  --ans-ink: #0a2a1c;
+  --ans-soft: #6f8577;
+  --ans-mark: #ffd658;       /* markiert, richtig, falsch: jeweils Fläche und Schrift */
+  --ans-mark-ink: #0a2a1c;
+  --ans-right: #93e283;
+  --ans-right-ink: #0a2a1c;
+  --ans-wrong: #c8303c;
+  --ans-wrong-ink: #fff;
+  --ans-rest-right: #5da874; /* am Ende von selbst aufgedeckt: gedämpfter, damit zu sehen bleibt, was die Teams gefunden haben */
+  --ans-rest-right-ink: #06170f;
+  --ans-rest-wrong: #7c2c36;
+  --ans-rest-wrong-ink: #ffe3e3;
+  --ans-round: 10px;
+}
+
+/* ==================== SPIEL ==================== */
+.stage { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+.announce h1 { max-width: 38em; margin: 0 auto; color: var(--ink); font-size: clamp(1.4rem, min(3vw, 5vh), 3.4rem); }
+.announce p { font-size: clamp(1rem, min(1.7vw, 2.8vh), 1.8rem); }
+html:not([data-design]) .announce strong { color: var(--team); }
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(5px, 1vh, 13px) clamp(6px, 0.8vw, 16px);
+  min-height: 0;
+}
+.answer {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px clamp(25px, 2.4vw, 46px);
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: var(--ans-round);
+  background: var(--ans);
+  color: var(--ans-ink);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  contain: layout paint;
+}
+.answer:disabled { cursor: default; }
+.answer:hover:not(:disabled) { border-color: var(--ans-mark); }
+.answer.is-marked { background: var(--ans-mark); color: var(--ans-mark-ink); }
+.answer-body { display: block; width: 100%; hyphens: manual; }
+.answer small { display: block; margin-top: 0.25em; font-size: 0.68em; font-weight: 600; line-height: 1.15; }
+.answers.is-measuring small { display: none; }
+.answer.is-right { background: var(--ans-right); color: var(--ans-right-ink); }
+.answer.is-wrong { background: var(--ans-wrong); color: var(--ans-wrong-ink); }
+.answer.is-late.is-right { background: var(--ans-rest-right); color: var(--ans-rest-right-ink); }
+.answer.is-late.is-wrong { background: var(--ans-rest-wrong); color: var(--ans-rest-wrong-ink); }
+.answer.is-new { animation: turn-over 0.4s cubic-bezier(0.3, 0, 0.3, 1.25) backwards; }
+.answer.is-late.is-new { animation-delay: calc(0.35s + var(--order) * 45ms); }
+@keyframes turn-over { from { transform: perspective(900px) rotateX(-90deg); } }
+
+/* Nummer zum Rufen („Die Sieben!“), nach dem Aufdecken ein Haken oder Kreuz */
+.answer-number, .answer > .sign { position: absolute; top: 0.5em; left: 0.55em; font-size: clamp(0.8rem, min(1.25vw, 2.2vh), 1.6rem); line-height: 1; }
+.answer-number { color: var(--ans-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+.answer.is-marked .answer-number { color: inherit; }
+.sign { display: inline-block; width: 1em; height: 1em; background: currentColor; clip-path: polygon(16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%, 0 16%); }
+.sign.is-right { clip-path: polygon(12% 46%, 38% 70%, 88% 12%, 100% 26%, 39% 98%, 0 60%); }
+
+/* ==================== EINSATZ UND KNÖPFE ==================== */
+.console { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+.stakes { display: flex; gap: clamp(8px, 1vw, 20px); }
+.stake { position: relative; display: grid; gap: 1px; min-width: 6.6em; padding: 5px 14px 7px; overflow: hidden; border-radius: 10px; background: var(--panel-deep); font-size: clamp(0.85rem, min(1.15vw, 1.9vh), 1.25rem); line-height: 1.15; }
+.stake > span { color: var(--ink-soft); white-space: nowrap; }
+.stake strong { font-size: 1.75em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stake[data-stake="value"] strong { color: var(--main); }
+.stake .sign { width: 0.72em; height: 0.72em; margin-right: 0.18em; color: var(--ink-soft); }
+.stake .sign:not(.is-right) { margin-left: 0.45em; }
+/* Punkteverfall: Der Balken läuft leer, dann sinkt der Wert. */
+.is-decaying .stake[data-stake="value"]::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: var(--main); transform: scaleX(var(--time, 1)); transform-origin: left; transition: transform 0.2s linear; }
+.stage[data-phase="fertig"] .stakes { visibility: hidden; }
+.console .actions { flex: 1 1 auto; justify-content: flex-end; }
+
+/* ==================== FRAGEN-WERKSTATT ==================== */
+#view-pool { padding-bottom: 28px; }
+.pool-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.pool-head h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); }
+.pool-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pool-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr); align-items: start; gap: 20px; margin-top: 20px; }
+.pool-grid > .block { display: grid; gap: 12px; }
+#pool-new { justify-self: start; }
+.pool-list { display: grid; align-content: start; gap: 6px; max-height: max(320px, 100vh - 420px); max-height: max(320px, 100dvh - 420px); padding-right: 6px; overflow-y: auto; }
+.pool-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.pool-all { display: flex; }
+.pool-all .hint { flex: 1; margin: 0; }
+.pool-item { display: grid; padding: 6px 12px; border: 2px solid transparent; border-radius: 10px; background: var(--panel-deep); text-align: left; }
+.pool-item:hover { border-color: var(--ink-soft); }
+.pool-item[aria-pressed="true"] { border-color: var(--main); }
+.pool-item strong { line-height: 1.25; overflow-wrap: anywhere; }
+.pool-item .hint { font-size: 0.85rem; }
+.pool-row.is-off .pool-item { opacity: 0.55; }
+.pool-switch { position: relative; width: 44px; height: 26px; padding: 0; border: 2px solid var(--line); border-radius: 999px; background: transparent; }
+.pool-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink-soft); }
+.pool-switch[aria-checked="true"] { border-color: var(--main); background: var(--main); }
+.pool-switch[aria-checked="true"]::before { left: 21px; background: var(--choice-ink, var(--main-ink)); }
+#pool-detail .hint { margin: 0; }
+#pool-source { font-size: 1rem; line-height: 1.5; resize: vertical; }
+.pool-facts { display: grid; gap: 8px; }
+.pool-problem { color: var(--main); font-weight: 600; }
+.pool-status { position: sticky; bottom: 0; min-height: 1.5em; margin-top: 10px; padding: 6px 0; background: var(--bg); color: var(--main); font-weight: 600; }
+
+/* ==================== FERNSEHER UND HANDY ==================== */
+.is-display .console { justify-content: center; }
+.is-display .console .actions { display: none; }
+.is-display .stake { font-size: clamp(0.95rem, min(1.4vw, 2.6vh), 1.7rem); }
+
+/* Auf dem Handy eine Liste zum Antippen in derselben Reihenfolge wie am großen Bildschirm, darüber der Einsatz */
+html.is-remote .console { display: contents; }
+html.is-remote .answers { order: 1; }
+html.is-remote .actions { order: 2; }
+html.is-remote .scoreboard { order: 3; }
+html.is-remote .stage[data-phase="fertig"] .stakes { display: none; }
+.is-remote .answers { --list: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(54px, auto); gap: 7px; }
+.is-remote .answer { padding: 6px 8px 6px 26px; font-size: 1.02rem; line-height: 1.18; text-align: left; }
+.is-remote .answer-body { overflow-wrap: anywhere; hyphens: auto; }
+.is-remote :is(.answer-number, .answer > .sign) { top: 50%; left: 7px; font-size: 0.85rem; transform: translateY(-50%); }
+.is-remote .stakes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.is-remote .stake { min-width: 0; padding: 5px 9px 7px; font-size: 0.82rem; }
+
+@media (max-width: 720px) {
+  html:not(.is-display) .stage { grid-template-rows: none; }
+  html:not(.is-display) .answers { --list: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(54px, auto); gap: 7px; }
+  html:not(.is-display) .answer { padding: 6px 8px 6px 26px; font-size: 1.02rem; line-height: 1.18; text-align: left; }
+  html:not(.is-display) .answer-body { overflow-wrap: anywhere; hyphens: auto; }
+  html:not(.is-display) :is(.answer-number, .answer > .sign) { top: 50%; left: 7px; font-size: 0.85rem; transform: translateY(-50%); }
+  html:not(.is-display) .console { display: contents; }
+  html:not(.is-display) .answers { order: 1; }
+  html:not(.is-display) .actions { order: 2; }
+  html:not(.is-display) .scoreboard { order: 3; }
+  html:not(.is-display) .stage[data-phase="fertig"] .stakes { display: none; }
+  html:not(.is-display, .is-remote) .actions { --edge: var(--px, clamp(14px, 2vw, 32px)); position: sticky; bottom: 0; z-index: 3; margin-inline: calc(-1 * var(--edge)); padding: 10px var(--edge); background: var(--bg); }
+  html:not(.is-display, .is-remote) .actions .btn { flex: 1 1 auto; padding-inline: 0.8em; }
+  html:not(.is-display) .stakes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  html:not(.is-display) .stake { min-width: 0; padding: 5px 9px 7px; font-size: 0.82rem; }
+  .pool-grid { grid-template-columns: minmax(0, 1fr); }
+  .pool-list { max-height: 44vh; }
+}

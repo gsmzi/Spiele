@@ -1,0 +1,183 @@
+/* Dalli Klick: ruhiges Graphit, damit die Bilder leuchten; das Bild links, alles andere daneben */
+:root {
+  --bg: #1f232b;
+  --panel: #2f3541;
+  --panel-deep: #14171d;
+  --line: #59637a;
+  --ink: #fff6e2;
+  --ink-soft: #c1c9d8;
+  --main-ink: #1f232b;
+  --veil: #343b49;           /* verdeckte Fläche und ihre Fugen */
+  --veil-line: #1f232b;
+  --photo-round: 14;         /* Pixel */
+  --fit: 170;                /* gleicht aus, wie breit die Schrift läuft: Schriftgröße = Platz × fit / Textbreite */
+}
+
+/* ==================== START ==================== */
+.own-list { display: grid; gap: 8px; margin-top: 10px; }
+.own-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.own-item img { width: 64px; height: 48px; border-radius: 6px; object-fit: cover; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: 60vh; padding-right: 6px; overflow-y: auto; }
+.gallery-item { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 4px; border: 3px solid var(--main); border-radius: 8px; background: transparent; font-size: 0.8rem; font-weight: 600; line-height: 1.15; }
+.gallery-item img { width: 100%; aspect-ratio: 1; border-radius: 4px; background: var(--panel-deep); object-fit: cover; }
+.gallery-item span { overflow-wrap: anywhere; hyphens: auto; }
+.gallery-item[aria-pressed="false"] { border-color: transparent; opacity: 0.4; }
+details h2 { margin-top: 14px; }
+
+/* ==================== SPIEL ==================== */
+/* Das Bild nimmt die ganze Höhe, die Spalte daneben den Rest. --ratio: Seitenverhältnis des Bildes */
+.stage {
+  --bar: 38px;
+  grid-template: auto minmax(0, 1fr) / minmax(0, calc((100vh - var(--bar) - 3.6vh - 18px) * var(--ratio, 1))) minmax(clamp(260px, 30vw, 640px), 1fr);
+  column-gap: clamp(16px, 2.2vw, 44px);
+}
+.bar { grid-column: 1 / -1; min-height: var(--bar); }
+.btn.is-connected { border-color: var(--main); color: var(--main); }
+.board { position: relative; min-width: 0; min-height: 0; }
+.photo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage[data-phase="raten"] .photo { cursor: pointer; }
+.photo-info { position: absolute; inset: 0; display: grid; place-items: center; padding: 1em; color: var(--ink-soft); font-size: 1.3rem; text-align: center; pointer-events: none; }
+.photo-info:empty { display: none; }
+
+.flank { display: flex; flex-direction: column; gap: clamp(8px, 1.8vh, 24px); min-width: 0; min-height: 0; container-type: inline-size; }
+.flank > :not(.scoreboard) { flex: none; }
+.flank .announce { text-align: left; }
+.flank .announce h1 { font-size: min(clamp(1.8rem, 7.4vh, 5rem), calc(var(--fit) * 1cqw / var(--word, 8))); overflow-wrap: normal; }
+.stage[data-phase="raten"] .announce h1 { color: var(--ink); }
+.flank .announce p { font-size: clamp(1rem, min(6.2cqw, 3vh), 1.9rem); line-height: 1.3; }
+
+/* Was das Bild gerade wert ist; der Balken zeigt, wie viel noch verdeckt ist */
+.worth { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 0.7em; padding: 0.5em 0.9em 0.75em; overflow: hidden; border-radius: 12px; background: var(--panel-deep); font-size: clamp(0.95rem, 2.3vh, 1.5rem); line-height: 1.2; }
+.worth strong { grid-row: span 2; color: var(--main); font-size: 3.6em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.worth span { font-size: 1.35em; font-weight: 700; }
+.worth small { align-self: start; color: var(--ink-soft); font-size: 1em; font-variant-numeric: tabular-nums; }
+.worth::after { content: ""; position: absolute; inset: auto 0 0; height: 6px; background: var(--main); transform: scaleX(var(--share, 1)); transform-origin: left; transition: transform 0.3s ease-out; }
+.stage[data-phase="geloest"] .worth { display: none; }
+.stage[data-phase="geloest"] .flank .announce h1 { font-size: min(clamp(2rem, 10.5vh, 7rem), calc(var(--fit) * 1cqw / var(--word, 8))); }
+
+/*
+ * Teams untereinander: Nummer zum Drücken, Name, Punkte für dieses Bild, Punktestand. Sie stehen unten, dann
+ * bleiben sie an ihrem Platz, wenn darüber die Lösung erscheint.
+ */
+.flank .scoreboard { flex: 0 1 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, clamp(44px, 11vh, 118px)); gap: clamp(5px, 1vh, 12px); min-height: 0; margin-top: auto; counter-reset: team; }
+.flank .scoreboard .team { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; align-content: center; gap: 0 clamp(7px, 1.5cqw, 16px); padding: 4px clamp(8px, 1.8cqw, 20px); counter-increment: team; text-align: left; }
+.flank .scoreboard .gain { position: static; order: -1; }
+.flank .scoreboard .team::before { content: counter(team); grid-column: 1; min-width: 1.5em; padding: 0.1em 0.35em; border: 2px solid var(--line); border-radius: 6px; color: var(--ink-soft); font-size: clamp(0.8rem, 1.9vh, 1.1rem); font-weight: 700; line-height: 1.2; text-align: center; }
+/* Name in einer Zeile oder in zweien, je nachdem, was größer wird (siehe Basis.fitName) */
+.flank .scoreboard .team-name {
+  --room: calc((100cqw - var(--beside, 172px)) * var(--fit) / 100);
+  grid-area: 1 / 2;
+  font-size: clamp(0.85rem, max(var(--room) / var(--one, 9), min(var(--room) / var(--two, 9), 2.4vh)), var(--most, clamp(1rem, 3.3vh, 2.3rem)));
+}
+.flank .scoreboard .award { grid-area: 1 / 3; }
+.flank .scoreboard .team-score { grid-area: 1 / 4; }
+.flank .scoreboard .score { min-width: 1.1em; font-size: clamp(1.5rem, 4.2vh, 3rem); text-align: right; }
+.award { min-width: 2.7em; padding: 0.25em 0.35em; border: 2px solid var(--team); border-radius: 8px; background: transparent; color: var(--team); font-size: clamp(1rem, 2.5vh, 1.6rem); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.award:hover:not(:disabled) { background: var(--team); color: #1b1b1b; }
+.award:disabled, .is-editing-scores .award { display: none; }
+
+.flank .actions { justify-content: flex-start; gap: 10px; }
+.flank .actions .btn { padding-inline: 0.9em; font-size: clamp(1rem, 2.4vh, 1.5rem); }
+html:not(.is-remote) .flank .actions .btn-main { flex: 1 1 auto; }
+/* Deckt das Spiel von selbst auf, füllt sich der Knopf bis zum nächsten Schritt. */
+.is-auto #btn-primary { background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.2) calc((1 - var(--time, 1)) * 100%), transparent 0); }
+
+/* ==================== FERNSEHER ==================== */
+.is-display .stage { --bar: 26px; }
+.is-display :is(.award, .flank .actions) { display: none; }
+.is-display .flank .scoreboard .team { grid-template-columns: minmax(0, 1fr) auto; }
+.is-display .flank .scoreboard .team::before { content: none; }
+.is-display .flank .scoreboard .team-name { --beside: 100px; grid-area: 1 / 1; font-size: clamp(0.85rem, max(var(--room) / var(--one, 9), min(var(--room) / var(--two, 9), 2.8vh)), 4.4vh); }
+.is-display .flank .scoreboard .team-score { grid-area: 1 / 2; }
+
+/* ==================== HANDY ==================== */
+/* Als Steuerung: oben die Lösung, darunter je Team ein großer Knopf, unten „Aufdecken“ */
+html.is-remote .flank { display: contents; }
+html.is-remote .stage { grid-template-columns: minmax(0, 1fr); }
+html.is-remote .stage > .bar { order: 0; }
+.is-remote .announce { order: 1; }
+.is-remote .stage[data-phase="raten"] .announce { display: none; }
+.is-remote .peek { order: 1; }
+.is-remote .board { order: 2; height: min(62vw, 34vh); }
+.is-remote .is-peeking .board { display: none; }
+.is-remote .worth { order: 3; }
+.is-remote .scoreboard { order: 4; }
+.is-remote .actions { order: 5; }
+.peek { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 8px; border: 2px dashed var(--line); border-radius: 12px; background: var(--panel-deep); text-align: left; }
+.peek img { width: 92px; height: 92px; border-radius: 8px; object-fit: cover; }
+.peek span { display: grid; min-width: 0; }
+.peek strong { font-size: 1.5rem; line-height: 1.12; overflow-wrap: anywhere; hyphens: auto; }
+.peek small { color: var(--ink-soft); font-size: 0.85rem; line-height: 1.3; }
+.peek .peek-hide { align-self: end; padding: 0 4px; color: var(--ink-soft); font-size: 0.85rem; text-decoration: underline; }
+
+html.is-remote .flank .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 8px; margin-top: 0; }
+.is-remote .flank .scoreboard .team { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 8px 10px; }
+.is-remote .flank .scoreboard .team::before { content: none; }
+.is-remote .flank .scoreboard .team-name { grid-area: 1 / 1; font-size: 1.05rem; }
+.is-remote .flank .scoreboard .team-score { grid-area: 1 / 2; flex-wrap: wrap; }
+.is-remote .flank .scoreboard .score { font-size: 1.35rem; }
+.is-remote .flank .scoreboard .award { grid-area: 2 / 1 / auto / span 2; min-height: 46px; font-size: 1.3rem; }
+.is-remote .stage[data-phase="raten"] #btn-primary { padding: 1.1em 1em; font-size: 1.35rem; }
+html.is-remote .flank .scoreboard .gain { position: absolute; top: -0.7em; right: 6px; }
+
+@media (max-width: 720px) {
+  html:not(.is-display) .stage { grid-template: none; grid-template-columns: minmax(0, 1fr); }
+  html:not(.is-display) .flank { display: contents; }
+  html:not(.is-display, .is-remote) .board { height: auto; aspect-ratio: var(--ratio, 1); max-height: 62vh; }
+  html:not(.is-display) .flank .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; margin-top: 0; }
+  html:not(.is-display) .flank .scoreboard .team { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 8px 10px; }
+  html:not(.is-display) .flank .scoreboard .team::before { content: none; }
+  html:not(.is-display) .flank .scoreboard .team-name { grid-area: 1 / 1; font-size: 1.05rem; }
+  html:not(.is-display) .flank .scoreboard .team-score { grid-area: 1 / 2; flex-wrap: wrap; }
+  html:not(.is-display) .flank .scoreboard .score { font-size: 1.35rem; }
+  html:not(.is-display) .flank .scoreboard .award { grid-area: 2 / 1 / auto / span 2; min-height: 44px; font-size: 1.2rem; }
+  html:not(.is-display) .flank .scoreboard .gain { position: absolute; top: -0.7em; right: 6px; }
+  html:not(.is-display, .is-remote) .flank .actions { --edge: var(--px, clamp(14px, 2vw, 32px)); position: sticky; bottom: 0; z-index: 3; margin-inline: calc(-1 * var(--edge)); padding: 10px var(--edge); background: var(--bg); }
+  #btn-secret { display: none; }
+  html:not(.is-display) .stage .flank .announce h1 { font-size: 1.9rem; overflow-wrap: anywhere; hyphens: auto; }
+}
+
+/* Tablet hochkant: das Bild oben, die Teams in zwei Spalten darunter */
+@media (min-width: 721px) and (max-aspect-ratio: 1/1) {
+  html:not(.is-remote) .stage { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  html:not(.is-remote) .flank .announce h1 { font-size: min(2.8rem, calc(var(--fit) * 1cqw / var(--word, 8))); }
+  html:not(.is-remote) .stage[data-phase="geloest"] .flank .announce { min-height: 11.6rem; }   /* so hoch wie sonst mit den Punkten darunter */
+  html:not(.is-remote) .stage[data-phase="geloest"] .flank .announce h1 { font-size: min(4.4rem, calc(var(--fit) * 1cqw / var(--word, 8))); }
+  html:not(.is-remote) .flank .announce p, html:not(.is-remote) .worth { font-size: 1.15rem; }
+  html:not(.is-remote) .flank .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 64px; }
+  html:not(.is-remote) .flank .scoreboard .team-name { --beside: calc(50cqw + 236px); --most: 1.5rem; }
+  html:not(.is-remote) .flank .actions .btn { font-size: 1.2rem; }
+}
+
+/* Handy quer, zum Beispiel auf den Fernseher gespiegelt: Bild links, Teams rechts, tippen deckt auf */
+@media (max-height: 520px) and (min-width: 560px) {
+  html:not(.is-display, .is-remote) .stage {
+    --bar: 0px;
+    grid-template: auto minmax(0, 1fr) / minmax(0, calc((100vh - 12px) * var(--ratio, 1))) minmax(240px, 1fr);
+    grid-template: auto minmax(0, 1fr) / minmax(0, calc((100dvh - 12px) * var(--ratio, 1))) minmax(240px, 1fr);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 6px 10px;
+    gap: 4px 14px;
+  }
+  html:not(.is-display, .is-remote) .bar { grid-area: 1 / 2; min-height: 0; }
+  html:not(.is-display, .is-remote) :is(#btn-secret, .round-info, [data-tool="punkte"]) { display: none; }
+  html:not(.is-display, .is-remote) .bar .btn { padding: 0.25em 0.6em; font-size: 0.8rem; }
+  html:not(.is-display, .is-remote) .board { grid-area: 1 / 1 / span 2; height: auto; max-height: none; aspect-ratio: auto; }
+  html:not(.is-display, .is-remote) .flank { display: flex; gap: 5px; overflow-y: auto; }
+  html:not(.is-display, .is-remote) .stage[data-phase="raten"] .announce { display: none; }
+  html:not(.is-display, .is-remote) .stage .flank .announce h1 { font-size: min(1.7rem, calc(var(--fit) * 1cqw / var(--word, 8))); }
+  html:not(.is-display, .is-remote) .flank .announce p { font-size: 0.95rem; }
+  html:not(.is-display, .is-remote) .worth { font-size: 0.75rem; padding: 0.4em 0.8em 0.8em; }
+  html:not(.is-display, .is-remote) .flank .scoreboard { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); grid-auto-rows: auto; gap: 4px; margin-top: auto; }
+  html:not(.is-display, .is-remote) .flank .scoreboard .team { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 40px; padding: 2px 8px; }
+  html:not(.is-display, .is-remote) .flank .scoreboard .team::before { content: none; }
+  html:not(.is-display, .is-remote) .flank .scoreboard .team-name { grid-area: 1 / 1; font-size: 0.95rem; }
+  html:not(.is-display, .is-remote) .flank .scoreboard .award { grid-area: 1 / 2; min-height: 0; font-size: 0.95rem; }
+  html:not(.is-display, .is-remote) .flank .scoreboard .team-score { grid-area: 1 / 3; }
+  html:not(.is-display, .is-remote) .flank .scoreboard .score { font-size: 1.2rem; }
+  html:not(.is-display, .is-remote) .flank .actions { position: static; margin: 0; padding: 0; }
+  html:not(.is-display, .is-remote) .flank .actions .btn { flex: 1 1 auto; padding: 0.4em 0.5em; font-size: 0.9rem; }
+  html:not(.is-display, .is-remote) .flank .scoreboard .gain { position: static; }
+}

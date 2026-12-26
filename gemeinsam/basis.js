@@ -115,6 +115,8 @@ window.Basis = (function () {
     tick: ctx => tone(ctx, { freq: 1250, dur: 0.03, type: 'square', vol: 0.025 }),
     weiter: ctx => tone(ctx, { freq: 520, dur: 0.09, type: 'sine', vol: 0.09 }),
     blip: ctx => tone(ctx, { freq: 880, dur: 0.07, type: 'sine', vol: 0.045 }),
+    // „plopp:0.4“ klingt höher als „plopp:0.1“, so ist der Fortschritt zu hören
+    plopp: (ctx, share = 0) => tone(ctx, { freq: 520 + share * 360, dur: 0.09, vol: 0.12, to: 760 + share * 420 }),
     rums: ctx => {
       noise(ctx, { dur: 0.45, vol: 0.5, from: 900, to: 90 });
       tone(ctx, { freq: 92, dur: 0.35, type: 'sawtooth', vol: 0.12, to: 42 });
@@ -320,21 +322,25 @@ window.Basis = (function () {
   /*
    * Punktetafel. shown(i) liefert die anzuzeigende Punktzahl, delta(i) den
    * Zuwachs dieser Runde (oder null), extra(i) zusätzliche Bedienelemente.
+   * step: so viele Punkte ändern Plus und Minus auf einmal.
    * turn: Team, das jetzt dran ist (-1: alle); damit färben die Designs den Bildschirm.
    * „Punkte ändern“ steht am Beamer in der Werkzeugleiste, auf dem Handy unter der Tafel.
    */
-  function renderScoreboard(container, teams, { active = -1, turn = active, shown, delta = () => null, extra = () => null, onAdjust }) {
+  function renderScoreboard(container, teams, { active = -1, turn = active, shown, delta = () => null, extra = () => null, step = 1, onAdjust }) {
+    const amount = step === 1 ? 'Punkt' : `${step} Punkte`;
     document.documentElement.classList.toggle('has-turn', turn >= 0);
     document.documentElement.style.setProperty('--turn', turn >= 0 ? teams[turn].color : 'transparent');
     container.style.setProperty('--teams', teams.length);
     container.replaceChildren(...teams.map((team, i) => {
       const gain = delta(i);
+      const name = el('div', { class: 'team-name' });
+      fitName(name, team.name);
       return el('div', { class: 'team' + (i === active ? ' is-active' : ''), vars: { '--team': team.color } },
-        el('div', { class: 'team-name', title: team.name }, team.name),
+        name,
         el('div', { class: 'team-score' },
-          el('button', { class: 'adjust', title: 'Punkt abziehen', 'aria-label': `${team.name}: Punkt abziehen`, onclick: () => onAdjust(i, -1) }, '−'),
+          el('button', { class: 'adjust', title: `${amount} abziehen`, 'aria-label': `${team.name}: ${amount} abziehen`, onclick: () => onAdjust(i, -step) }, '−'),
           el('span', { class: 'score' }, String(shown ? shown(i) : team.score)),
-          el('button', { class: 'adjust', title: 'Punkt dazugeben', 'aria-label': `${team.name}: Punkt dazugeben`, onclick: () => onAdjust(i, 1) }, '+'),
+          el('button', { class: 'adjust', title: `${amount} dazugeben`, 'aria-label': `${team.name}: ${amount} dazugeben`, onclick: () => onAdjust(i, step) }, '+'),
           gain === null ? null : el('span', { class: 'gain' + (gain > 0 ? ' is-plus' : '') }, gain > 0 ? `+${gain}` : '0')),
         extra(i));
     }), el('button', { class: 'btn btn-small score-edit', 'data-tool': 'punkte', onclick: toggleScoreEditing }));
@@ -368,6 +374,29 @@ window.Basis = (function () {
     node.textContent = node.title = name;
     node.style.setProperty('--one', one.toFixed(1));
     node.style.setProperty('--two', Math.min(one, ...cuts).toFixed(1));
+  }
+
+  /*
+   * Größte Schrift in Pixeln, mit der content noch in seinen Kasten box passt, ohne dass ein Wort herausragt.
+   * Der Kasten muss seine Größe von außen bekommen, darf also nicht mit der Schrift wachsen.
+   */
+  function fitSize(box, content, min, max) {
+    const style = getComputedStyle(box);
+    const width = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const height = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const fits = size => {
+      box.style.fontSize = `${size}px`;
+      return content.scrollWidth <= Math.ceil(width) && content.offsetHeight <= height;
+    };
+    if (fits(max) || max <= min) return max;
+    let [low, high] = [min, max];
+    while (high - low > 0.5) {
+      const middle = (low + high) / 2;
+      if (fits(middle)) low = middle;
+      else high = middle;
+    }
+    box.style.fontSize = `${low}px`;
+    return low;
   }
 
   // Für Überschriften: Mehr als zwei Namen wären dort zu lang, dann steht nur die Anzahl da.
@@ -644,7 +673,7 @@ window.Basis = (function () {
 
   return {
     store, el, svg, play, addSound, routeSound, bindTools, confirmDialog, confirmNewGame,
-    createTeamSetup, renderScoreboard, renderRanking, listNames, headlineNames, textWidth, fitName, renderChoices, renderModes,
+    createTeamSetup, renderScoreboard, renderRanking, listNames, headlineNames, textWidth, fitName, fitSize, renderChoices, renderModes,
     createHistory, createSequence, drawUnused, bindGameKeys, nextTipField,
     createTimer, clockText, renderTimerButton,
     createHostLink, createClientLink

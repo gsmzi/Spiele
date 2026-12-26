@@ -114,6 +114,8 @@ window.Fernseher = (function () {
           if (status === 'lost') setStatus('connected');
           // Dem Fernseher fehlt der letzte Stand, z. B. nach einem kurzen Verbindungsabbruch
           if (message.stateN !== lastStateSent) push();
+        } else if (message.type === 'ask' && handlers.onAsk) {
+          handlers.onAsk(message.name, message.value);
         } else if (message.type === 'open' && message.game !== game && /^[a-z]+$/.test(message.game)) {
           location.href = `${ROOT}${message.game}/index.html`;   // am Fernseher wurde ein anderes Spiel gewählt
         }
@@ -208,11 +210,17 @@ window.Fernseher = (function () {
     window.parent.postMessage({ kind: 'ready', game }, location.origin);
   }
 
+  // Anzeige: das Handy um etwas bitten, das nur dort liegt (kommt bei onAsk an, Antwort mit cue)
+  function ask(name, value) {
+    if (isDisplay) window.parent.postMessage({ kind: 'ask', name, value }, location.origin);
+  }
+
   /*
    * Schließt ein Spiel an. Erst aufrufen, wenn das Spiel fertig aufgebaut ist.
    *   snapshot()            Handy: liefert { view: 'start' | 'game' | 'end', … }; geht als JSON hinaus
    *   show(next, previous)  Anzeige: zeichnet diesen Stand
    *   onCue(name, value)    Anzeige: Einmaliges, siehe cue()
+   *   onAsk(name, value)    Handy: Bitte der Anzeige, siehe ask()
    *   onChange()            Handy: gerade verbunden oder getrennt, neu zeichnen
    */
   function connect(id, options) {
@@ -227,7 +235,7 @@ window.Fernseher = (function () {
   if (isDisplay) document.documentElement.classList.add('is-display');
 
   return {
-    connect, push, cue, isDisplay,
+    connect, push, cue, ask, isDisplay,
     // Ein Fernseher ist im Spiel (auf diesem Gerät oder gekoppelt)
     get active() { return isDisplay || Boolean(secret); },
     get isRemote() { return Boolean(secret); },

@@ -38,6 +38,7 @@
 .game .facts { color: var(--ink-soft); }
 .game > div { min-width: 0; }
 .game h2 { overflow-wrap: anywhere; hyphens: auto; }
+.game .pip { fill: #0a2a1c; }
 @media (max-width: 640px) { .game { grid-template-columns: 1fr; gap: 18px; padding: 20px; } }
 /* Zwei nebeneinander, sobald Platz ist: Es sind viele Spiele geworden. */
 @media (min-width: 1000px) {
