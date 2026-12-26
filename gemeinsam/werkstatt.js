@@ -15,6 +15,7 @@
  *   finale            [{ title, text }], Durchgänge am Schluss
  *   acts              so viele Durchgänge hat ein gewöhnlicher Auftritt
  *   kit               Bausteine, dazu isProgram und showMinutes, so lange dauern Auftritt und Auszeichnungen etwa;
+ *                     gauge(show) liefert beim Auftritt laufend die zweite Zeile, music(data, Sekunde) den Ton;
  *                     isExtra(value) prüft die Einstellung neben dem Programm
  *   createRun, createStage, createShow   wie in werkstatt-handy.js
  *   actData(context)  Daten für einen Durchgang: { seconds, … }; geht an alle Geräte
@@ -85,11 +86,12 @@ window.Werkstatt = (function () {
 
     function newRobot() {
       const rid = `r${Date.now().toString(36)}${Object.keys(state.robots).length}`;
-      state.robots[rid] = { name: Namen.robot(all().map(r => r.name)), look: Robbi.random(), program: null, extra: null, stars: {}, changes: 0, dice: 0, titles: [], last: null };
+      state.robots[rid] = { name: Namen.robot(all().map(r => r.name)), look: Robbi.random(), program: null, extra: null, stars: {}, best: {}, changes: 0, dice: 0, titles: [], last: null };
       state.order.push(rid);
       return rid;
     }
 
+    const validBest = best => Object.fromEntries(Object.entries(best || {}).filter(([key, n]) => /^[a-z0-9-]{1,20}$/.test(key) && typeof n === 'number' && n > 0 && n < 1000).slice(0, 40));
     const validStars = stars => Object.fromEntries(Object.entries(stars || {}).filter(([key, n]) => kit.tasks.includes(key) && [1, 2, 3].includes(n)));
 
     function receive(team, key, tip, device) {
@@ -109,7 +111,7 @@ window.Werkstatt = (function () {
       if (!kit.isProgram(tip.program) || !Robbi.isLook(tip.look) || !isExtra(tip.extra)) return true;      // nur { want }: Der Roboter lädt noch
       const before = JSON.stringify([robot.look, robot.stars, robot.name]);
       const old = { ...robot.stars };
-      Object.assign(robot, { look: tip.look, program: tip.program, extra: tip.extra, stars: { ...robot.stars, ...validStars(tip.stars) }, changes: Math.min(9999, Number(tip.changes) || 0) });
+      Object.assign(robot, { look: tip.look, program: tip.program, extra: tip.extra, stars: { ...robot.stars, ...validStars(tip.stars) }, best: { ...robot.best, ...validBest(tip.best) }, changes: Math.min(9999, Number(tip.changes) || 0) });
       if (Number(tip.dice) > robot.dice) {
         robot.dice = Number(tip.dice);
         robot.name = Namen.robot(all().filter(r => r.rid !== rid).map(r => r.name));
@@ -141,9 +143,9 @@ window.Werkstatt = (function () {
         return { ...base, free: all().filter(r => !here.has(r.rid)).map(r => ({ rid: r.rid, name: r.name, look: r.look })) };
       }
       const robot = state.robots[rid];
-      const { look, program, extra, stars, changes, dice } = robot;
+      const { look, program, extra, stars, best = {}, changes, dice } = robot;
       const titles = [...new Set(robot.titles.map(t => t.name))];
-      const next = { ...base, name: robot.name, titles, robot: knownRobot === rid ? null : { look, stars, changes, dice, done: Boolean(program), ...(program ? { program, extra } : {}) } };
+      const next = { ...base, name: robot.name, titles, robot: knownRobot === rid ? null : { look, stars, best, changes, dice, done: Boolean(program), ...(program ? { program, extra } : {}) } };
       if (state.phase === 'show' && show) next.show = { key: show.key, at: elapsed(), paused: show.paused, data: knownShow === show.key ? null : show.data };
       if (state.phase === 'preise') Object.assign(next, { prize: state.awards.find(a => a.key === rid) || null, result: robot.last ? { sum: robot.last, before: robot.before || null } : null });
       return next;
@@ -279,6 +281,10 @@ window.Werkstatt = (function () {
           $('countdown').textContent = left > 0 ? String(left) : '';
           const rest = Math.max(0, Math.ceil(show.data.seconds - Math.max(0, show.sim.t)));
           if (!show.over) $('clock').textContent = Basis.clockText(rest);
+          if (kit.gauge && !show.over && left <= 0) {
+            const line = kit.gauge(show);
+            if ($('announce-text').textContent !== line) $('announce-text').textContent = line;
+          }
         }
       }
       requestAnimationFrame(paint);
@@ -464,7 +470,7 @@ window.Werkstatt = (function () {
       $('example').hidden = !working;
       if (working && (!demo || demo.stage !== now.stage)) {
         startDemo(now.stage);
-        $('example').replaceChildren(el('p', { class: 'example-title' }, 'Zum Beispiel:'), Baukasten.preview(stages[now.stage - 1].demo.program, kit));
+        $('example').replaceChildren(el('p', { class: 'example-title' }, 'Zum Beispiel:'), Baukasten.preview(stages[now.stage - 1].demo.program, kit, now.stage));
       }
       if (!working) demo = null;
       renderNews(lobby ? [] : now.news);

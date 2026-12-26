@@ -9,7 +9,7 @@ import vm from 'node:vm';
 
 const context = { window: {}, performance };
 vm.createContext(context);
-for (const file of ['robosumo/arena.js', 'robosumo/aufgaben.js', 'gemeinsam/preise.js', 'robosumo/preise.js']) {
+for (const file of ['gemeinsam/gleichlauf.js', 'robosumo/arena.js', 'robosumo/aufgaben.js', 'gemeinsam/gleichlauf.js', 'gemeinsam/preise.js', 'robosumo/preise.js']) {
   vm.runInContext(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), context);
   Object.assign(context, context.window);
 }

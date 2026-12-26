@@ -17,6 +17,7 @@ Spiele für Klassen und Gruppen: ein Beamer, ein Rechner, mehrere Teams. Bei den
 | Kritzelpost | [`kritzelpost/`](kritzelpost/) | spielbar |
 | Robo-Sumo | [`robosumo/`](robosumo/) | spielbar |
 | Roboter-Disko | [`robodisko/`](robodisko/) | spielbar |
+| Linienflitzer | [`linienflitzer/`](linienflitzer/) | spielbar |
 
 Die Startseite ist in drei Bereiche gegliedert: Quiz und Raten, Mit Handys und Tablets, Roboter programmieren. Mit `#quiz`, `#geraete` oder `#roboter` hinter der Adresse öffnet sich gleich der passende.
 
@@ -225,6 +226,19 @@ Dieselbe Werkstatt wie bei Robo-Sumo, nur wird getanzt: Jedes Kind programmiert 
 - **Musik:** entsteht im Browser und kommt vom Beamer oder Fernseher. Die Geräte der Kinder bleiben still, zum Mitzählen leuchten acht Punkte.
 - **Passt zu** Ottobots und humanoiden Robotern wie dem Alpha Mini, die selbst tanzen können.
 - **Prüfen:** Die Schritte rechnet [`robodisko/tanz.js`](robodisko/tanz.js), die Aufgaben stehen in [`robodisko/aufgaben.js`](robodisko/aufgaben.js). Nach Änderungen `node werkzeuge/disko-pruefen.mjs` ausführen.
+
+Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind wie bei Robo-Sumo.
+
+## Roboter-Werkstatt: Linienflitzer
+
+Jedes Kind bringt seinem Roboter bei, einer schwarzen Linie zu folgen, und stellt Tempo und Lenkung immer besser ein. Beim Rennen fahren alle gleichzeitig, verglichen wird nur mit der eigenen Bestzeit.
+
+- **Etappen:** Immer der Linie nach (zwei Sensoren, drei Regeln), Vollgas und Bremse (Regler für Tempo und Lenkung), Linie weg (Ecken und Lücken), vier Augen sehen mehr (zwei Sensoren außen), Rot und Blau (Farbmarken stellen das Gas um). Zum Schluss kommen das Nachtrennen und der Große Preis.
+- **Regler:** Sie lassen sich auch verstellen, während der Roboter fährt. Die Spur zeigt mit ihrer Farbe, wo er schnell war, und an ihren Schlenkern, wo er gezappelt hat.
+- **Sterne:** Runde geschafft, ohne Abschleppwagen, unter der Zielzeit. Für die Schnellsten steht eine Profizeit dabei.
+- **Rennen:** erst auf der Strecke, die alle üben konnten, dann auf einer unbekannten. Gezählt werden die Meter aller zusammen.
+- **Passt zu** Fahrrobotern mit Spur- oder Farbsensor: Regeln und Regler lassen sich fast genauso auf das echte Modell übertragen.
+- **Prüfen:** Strecken in [`linienflitzer/strecken.js`](linienflitzer/strecken.js), Fahrphysik in [`linienflitzer/fahrt.js`](linienflitzer/fahrt.js), Aufgaben in [`linienflitzer/aufgaben.js`](linienflitzer/aufgaben.js). Nach Änderungen `node werkzeuge/linien-pruefen.mjs` ausführen.
 
 Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind wie bei Robo-Sumo.
 

@@ -20,20 +20,9 @@ window.Disko = (function () {
 
   const createRun = (task, program) => Tanzstunde.create(typeof task === 'string' ? Tanzstunde.taskOf(task) : task, program);
 
-  function shuffled(count, seed) {
-    let z = seed % 2147483647 || 1;
-    const list = Array.from({ length: count }, (_, i) => i);
-    for (let i = count - 1; i > 0; i--) {
-      z = z * 48271 % 2147483647;
-      const j = z % (i + 1);
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    return list;
-  }
-
   // Zugabe im Finale: Da tritt jeder Roboter einmal ganz allein auf.
   function actData({ seed, robots, finale, act }) {
-    const order = shuffled(robots.length, seed);
+    const order = Gleichlauf.shuffled(robots.map((_, i) => i), Gleichlauf.dice(seed));
     const solo = finale && act > 0;
     const { beats } = Tanz.plan(robots.length, order, solo);
     return { seed, robots, order, solo, beats, seconds: beats * Tanz.BEAT };

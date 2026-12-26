@@ -9,10 +9,13 @@
  *                title ersetzt „wenn …“, once: nur einmal im Programm; since: ab dieser Etappe lässt sich
  *                der Wert einstellen, plain: übliche Werte, die auf dem Baustein nicht eigens stehen
  *                Ein Befehl mit derselben id wie eine Regel ruft sie auf: Beim Einsetzen entsteht sie mit.
+ *                Statt einer Auswahl kann ein Wert ein Schieberegler sein, siehe programm.js.
+ *                max: 1 bei einer Regel heißt, sie hat genau einen Befehl, ein neuer ersetzt den alten;
+ *                only: Regeln, in denen ein Befehl vorkommen darf
  *   icons        { id: [Pfad, …] } im Feld 24 × 24
  *   maxRules, maxSteps
  *   words        andere Texte, siehe WORDS
- *   onChange(program)  nach jeder Änderung
+ *   onChange(program, dragging)  nach jeder Änderung; dragging: Der Regler wird noch gezogen
  */
 window.Baukasten = (function () {
   'use strict';
@@ -25,6 +28,12 @@ window.Baukasten = (function () {
   };
 
   const drawing = paths => svg('svg', { viewBox: '0 0 24 24', class: 'kit-icon', 'aria-hidden': 'true' }, ...paths.map(d => svg('path', { d })));
+
+  const labelOf = (options, value) => (options.slider ? options.text(value) : (options.find(([v]) => v === value) || ['', ''])[1]);
+
+  // Was auf einem Baustein klein unter dem Namen steht: nur Werte, die es in dieser Etappe schon gibt
+  const detailOf = ({ args = [], since = [], plain }, values, stage) => args
+    .map((options, i) => ((since[i] || 1) > stage || (plain && plain[i] === values[i]) ? '' : labelOf(options, values[i]))).filter(Boolean).join(' · ');
 
   // Überschrift einer Regel; title ersetzt das übliche „wenn …“
   const titleOf = ({ id, name, title }) => title || (id === 'sonst' ? 'sonst' : `wenn ${name}`);
@@ -46,14 +55,17 @@ window.Baukasten = (function () {
 
     const whenOf = id => when.find(w => w.id === id);
     const todoOf = id => todo.find(t => t.id === id);
-    const labelOf = (options, value) => (options.find(([v]) => v === value) || ['', ''])[1];
     const icon = id => drawing(icons[id] || []);
     const text = { ...WORDS, ...words };
 
     // ==================== ÄNDERN ====================
-    function change(update) {
+    function remember() {
       past.push(JSON.stringify([program, rule]));
       if (past.length > UNDO) past.shift();
+    }
+
+    function change(update) {
+      remember();
       update();
       render();
       onChange(program);
@@ -80,8 +92,23 @@ window.Baukasten = (function () {
       });
     }
 
+    const roomIn = ({ when: id, todo: steps }) => steps.length < (whenOf(id).max || maxSteps);
+
     function addStep(id) {
-      if (program[rule].todo.length >= maxSteps) return;
+      const steps = program[rule].todo;
+      if (whenOf(program[rule].when).max === 1 && steps.length) {
+        if (steps[0][0] === id) return;
+        // Nur ein Befehl: Der neue ersetzt den alten, gleichartige Werte bleiben stehen.
+        const { args = [], first = [] } = todoOf(id);
+        const { args: before = [] } = todoOf(steps[0][0]);
+        const same = args.length === before.length && args.every((options, i) => options === before[i]);
+        return change(() => {
+          steps[0] = [id, ...(same ? steps[0].slice(1) : first)];
+          step = 0;
+          fresh = [rule, 0];
+        });
+      }
+      if (!roomIn(program[rule])) return;
       change(() => {
         // Neues kommt hinter den ausgewählten Baustein, sonst ans Ende.
         step = step >= 0 ? step + 1 : program[rule].todo.length;
@@ -134,23 +161,20 @@ window.Baukasten = (function () {
     }
 
     // ==================== PROGRAMM ====================
-    const stepText = ([id, ...values]) => {
-      const { name, args = [], plain } = todoOf(id);
-      return [name, args.map((options, i) => (plain && plain[i] === values[i] ? '' : labelOf(options, values[i]))).filter(Boolean).join(' ')];
-    };
-
     function stepNode(data, r, s) {
-      const [name, detail] = stepText(data);
+      const [id, ...values] = data;
+      const { name } = todoOf(id);
+      const detail = detailOf(todoOf(id), values, stage);
       return el('button', {
-        type: 'button', class: `kit-step kit-${todoOf(data[0]).kind || 'tun'}`, 'aria-pressed': String(r === rule && s === step && !adding),
+        type: 'button', class: `kit-step kit-${todoOf(id).kind || 'tun'}`, 'aria-pressed': String(r === rule && s === step && !adding),
         'data-at': `${r}.${s}`, onclick: () => select(r, s)
-      }, icon(data[0]), el('span', {}, name), detail ? el('small', {}, detail) : null);
+      }, icon(id), el('span', {}, name), detail ? el('small', {}, detail) : null);
     }
 
     function ruleNode({ when: id, arg, todo: steps }, r) {
       const { name, arg: options, sensor } = whenOf(id);
       const last = id === 'sonst';
-      return el('li', { class: `kit-rule${last ? ' is-last' : ''}${r === rule && !adding ? ' is-open' : ''}`, 'data-rule': r },
+      return el('li', { class: `kit-rule${last ? ' is-last' : ''}${whenOf(id).max === 1 ? ' is-single' : ''}${r === rule && !adding ? ' is-open' : ''}`, 'data-rule': r, 'data-when': id },
         el('button', { type: 'button', class: 'kit-when', onclick: () => select(r) },
           icon(id), el('strong', {}, titleOf(whenOf(id))), el('small', {}, options ? labelOf(options, arg) : sensor || '')),
         el('div', { class: 'kit-steps' }, ...steps.map((data, s) => stepNode(data, r, s)),
@@ -158,20 +182,52 @@ window.Baukasten = (function () {
     }
 
     // ==================== WERKBANK ====================
-    const part = ({ id, name, stage: from = 1, kind }, onclick, blocked = false) => {
+    const part = ({ id, name, stage: from = 1, kind }, onclick, blocked = false, chosen = false) => {
       const locked = from > stage;
-      return el('button', { type: 'button', class: `kit-part kit-${kind || 'tun'}`, disabled: locked || blocked, title: locked ? `ab Etappe ${from}` : name, onclick },
+      return el('button', { type: 'button', class: `kit-part kit-${kind || 'tun'}${chosen ? ' is-chosen' : ''}`, disabled: locked || blocked, title: locked ? `ab Etappe ${from}` : name, onclick },
         icon(id), el('span', {}, name), locked ? el('small', {}, `ab Etappe ${from}`) : null);
     };
     const options = (values, current, onPick) => el('div', { class: 'kit-options', role: 'group' }, ...values.map(([value, label]) =>
       el('button', { type: 'button', class: 'kit-option', 'aria-pressed': String(value === current), onclick: () => onPick(value) }, label)));
     const tool = (label, onclick, disabled = false, extra = '') => el('button', { type: 'button', class: `kit-tool ${extra}`, disabled, onclick }, ...[label].flat());
 
+    // Schieberegler mit Plus und Minus. Beim Ziehen bleibt die Werkbank stehen, nur der Baustein ändert sich.
+    function slider(field, data, i) {
+      const [min, max, by] = field.slider;
+      const valueText = value => `${value}${field.unit || ''}`;
+      const out = el('output', {}, valueText(data[i]));
+      const input = el('input', { type: 'range', min, max, step: by, value: data[i], 'aria-label': field.name });
+      let dragging = false;
+      function set(value, done) {
+        if (!dragging) {
+          if (value === data[i]) return;
+          remember();
+        }
+        dragging = !done;
+        data[i] = value;
+        input.value = value;
+        out.textContent = valueText(value);
+        const chip = list.querySelector(`[data-at="${rule}.${step}"]`);
+        if (chip) chip.replaceWith(stepNode(program[rule].todo[step], rule, step));
+        const back = bench.querySelector('.kit-undo');
+        if (back) back.disabled = false;
+        paintActive();
+        onChange(program, dragging);
+      }
+      input.addEventListener('input', () => set(Number(input.value), false));
+      input.addEventListener('change', () => set(Number(input.value), true));
+      return el('div', { class: 'kit-slider' }, el('span', {}, field.name), tool('−', () => set(Math.max(min, data[i] - by), true)), input, tool('+', () => set(Math.min(max, data[i] + by), true)), out);
+    }
+
+    const back = () => tool('Zurück', undo, !past.length, 'kit-undo');
+    const orderTools = () => [tool(['▲', el('span', { class: 'kit-wide' }, ` ${text.up}`)], () => moveRule(-1), rule === 0), tool('▼', () => moveRule(1), rule >= program.length - 2)];
     const newRule = () => tool(text.rule, () => { adding = true; render(); }, program.length >= maxRules || !when.some(w => w.id !== 'sonst' && (w.stage || 1) <= stage), 'is-main');
 
     function benchNodes() {
       const here = program[rule];
-      const usable = t => t.id !== here.when;      // Ein Teil kann sich nicht selbst aufrufen.
+      // Ein Teil kann sich nicht selbst aufrufen, und manche Befehle passen nur zu manchen Regeln.
+      const usable = t => t.id !== here.when && (!t.only || t.only.includes(here.when));
+      const single = whenOf(here.when).max === 1;
       if (adding) {
         return [el('p', { class: 'kit-title' }, text.sensors),
           el('div', { class: 'kit-parts' }, ...when.filter(w => w.id !== 'sonst' && !(w.once && program.some(r => r.when === w.id))).map(w => part({ ...w, kind: 'wenn' }, () => addRule(w.id)))),
@@ -180,28 +236,30 @@ window.Baukasten = (function () {
       if (step >= 0 && here.todo[step]) {
         const data = here.todo[step];
         const { name, args = [], since = [] } = todoOf(data[0]);
+        const removeRule = () => { step = -1; remove(); };
+        const tools = !single ? [tool('◀', () => moveStep(-1), step === 0), tool('▶', () => moveStep(1), step === here.todo.length - 1), tool('Löschen', remove, false, 'is-danger')]
+          : here.when === 'sonst' ? [tool('Löschen', remove, false, 'is-danger')] : [...(program.length > 2 ? orderTools() : []), tool(text.remove, removeRule, false, 'is-danger')];
         return [
-          el('div', { class: 'kit-tools' }, el('p', { class: 'kit-title' }, name), tool('◀', () => moveStep(-1), step === 0), tool('▶', () => moveStep(1), step === here.todo.length - 1), tool('Löschen', remove, false, 'is-danger')),
-          ...args.map((values, i) => (since[i] || 1) <= stage && options(values, data[i + 1], value => change(() => { data[i + 1] = value; }))),
-          el('div', { class: 'kit-parts is-small' }, ...todo.filter(t => (t.stage || 1) <= stage && usable(t)).map(t => part(t, () => addStep(t.id), here.todo.length >= maxSteps))),
-          el('div', { class: 'kit-tools' }, newRule(), tool('Zurück', undo, !past.length))
+          el('div', { class: 'kit-tools' }, el('p', { class: 'kit-title' }, single ? `${titleOf(whenOf(here.when))}: ${name}` : name), ...tools),
+          ...args.map((values, i) => (since[i] || 1) <= stage && (values.slider ? slider(values, data, i + 1) : options(values, data[i + 1], value => change(() => { data[i + 1] = value; })))),
+          el('div', { class: 'kit-parts is-small' }, ...todo.filter(t => (t.stage || 1) <= stage && usable(t)).map(t => part(t, () => addStep(t.id), !single && !roomIn(here), single && t.id === data[0]))),
+          el('div', { class: 'kit-tools' }, newRule(), back())
         ];
       }
       const info = whenOf(here.when);
-      const full = here.todo.length >= maxSteps;
+      const full = !roomIn(here);
       return [
         info.arg ? options(info.arg, here.arg, value => change(() => { here.arg = value; })) : null,
         el('p', { class: 'kit-title' }, full ? text.full : here.when === 'sonst' ? text.always : text.when(info.name)),
         el('div', { class: 'kit-parts' }, ...todo.filter(usable).map(t => part(t, () => addStep(t.id), full))),
         el('div', { class: 'kit-tools' }, newRule(),
-          here.when === 'sonst' ? null : tool(['▲', el('span', { class: 'kit-wide' }, ` ${text.up}`)], () => moveRule(-1), rule === 0),
-          here.when === 'sonst' ? null : tool('▼', () => moveRule(1), rule >= program.length - 2),
-          here.when === 'sonst' ? null : tool(text.remove, remove, false, 'is-danger'),
-          tool('Zurück', undo, !past.length))
+          ...(here.when === 'sonst' ? [] : [...orderTools(), tool(text.remove, remove, false, 'is-danger')]), back())
       ];
     }
 
     function render() {
+      // Regeln mit nur einem Befehl zeigen gleich seine Einstellungen.
+      if (step < 0 && whenOf(program[rule].when).max === 1 && program[rule].todo.length) step = 0;
       list.replaceChildren(...program.map(ruleNode));
       bench.replaceChildren(...benchNodes().filter(Boolean));
       if (fresh) {
@@ -253,15 +311,14 @@ window.Baukasten = (function () {
   }
 
   // Programm nur zum Anschauen, zum Beispiel als Beispiel am Beamer
-  function preview(program, { when, todo, icons }) {
-    const label = (options, value) => (options.find(([v]) => v === value) || ['', ''])[1];
+  function preview(program, { when, todo, icons }, stage = Infinity) {
     return el('ol', { class: 'kit-rules is-preview' }, ...program.map(({ when: id, arg, todo: steps }, r) => {
       const info = when.find(w => w.id === id);
-      return el('li', { class: `kit-rule${id === 'sonst' ? ' is-last' : ''}`, 'data-rule': r },
-        el('div', { class: 'kit-when' }, drawing(icons[id] || []), el('strong', {}, titleOf(info)), info.arg ? el('small', {}, label(info.arg, arg)) : null),
+      return el('li', { class: `kit-rule${id === 'sonst' ? ' is-last' : ''}${info.max === 1 ? ' is-single' : ''}`, 'data-rule': r, 'data-when': id },
+        el('div', { class: 'kit-when' }, drawing(icons[id] || []), el('strong', {}, titleOf(info)), info.arg ? el('small', {}, labelOf(info.arg, arg)) : null),
         el('div', { class: 'kit-steps' }, ...steps.map(([key, ...values], s) => {
           const t = todo.find(x => x.id === key);
-          const detail = (t.args || []).map((options, i) => (t.plain && t.plain[i] === values[i] ? '' : label(options, values[i]))).filter(Boolean).join(' ');
+          const detail = detailOf(t, values, stage);
           return el('span', { class: `kit-step kit-${t.kind || 'tun'}`, 'data-at': `${r}.${s}` }, drawing(icons[key] || []), el('span', {}, t.name), detail ? el('small', {}, detail) : null);
         })));
     }));

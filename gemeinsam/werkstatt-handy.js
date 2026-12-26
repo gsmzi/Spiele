@@ -8,8 +8,10 @@
  *   kit                 Bausteine für Baukasten.create, dazu isProgram(program) und sizeOf(program).
  *                       Mit own { title, take } bleibt das Werk für den Auftritt von den Übungen getrennt:
  *                       title heißt der Knopf dafür, take übernimmt eine gelöste Übung.
+ *                       live: Änderungen gelten sofort, auch während einer Fahrt (run.adopt(program)).
  *   tasks, partners     Aufgaben { id, stage, title, text, tips } und freies Training [[Kennung, Name], …]
- *   createRun(task, program, extra)   ein Versuch: { state, won, parts(), step(), events, tick: Sekunden je Schritt }
+ *   createRun(task, program, extra)   ein Versuch: { state, won, parts(), step(), events, tick: Sekunden je Schritt,
+ *                       time: Zeit in Sekunden, daraus wird die eigene Bestzeit }
  *   createStage(root)   Zeichenfläche mit draw(run), drawShow(show, rid) und watch(run) → [Regel, Befehl]
  *   createShow(data)    der gemeinsame Auftritt: { t, step(), … }
  *   story(result)       eigenes Ergebnis als Zeilen
@@ -63,7 +65,7 @@ window.WerkstattHandy = (function () {
     let want = null;            // gewünschter Platz: 'neu' oder Kennung eines Roboters
     // Eigener Roboter: gilt hier, das Spiel bekommt nach jeder Änderung den ganzen Stand.
     // work: Programme der Übungen, bleiben auf diesem Gerät; latest: zuletzt bearbeitete Übung
-    let mine = { rid: null, look: Robbi.random(), program: emptyProgram(), work: {}, latest: null, extra: extra ? extra.value : null, stars: {}, changes: 0, dice: 0 };
+    let mine = { rid: null, look: Robbi.random(), program: emptyProgram(), work: {}, latest: null, extra: extra ? extra.value : null, stars: {}, best: {}, changes: 0, dice: 0 };
     let ready = false;          // unser Stand ist geladen
     let current = tasks[0];
     let run = null;             // laufender Versuch
@@ -75,16 +77,19 @@ window.WerkstattHandy = (function () {
     let shownShow = '';
 
     const editor = Baukasten.create($('kit'), {
-      ...kit, onChange(program) {
+      ...kit, onChange(program, dragging = false) {
         if (isOwn()) mine.program = program;
         else {
           mine.work[current.id] = program;
           mine.latest = current.id;
         }
-        mine.changes++;
-        stopRun();
+        if (!dragging) mine.changes++;
+        if (kit.live && run && !run.over) run.adopt(program);
+        else {
+          stopRun();
+          renderPreview();
+        }
         save();
-        renderPreview();
       }
     });
     const chooser = Robbi.createChooser($('chooser'), { onChange(look) { mine.look = look; dress(); save(); } });
@@ -126,8 +131,8 @@ window.WerkstattHandy = (function () {
       if (!ready && !want) return;
       clearTimeout(save.timer);
       save.timer = setTimeout(() => {
-        const { look, extra: value, stars, changes, dice } = mine;
-        phone.sendTip('robo', ready ? { want, look, program: forShow(), extra: value, stars, changes, dice } : { want });
+        const { look, extra: value, stars, best, changes, dice } = mine;
+        phone.sendTip('robo', ready ? { want, look, program: forShow(), extra: value, stars, best, changes, dice } : { want });
       }, now ? 0 : 350);
     }
 
@@ -224,9 +229,24 @@ window.WerkstattHandy = (function () {
       if (fails % TIP_AFTER === 0) tipAt = Math.min(tipAt + 1, (current.tips || []).length);
     }
 
+    const seconds = n => `${n.toFixed(1).replace('.', ',')} Sekunden`;
+
+    // Eigene Bestzeit: Verglichen wird nur mit sich selbst.
+    function timeText() {
+      const { time } = run;
+      if (!time) return null;
+      const old = mine.best[current.id];
+      if (old && time > old - 0.05) return `${seconds(time)}, deine Bestzeit ist ${seconds(old)}.`;
+      mine.best[current.id] = Math.round(time * 100) / 100;
+      save(true);
+      return old ? `${seconds(time)}: neue Bestzeit!` : `Deine Zeit: ${seconds(time)}`;
+    }
+
     function finishRun() {
       const { won, state } = run;
       run.over = true;
+      const time = timeText();
+      const timeNode = () => (time ? el('p', { class: 'verdict-time' }, time) : null);
       cancelAnimationFrame(frame);
       const box = $('verdict');
       box.hidden = false;
@@ -239,17 +259,17 @@ window.WerkstattHandy = (function () {
           save(true);
         }
         const { quick = 'Geht es auch schneller?', small = 'Schaffst du es mit weniger Bausteinen?' } = kit.hints || {};
-        const hint = n === 3 ? 'Alle drei Sterne!' : !won.quick ? quick : small;
+        const hint = n === 3 ? won.more || 'Alle drei Sterne!' : !won.quick ? quick : small;
         const next = nextTask();
         const more = next && next !== current && !starsOf(next.id);
-        box.replaceChildren(starRow(n), el('strong', {}, 'Geschafft!'), el('p', {}, hint),
+        box.replaceChildren(starRow(n), el('strong', {}, 'Geschafft!'), timeNode() || '', el('p', {}, hint),
           el('div', { class: 'verdict-buttons' }, el('button', { class: 'btn', onclick: () => stopRun() }, 'Weiter tüfteln'),
             kit.own ? el('button', { class: `btn${more ? '' : ' btn-main'}`, onclick: takeOver }, kit.own.take) : null,
             more ? el('button', { class: 'btn btn-main', onclick: () => pickTask(next) }, 'Nächste Aufgabe') : null));
         fails = 0;
       } else {
         miss();
-        box.replaceChildren(el('strong', {}, current.free ? 'Ende der Probe' : state === 'vorbei' ? 'Noch nicht ganz' : 'Fertig'), el('p', {}, current.free ? 'Noch einmal?' : 'Ändere etwas am Programm und probiere es gleich noch einmal.'),
+        box.replaceChildren(el('strong', {}, current.free ? 'Ende der Probe' : state === 'vorbei' ? 'Noch nicht ganz' : 'Fertig'), timeNode() || '', el('p', {}, current.free ? 'Noch einmal?' : 'Ändere etwas am Programm und probiere es gleich noch einmal.'),
           el('div', { class: 'verdict-buttons' }, el('button', { class: 'btn btn-main', onclick: () => stopRun() }, 'Weiter tüfteln')));
       }
       renderTask();
@@ -263,7 +283,8 @@ window.WerkstattHandy = (function () {
 
     function renderTask() {
       const known = current.free ? null : starRow(starsOf(current.id));
-      $('btn-tasks').replaceChildren(el('strong', {}, current.title), known || '', el('span', { class: 'task-more' }, 'Aufgaben'));
+      const best = mine.best[current.id];
+      $('btn-tasks').replaceChildren(el('strong', {}, current.title), known || '', best ? el('span', { class: 'task-best' }, `${best.toFixed(1).replace('.', ',')} s`) : '', el('span', { class: 'task-more' }, 'Aufgaben'));
       $('task-text').textContent = current.text;
       const running = Boolean(run && !run.over);
       $('btn-run').textContent = running ? 'Stopp' : run ? 'Noch einmal' : 'Start';

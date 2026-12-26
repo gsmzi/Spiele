@@ -599,6 +599,13 @@ html[data-design="blau"] {
   --wall-color: #06305c;
   --tile-a: #1a68b8;
   --tile-b: #0e4c8f;
+  --floor: #eaf2fb;
+  --floor-grid: rgba(10, 60, 130, 0.1);
+  --floor-halo: #eaf2fb;
+  --floor-me: #ffcc00;
+  --track: #0a1a30;
+  --trail-slow: #7cc4ff;
+  --trail-fast: #ffb300;
   --glow-1: #ffcc00;
   --glow-2: #7cc4ff;
   --glow-3: #ffcc00;
@@ -610,6 +617,10 @@ html[data-design="team"] {
   --wall-color: #f0f0ee;
   --tile-a: #dcdcd8;
   --tile-b: #ececea;
+  --floor: #f0f0ee;
+  --floor-grid: rgba(0, 0, 0, 0.06);
+  --floor-halo: #f0f0ee;
+  --track: #151515;
   --glow-1: #ff9068;
   --glow-2: #6fcfff;
   --glow-3: #ffc400;
@@ -622,6 +633,13 @@ html[data-design="kreis"] {
   --wall-color: #f3f3f2;
   --tile-a: #e4e4e2;
   --tile-b: #eeeeec;
+  --floor: #f3f3f2;
+  --floor-grid: rgba(0, 0, 0, 0.05);
+  --floor-halo: #f3f3f2;
+  --floor-me: #f04a0e;
+  --track: #1b1b1b;
+  --trail-slow: #ffc9b3;
+  --trail-fast: #f04a0e;
   --glow-1: #f04a0e;
   --glow-2: #ffbf9f;
   --glow-3: #f04a0e;

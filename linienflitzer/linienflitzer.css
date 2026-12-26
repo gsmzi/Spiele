@@ -1,0 +1,23 @@
+/* Linienflitzer: dunkles Petrol, heller Hallenboden mit schwarzer Linie */
+:root {
+  --bg: #0a4a48;
+  --panel: #12625e;
+  --panel-deep: #063433;
+  --line: #4f9d98;
+  --ink: #fff;
+  --ink-soft: #cdebe7;
+  --main: #ffb627;
+  --main-ink: #161616;
+  --alert: #ffc2b3;
+  --floor: #eef0e6;
+  --floor-grid: rgba(0, 60, 50, 0.08);
+  --track: #161616;
+  --mark-red: #e5342b;
+  --mark-blue: #1f6fe5;
+  --floor-label: #161616;
+  --floor-halo: #eef0e6;
+  --floor-me: #ffb627;
+  --trail-slow: #2a8fd8;
+  --trail-fast: #ff6a13;
+}
+.arena .ring, .shop-stage .ring { border-radius: 14px; }

@@ -89,27 +89,8 @@ window.Arena = (function () {
   const speedOf = gear => 1 + 0.12 * gear;
   const powerOf = gear => 1 - 0.17 * gear;
 
-  // ==================== RECHNEN ====================
-  function sin(degrees) {
-    let x = degrees % 360;
-    if (x < 0) x += 360;
-    let sign = 1;
-    if (x >= 180) {
-      x -= 180;
-      sign = -1;
-    }
-    if (x > 90) x = 180 - x;
-    const r = x * 0.017453292519943295;
-    const s = r * r;
-    return sign * r * (1 - s / 6 * (1 - s / 20 * (1 - s / 42 * (1 - s / 72))));
-  }
-  const cos = degrees => sin(degrees + 90);
+  const { sin, cos, dice, shuffled } = Gleichlauf;
   const distance = (x, y) => Math.sqrt(x * x + y * y);
-
-  function dice(seed) {
-    let z = seed % 2147483647 || 1;
-    return () => (z = z * 48271 % 2147483647) / 2147483647;
-  }
 
   // Platz für alle: Je mehr Roboter, desto größer der Ring
   const radiusFor = count => Math.max(8, 2.7 * Math.sqrt(Math.max(1, count)));
@@ -132,11 +113,7 @@ window.Arena = (function () {
     const sim = { t: 0, radius, bots: [], events: [], hits: 0, hp, step };
 
     // Startplätze auf einem Kreis, Blick zur Mitte. Die Reihenfolge lost seed aus.
-    const order = robots.map((_, i) => i);
-    for (let i = order.length - 1; i > 0; i--) {
-      const j = Math.floor(roll() * (i + 1));
-      [order[i], order[j]] = [order[j], order[i]];
-    }
+    const order = shuffled(robots.map((_, i) => i), roll);
     const rings = robots.length > 14 ? 2 : 1;
     sim.bots = robots.map((robot, i) => {
       const slot = order[i];
