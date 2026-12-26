@@ -41,6 +41,8 @@ window.Preise = (function () {
         result.push({ id: title.id, name: title.name, text: title.text(bot), key: bot.key });
         for (let i = pairs.length - 1; i >= 0; i--) if (pairs[i].title === title || pairs[i].bot === bot) pairs.splice(i, 1);
       }
+      // Hat noch niemand etwas vorzuweisen, zum Beispiel nach einem frühen Sprung ins Finale, gibt es für alle dasselbe.
+      if (!result.length) return bots.slice(0, count).map(({ key }) => ({ id: 'dabei', name: 'Gut dabei', text: 'hat mitgemacht und Neues ausprobiert', key }));
       // Die Reihenfolge am Beamer soll nichts über die Stärke verraten.
       return result.map(prize => ({ prize, roll: random() })).sort((a, b) => a.roll - b.roll).map(x => x.prize);
     }

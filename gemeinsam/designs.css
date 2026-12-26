@@ -580,6 +580,7 @@ html[data-design="team"] {
   --ring-mark: #c8202a;
 }
 html[data-design="team"] .garage-robot { background: #f0f0ee; }
+html[data-design="team"] :is(.desk-locked, .desk-option[aria-pressed="true"]) { color: #fff; }
 html[data-design="kreis"] {
   --bench-line: #dcdcda;
   --bench-deep: #f3f3f2;

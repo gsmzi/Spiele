@@ -25,7 +25,7 @@ window.Klinik = (function () {
   const createRun = (task, program, extra) => Behandlung.create(patientOf(task, extra), program);
 
   const kit = {
-    isProgram: Behandlung.isProgram, sizeOf: Programm.sizeOf, total: KlinikPreise.total, tasks: TASKS.map(t => t.id), titleOf: id => personOf(id).name,
+    isProgram: Behandlung.isProgram, sizeOf: Programm.sizeOf, total: KlinikPreise.total, tasks: TASKS.map(t => t.id), titleOf: id => personOf(id).name, stageOf: id => personOf(id).stage,
     level: Behandlung.LEVEL, kitOf: (task, extra) => WARDS[patientOf(task, extra).ward].kit,
     place: 'Klinik',
     own: { title: 'Labor', stage: 5 },

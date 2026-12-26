@@ -6,7 +6,7 @@ window.Disko = (function () {
 
   const kit = {
     ...Tanz.KIT, icons: Flaeche.ICONS, isProgram: Tanz.isProgram, sizeOf: Programm.sizeOf, total: DiskoPreise.total,
-    tasks: Tanzstunde.TASKS.map(t => t.id), titleOf: id => Tanzstunde.taskOf(id).title,
+    tasks: Tanzstunde.TASKS.map(t => t.id), titleOf: id => Tanzstunde.taskOf(id).title, stageOf: id => Tanzstunde.taskOf(id).stage,
     words: { sensors: 'Welchen Teil willst du dazunehmen?', rule: '+ Neuer Teil', always: 'Welche Schritte gehören in den Tanz?', when: name => `Welche Schritte gehören zu „${name}“?`, empty: 'unten einen Schritt antippen', full: 'Dieser Teil ist voll.', up: 'nach oben', remove: 'Teil löschen' },
     hints: { quick: 'Baust du noch mehr verschiedene Schritte ein?', small: 'Geht es auch mit weniger Bausteinen?' },
     own: { title: 'Mein Tanz', take: 'Als meinen Tanz nehmen' },

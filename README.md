@@ -40,6 +40,7 @@ Alle Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Han
 - **Verbindung weg:** Das Handy verbindet sich von selbst neu, sonst zeigt der Fernseher wieder den QR-Code. Nach „Trennen“ läuft das Spiel auf dem Handy weiter. Es steuert immer das Handy, das zuletzt gescannt hat.
 - **Nur online:** Das Handy muss die Seite öffnen können. Per Doppelklick geöffnet läuft nur „Ein Rechner für alles“.
 - **Veröffentlichen:** GitHub Pages übernimmt jeden Push auf `main` nach etwa einer Minute.
+- **Roboter-Spiele:** Bei vielen Kindern ist die [Leitung auf dem Handy](#leitung-auf-dem-handy) die bessere Wahl, dort hängt das Spiel nicht am Handy.
 - **Technik:** Zwischen den Geräten vermitteln zwei öffentliche MQTT-Dienste gleichzeitig (HiveMQ und EMQX, Liste in [`gemeinsam/funk.js`](gemeinsam/funk.js)). Alles ist Ende-zu-Ende verschlüsselt, der Schlüssel steht nur im QR-Code. Beide Dienste sind für Tests gedacht und garantieren keine Verfügbarkeit. Gebraucht werden Internet und die Ports 8884 oder 8084, die in Schul- und Firmennetzen gesperrt sein können.
 
 ## Wellenlänge
@@ -210,6 +211,20 @@ Fünf Spiele für eine Robotik-AG oder den Informatikunterricht ab Klasse 5, jed
 | Roboter-Klinik | Fehler suchen und mit kleinen Eingriffen beheben | allen vieren zuvor |
 
 Die Reihenfolge ist frei, nur die Klinik kommt am besten zuletzt: Ihre Patienten stammen aus den anderen Spielen. In keinem Spiel schadet ein Fehler anderen, und der Beamer nennt nur, wem etwas gelungen ist.
+
+### Leitung auf dem Handy
+
+Das Spiel läuft auf dem Rechner am Beamer, das eigene Handy steuert mit. Schläft es ein, geht am Rechner trotzdem alles weiter.
+
+1. Ein Roboter-Spiel am Rechner öffnen und im Startmenü auf „Leitung aufs Handy“ klicken.
+2. Den QR-Code mit dem Handy scannen, am besten bevor die Kinder ihre Geräte holen. Er gilt nur für das erste Handy.
+
+- **Ablauf:** weiter, Pause, Uhr anhalten, zwei Minuten mehr, Rückgängig und für Nachzügler den QR-Code am Beamer zeigen.
+- **Alle herschauen:** Alle Geräte zeigen nur noch „Schau nach vorn!“, und die Uhr wartet. Die Sperre bleibt auch beim Wechsel in die nächste Etappe bestehen, so lässt sich der neue Baustein in Ruhe erklären. Aufheben geht am Handy und mit „Geräte freigeben“ am Rechner.
+- **Etappe wählen:** in jede Etappe, gleich ins Finale oder zum Abschluss springen, wenn die Zeit knapp wird. „Rückgängig“ führt zurück.
+- **Überblick:** Bei jedem Roboter steht, an welcher Aufgabe das Kind sitzt und wie viele es in dieser Etappe gelöst hat. Oben stehen alle, die vielleicht Hilfe brauchen, nach sechs Versuchen ohne Erfolg oder drei Minuten ohne Änderung. Das sieht nur die Leitung, der Beamer zeigt es nie.
+- **Einen Roboter antippen:** Sein Gerät winkt, damit es im Raum zu finden ist. Oder das Kind darf sich einen anderen Roboter aussuchen. Oder er wird gelöscht, zum Beispiel wenn sich jemand zweimal angemeldet hat. Gelöschte lassen sich unten in der Liste zurückholen.
+- **Mit Fernseher und Handy:** Führt das Handy das Spiel selbst, steht derselbe Überblick dort unter dem Spielfeld. Dann darf es aber nicht einschlafen.
 
 ## Roboter-Werkstatt: Robo-Sumo
 

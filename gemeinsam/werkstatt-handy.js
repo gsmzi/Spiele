@@ -63,6 +63,7 @@ window.WerkstattHandy = (function () {
             el('button', { id: 'btn-tasks', class: 'task-name', 'aria-haspopup': 'dialog' }), el('p', { id: 'task-text' }), el('p', { id: 'task-parts', class: 'task-parts' }), el('p', { id: 'task-tip', class: 'task-tip', hidden: true })),
           el('div', { class: 'shop-run' }, el('button', { id: 'btn-run', class: 'btn btn-main btn-big' }), el('button', { id: 'btn-fast', class: 'btn', 'aria-pressed': 'false' }, 'schneller'))),
         el('section', { class: 'shop-code' }, el('div', { id: 'extra', class: 'shop-extra' }), el('div', { id: 'kit' }), el('div', { id: 'ballot', class: 'ballot', hidden: true }))),
+      el('div', { id: 'front', class: 'front', role: 'status', hidden: true }),
       el('dialog', { id: 'tasks', class: 'dialog tasks' }, el('h2', {}, 'Training'), el('div', { id: 'task-list' }), el('button', { class: 'btn', id: 'btn-tasks-close' }, 'Schließen')));
   }
 
@@ -78,7 +79,8 @@ window.WerkstattHandy = (function () {
     let want = null;            // gewünschter Platz: 'neu' oder Kennung eines Roboters
     // Eigener Roboter: gilt hier, das Spiel bekommt nach jeder Änderung den ganzen Stand.
     // work: Programme der Übungen, bleiben auf diesem Gerät; latest: zuletzt bearbeitete Übung
-    let mine = { rid: null, look: Robbi.random(), program: emptyProgram(), work: {}, latest: null, extra: extra ? extra.value : null, stars: {}, best: {}, changes: 0, dice: 0 };
+    const fresh = () => ({ rid: null, look: Robbi.random(), program: emptyProgram(), work: {}, latest: null, extra: extra ? extra.value : null, stars: {}, best: {}, changes: 0, dice: 0 });
+    let mine = fresh();
     let ready = false;          // unser Stand ist geladen
     let current = tasks[0];
     let run = null;             // laufender Versuch
@@ -161,13 +163,19 @@ window.WerkstattHandy = (function () {
       clearTimeout(save.timer);
       save.timer = setTimeout(() => {
         const { look, extra: value, stars, best, changes, dice, vote } = mine;
-        phone.sendTip('robo', ready ? { want, look, program: forShow(), extra: value, stars, best, changes, dice, vote } : { want });
+        phone.sendTip('robo', ready ? { want, look, program: forShow(), extra: value, stars, best, changes, dice, vote, doing: { task: current.id, fails } } : { want });
       }, now ? 0 : 350);
     }
 
     // Vom Spiel kommt der eigene Roboter nur, wenn er hier noch fehlt, zum Beispiel in der nächsten Woche.
     function adopt() {
       if (!view || !view.rid) {
+        // Der Roboter ist weg, weil die Leitung ihn gelöst hat oder das Spiel neu beginnt: noch einmal aussuchen
+        if (mine.rid && view && view.phase !== 'pause') {
+          stopRun();
+          mine = fresh();
+          want = null;
+        }
         ready = false;
         return;
       }
@@ -204,6 +212,7 @@ window.WerkstattHandy = (function () {
       renderExtra();
       renderTask();
       renderPreview();
+      save();              // Die Leitung sieht, woran hier gearbeitet wird.
     }
 
     function renderExtra() {
@@ -235,6 +244,7 @@ window.WerkstattHandy = (function () {
       if (run && run.over) stopRun();
       else if (run) return stopRun(true);
       run = createRun(current, programNow(), mine.extra);
+      save();
       $('verdict').hidden = true;
       document.body.classList.add('is-running');
       renderTask();
@@ -274,6 +284,7 @@ window.WerkstattHandy = (function () {
       if (current.free || starsOf(current.id)) return;
       fails++;
       if (fails % TIP_AFTER === 0) tipAt = Math.min(tipAt + 1, (current.tips || []).length);
+      save();
     }
 
     const seconds = n => `${n.toFixed(1).replace('.', ',')} Sekunden`;
@@ -501,10 +512,28 @@ window.WerkstattHandy = (function () {
       $('pick-list').replaceChildren(...view.free.map(({ rid, name, look }) => el('button', { class: 'garage-robot', onclick: () => { want = rid; save(true); } }, Robbi.portrait(look), el('span', {}, name))));
     }
 
+    // Alle herschauen oder winken: Das Gerät zeigt nur noch das. Ohne Verbindung geht es wieder auf, sonst käme hier niemand mehr weiter.
+    function renderFront() {
+      const kind = status !== 'connected' || !view ? '' : view.waves ? 'winken' : view.locked ? 'sperre' : '';
+      const front = $('front');
+      const key = [kind, kind && view.name].join();
+      if (front.dataset.key === key) return;
+      front.dataset.key = key;
+      front.dataset.kind = kind;
+      front.hidden = !kind;
+      [$('lobby'), $('shop')].forEach(node => { node.inert = Boolean(kind); });
+      if (!kind) return;
+      stopRun();
+      document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+      front.replaceChildren(Robbi.portrait(mine.look), el('h1', {}, kind === 'winken' ? 'Hier bin ich!' : 'Schau nach vorn!'),
+        el('p', {}, kind === 'winken' ? view.name : 'Gleich geht es weiter. Dein Programm bleibt, wie es ist.'));
+    }
+
     function render() {
       $('strip').dataset.status = status === 'fehlt' ? 'lost' : status;
       $('status').textContent = STATUS_TEXT[status];
       document.documentElement.style.setProperty('--team', Robbi.colorOf(mine.look));
+      renderFront();
       if (status === 'fehlt') return wait('QR-Code scannen', 'Der Code steht auf dem großen Bildschirm.');
       if (!view) return wait('Einen Augenblick …', slow ? 'Das dauert ungewöhnlich lange. Vielleicht sperrt dieses WLAN die Verbindung. Sag kurz Bescheid.' : 'Die Verbindung wird aufgebaut.');
       if (view.phase === 'pause') return wait('Kurze Pause', 'Gleich geht es weiter. Dein Programm bleibt gespeichert.');

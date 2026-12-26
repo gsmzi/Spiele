@@ -39,11 +39,14 @@ window.TeamHandys = (function () {
    *                         Eingaben gelten dann auch ohne gewähltes Team.
    *   withCode              dazu ein kurzer Code für Computer ohne Kamera (siehe joinByCode). Er ist leichter zu
    *                         erraten als der QR-Code, deshalb nur für Spiele ohne persönliche Eingaben.
+   *   keep                  unter diesem Namen merkt sich der Tab den Schlüssel des Raums
    */
-  function createHost({ page, view, onTip, onChange, each = false, withCode = false }) {
+  function createHost({ page, view, onTip, onChange, each = false, withCode = false, keep = HOST_KEY }) {
     const devices = new Map();   // Kennung → { team, seenAt, v, address, away }
     let secret = null;
     let room = null;
+    let run = 0;                 // zählt Räume, damit ein geschlossener nichts mehr bewirkt
+    let beating = null;
     let timer = null;
     let pushedAt = 0;
     let online = false;
@@ -95,13 +98,14 @@ window.TeamHandys = (function () {
       if (!known && devices.size >= MAX_DEVICES) return;
       const device = known || { v: 0 };
       const before = known ? `${known.team} ${known.away}` : null;
+      const isBack = !known || (known.away && !away);
       Object.assign(device, { team: Number.isInteger(team) ? team : null, seenAt: Date.now(), address: from, away: Boolean(away), note });
       devices.set(id, device);
       if ((each || device.team !== null) && tip && v > device.v && onTip(device.team, key, tip, id)) {
         device.v = v;
         push(id);
       }
-      if (!known) push(id);
+      if (isBack) push(id);
       if (before !== `${device.team} ${device.away}`) onChange();
     }
 
@@ -116,26 +120,45 @@ window.TeamHandys = (function () {
     // Liefert true, wenn die Handys von vorhin (vor dem Neuladen) noch passen.
     function open() {
       if (secret) return true;
-      const saved = Funk.session.get(HOST_KEY);
+      const saved = Funk.session.get(keep);
       const again = Funk.isSecret(saved);
       secret = again ? saved : Funk.createSecret();
-      Funk.session.set(HOST_KEY, secret);
+      Funk.session.set(keep, secret);
       Funk.keepAwake();
       if (withCode) openCode();
+      const mine = ++run;
       const onOpen = () => {
+        if (mine !== run) return;
         push();
         if (!online) onChange(online = true);
       };
-      Funk.openRoom(secret, 'spiel', { onOpen, onMessage: receive }).then(opened => {
+      const onMessage = message => { if (mine === run) receive(message); };
+      Funk.openRoom(secret, 'spiel', { onOpen, onMessage }).then(opened => {
+        if (mine !== run) return opened.close();
         room = opened;
-        setInterval(beat, BEAT_MS);
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') room.wake(); });
+        beating = setInterval(beat, BEAT_MS);
       }).catch(e => console.error('Verbindung zu den Handys nicht möglich:', e));
       return again;
     }
 
+    // Raum schließen und vergessen: Der alte QR-Code gilt danach nicht mehr.
+    function close() {
+      run++;
+      clearInterval(beating);
+      clearTimeout(timer);
+      timer = null;
+      devices.forEach(device => clearTimeout(device.timer));
+      devices.clear();
+      if (room) room.close();
+      room = secret = null;
+      online = false;
+      Funk.session.set(keep, null);
+    }
+
+    document.addEventListener('visibilitychange', () => { if (room && document.visibilityState === 'visible') room.wake(); });
+
     return {
-      open, push,
+      open, close, push,
       count: team => [...devices.values()].filter(device => device.team === team).length,
       // Alle Handys, auch solche, deren Bildschirm gerade aus ist (away); note siehe phone.tell
       list: () => [...devices].map(([id, { team, away, note }]) => ({ id, team, away, note })),

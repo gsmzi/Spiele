@@ -10,7 +10,7 @@ window.Flitzer = (function () {
 
   const kit = {
     ...Fahrt.KIT, icons: Bahn.ICONS, isProgram: Fahrt.isProgram, sizeOf: Programm.sizeOf, total: FlitzerPreise.total,
-    tasks: Fahrschule.TASKS.map(t => t.id), titleOf: id => Fahrschule.taskOf(id).title,
+    tasks: Fahrschule.TASKS.map(t => t.id), titleOf: id => Fahrschule.taskOf(id).title, stageOf: id => Fahrschule.taskOf(id).stage,
     words: { always: 'Was tut er sonst?', when: name => `Was tut er bei „${name}“?` },
     hints: { quick: 'Schaffst du es ganz ohne Abschleppwagen?', small: 'Dreh an den Reglern: Da geht noch was!' },
     goLabel: 'Ab auf die Rennstrecke!',

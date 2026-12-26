@@ -171,7 +171,7 @@ window.Robbi = (function () {
   // Steht still, zum Beispiel neben dem Namen: von oben gesehen oder nach standUp() von vorn auf zwei Beinen
   const PORTRAIT = 160;
   let standing = false;
-  const standUp = () => { standing = true; };
+  const standUp = (on = true) => { standing = on; };
   function portrait(look, attrs = {}, close = false) {
     const canvas = Basis.el('canvas', { class: 'robbi', width: PORTRAIT, height: PORTRAIT, 'aria-hidden': 'true', ...attrs });
     const ctx = canvas.getContext('2d');
@@ -213,5 +213,5 @@ window.Robbi = (function () {
     return { load(next) { look = next; render(); }, get look() { return look; } };
   }
 
-  return { COLORS, FACES, TOPS, isLook, colorOf, random, draw, figure, standUp, portrait, createChooser };
+  return { COLORS, FACES, TOPS, isLook, colorOf, random, draw, figure, standUp, get isStanding() { return standing; }, portrait, createChooser };
 })();

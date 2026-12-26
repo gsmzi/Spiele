@@ -22,7 +22,8 @@
  *                     takes(show, rid, at), voteText, isDone: Stimmen der Geräte beim Auftritt (show.votes);
  *                     panel(box, show) füllt beim Auftritt den Platz des Beispiels; scoreOf(robot), perGear,
  *                     teamText(n), doneText(Name, Titel), endText(Roboter, n): eigene Zählung und Texte;
- *                     place: anderer Ort statt „Werkstatt“ (weiblich, zum Beispiel „Klinik“)
+ *                     place: anderer Ort statt „Werkstatt“ (weiblich, zum Beispiel „Klinik“);
+ *                     stageOf(Aufgabe): ihre Etappe, für den Überblick der Leitung
  *   endActions        Knöpfe am Schluss: [{ label, onclick(Roboter) }]
  *   createRun, createStage, createShow   wie in werkstatt-handy.js
  *   actData(context)  Daten für einen Durchgang: { seconds, … }; geht an alle Geräte
@@ -30,6 +31,8 @@
  *   award(bots, count)      Auszeichnungen
  *   ticker(event, name)     Text zu einem Ereignis im Auftritt oder null
  *   sounds(event)           Ton zu einem Ereignis oder null
+ *
+ * Die Leitung auf dem Handy (leitung.js) steuert über obey() mit und sieht deskView().
  */
 window.Werkstatt = (function () {
   'use strict';
@@ -41,6 +44,11 @@ window.Werkstatt = (function () {
   const STARS_PER_GEAR = 40;       // So viele Sterne ergeben zusammen ein goldenes Zahnrad.
   const SLOW_MS = 9000;
   const NAME_LIMIT = 45;           // so viele Roboter passen auf den Beamer
+  // Ab hier zeigt die Leitung, dass ein Kind vielleicht Hilfe braucht: zwei Tipps hat es dann schon bekommen.
+  const STUCK_TRIES = 6;
+  const STUCK_MINUTES = 3;
+  const WAVE_MS = 6000;
+  const BIN_LIMIT = 12;
 
   const GEAR = 'M10.300 2H13.700L14.300 4.600L16.300 5.500L18.600 4L21 6.400L19.500 8.700L20.300 10.700L23 11.300V14.700L20.300 15.300L19.500 17.300L21 19.600L18.600 22L16.300 20.500L14.300 21.400L13.700 24H10.300L9.700 21.400L7.700 20.500L5.400 22L3 19.600L4.500 17.300L3.700 15.300L1 14.700V11.300L3.700 10.700L4.500 8.700L3 6.400L5.400 4L7.700 5.500L9.700 4.600ZM12 9A4 4 0 1 0 12 17A4 4 0 1 0 12 9Z';
   const gear = on => Basis.svg('svg', { viewBox: '0 0 24 26', class: `gear${on ? ' is-on' : ''}`, 'aria-hidden': 'true' }, Basis.svg('path', { d: GEAR, 'fill-rule': 'evenodd' }));
@@ -55,7 +63,7 @@ window.Werkstatt = (function () {
       el('div', { class: 'board' }, el('div', { id: 'join', class: 'join' }), el('div', { id: 'garage', class: 'garage' }),
         el('div', { id: 'arena', class: 'arena' }, el('div', { id: 'countdown', class: 'countdown-big', hidden: true })), el('div', { id: 'prizes', class: 'prizes' })),
       el('aside', { id: 'side', class: 'side' }, el('div', { id: 'example' }), el('ol', { id: 'ticker', class: 'ticker' }), el('div', { id: 'team-stars', class: 'team-stars' })),
-      el('div', { id: 'actions', class: 'actions' }));
+      el('div', { id: 'desk', hidden: true }), el('div', { id: 'actions', class: 'actions' }));
     $('view-end').append(el('h1', { id: 'end-title' }), el('p', { id: 'end-text', class: 'end-note' }), el('div', { id: 'end-garage', class: 'garage is-end' }),
       el('div', { class: 'start-actions' }, el('button', { id: 'btn-more', class: 'btn btn-main btn-big' }, 'Weiter trainieren'), el('button', { id: 'btn-end-menu', class: 'btn btn-big' }, 'Zum Menü')));
   }
@@ -71,6 +79,9 @@ window.Werkstatt = (function () {
     let openedAt = 0;
     let news = [];               // Meldungen am Rand
     let copied = false;
+    const doing = new Map();     // rid → { task, fails, at }: woran jedes Kind arbeitet, nur für die Leitung
+    const waving = new Set();
+    let awakeAt = 0;             // seit wann alle ungestört arbeiten können
     const history = Basis.createHistory(12);
     const view = createStage($('arena'));
 
@@ -83,6 +94,8 @@ window.Werkstatt = (function () {
     };
 
     const phones = TeamHandys.createHost({ page, view: viewFor, onTip: receive, onChange: phonesChanged, each: true, withCode: true });
+    const desk = Leitung.createHost({ view: deskView, onOrder: obey });
+    const panel = Leitung.createPanel($('desk'), { flow: false, order: (what, value) => obey({ do: what, value, key: stateKey() }) });
 
     // ==================== ROBOTER ====================
     const present = () => new Set(phones.list().map(d => state.seats[d.id]).filter(Boolean));
@@ -125,9 +138,12 @@ window.Werkstatt = (function () {
         robot.name = Namen.robot(all().filter(r => r.rid !== rid).map(r => r.name));
       }
       Object.keys(robot.stars).filter(task => !old[task]).forEach(task => tell(kit.doneText ? kit.doneText(robot.name, kit.titleOf(task)) : `${robot.name} hat „${kit.titleOf(task)}“ geschafft!`));
+      const { task = '', fails = 0 } = tip.doing || {};
+      doing.set(rid, { task: String(task), fails: Math.min(99, Number(fails) || 0), at: Date.now() });
       takeVote(rid, tip.vote);
       persist();
       if (before !== JSON.stringify([robot.look, robot.stars, robot.name])) sync();
+      else renderDesk();
       return true;
     }
 
@@ -156,7 +172,7 @@ window.Werkstatt = (function () {
       const { note } = phones.list().find(d => d.id === device) || {};
       const [knownRobot, knownShow] = String(note || '').split('|');
       const rid = state.seats[device] || null;
-      const base = { game: state.game, phase: state.phase, stage: Math.min(state.stage, stages.length), rid, timer: timer.save(), hasClock: Boolean(settings.minutes) };
+      const base = { game: state.game, phase: state.phase, stage: Math.min(state.stage, stages.length), rid, timer: timer.save(), hasClock: Boolean(settings.minutes), locked: Boolean(state.locked), waves: waving.has(rid) };
       if (!rid) {
         const here = present();
         return { ...base, free: all().filter(r => !here.has(r.rid)).map(r => ({ rid: r.rid, name: r.name, look: r.look })) };
@@ -182,6 +198,7 @@ window.Werkstatt = (function () {
 
     function enter(name = 'game') {
       if (kit.music) play('stille');       // Nach dem Neuladen spielt der Fernseher sonst weiter.
+      awakeAt = Date.now();
       phones.open();
       openedAt = performance.now();
       setTimeout(() => { if (state.phase === 'platz' && !phones.online) render(); }, SLOW_MS + 100);
@@ -199,6 +216,7 @@ window.Werkstatt = (function () {
     function resume() {
       if (!state) {
         state = store.get(KEY.game);
+        state.locked = null;
         history.clear();
         timer.reset(0);
       }
@@ -217,10 +235,12 @@ window.Werkstatt = (function () {
       history.push({ ...state, seats: {} });
       stopShow();
       Object.assign(state, { phase }, update);
+      if (phase === 'ende') state.locked = null;      // Dort sehen die Kinder ihre Urkunde.
       joinOpen = false;
       news = [];
+      awakeAt = Date.now();
       timer.reset(phase === 'werkstatt' && settings.minutes ? settings.minutes * 60 : 0);
-      if (phase === 'werkstatt' && timer.seconds) timer.toggle();
+      if (phase === 'werkstatt') startClock();
       persist(true);
       play(phase === 'preise' ? 'volltreffer' : 'weiter');
       open(phase === 'ende' ? 'end' : 'game');
@@ -229,11 +249,11 @@ window.Werkstatt = (function () {
     function undo() {
       if (!history.size) return;
       stopShow();
-      const { robots, order, seats } = state;
+      const { robots, order, seats, bin, locked } = state;
       const old = history.pop();
       // Programme und Sterne bleiben, nur Titel und Ablauf gehen einen Schritt zurück.
       Object.keys(robots).forEach(rid => { if (old.robots[rid]) Object.assign(robots[rid], { titles: old.robots[rid].titles, last: old.robots[rid].last, before: old.robots[rid].before }); });
-      state = { ...old, robots, order, seats };
+      state = { ...old, robots, order, seats, bin, locked, awards: old.awards.filter(a => robots[a.key]) };
       if (state.phase === 'show') state.phase = isFinale() ? 'preise' : 'werkstatt';
       timer.reset(state.phase === 'werkstatt' && settings.minutes ? 120 : 0);
       persist(true);
@@ -377,8 +397,147 @@ window.Werkstatt = (function () {
       sync();
     }
 
+    // ==================== LEITUNG ====================
+    // Springt in eine Etappe, danach kommen Finale und Abschluss.
+    function jump(n) {
+      if (n <= stages.length) return goTo('werkstatt', { stage: n, act: 0 });
+      if (n > stages.length + 1) return goTo('ende');
+      if (!active().some(r => r.program)) return;
+      goTo('show', { stage: n });
+      startAct(0);
+    }
+
+    // Alle herschauen: Die Geräte zeigen nur noch das. Solange warten die Uhr und ein Auftritt, bei dem alle mitmachen.
+    function lock(on) {
+      if (Boolean(state.locked) === on) return;
+      if (on) {
+        state.locked = { clock: timer.running, show: Boolean(kit.takes && show && !show.over && !show.paused) };
+        if (timer.running) timer.toggle();
+        if (state.locked.show) togglePause();
+      } else {
+        const held = state.locked;
+        state.locked = null;
+        awakeAt = Date.now();
+        if (held.clock && state.phase === 'werkstatt') startClock();
+        if (held.show && show && show.paused) togglePause();
+      }
+      persist(true);
+      play('weiter');
+      sync();
+    }
+
+    // Das Gerät eines Roboters winkt, damit es im Raum zu finden ist.
+    function wave(rid) {
+      waving.add(rid);
+      sync();
+      setTimeout(() => { waving.delete(rid); sync(); }, WAVE_MS);
+    }
+
+    // Das Kind sucht sich noch einmal einen Roboter aus.
+    function release(rid) {
+      Object.keys(state.seats).forEach(device => { if (state.seats[device] === rid) delete state.seats[device]; });
+      doing.delete(rid);
+      persist(true);
+      sync();
+    }
+
+    function remove(rid) {
+      state.bin = [...(state.bin || []), { rid, robot: state.robots[rid] }].slice(-BIN_LIMIT);
+      delete state.robots[rid];
+      state.order = state.order.filter(other => other !== rid);
+      state.awards = state.awards.filter(a => a.key !== rid);
+      release(rid);
+    }
+
+    function restore(rid) {
+      const found = (state.bin || []).find(b => b.rid === rid);
+      if (!found) return;
+      state.bin = state.bin.filter(b => b !== found);
+      state.robots[rid] = found.robot;
+      state.order.push(rid);
+      persist(true);
+      sync();
+    }
+
+    // Befehle der Leitung. Hat inzwischen schon jemand am Rechner weitergeschaltet, passt der Stand (key) nicht mehr.
+    const stateKey = () => [state.game, state.phase, state.stage, state.act, show ? Number(show.over) : ''].join(':');
+    function obey({ do: what, value, key }) {
+      if (!state || $('view-start').hidden === false) return;
+      const fits = key === stateKey();
+      const known = state.order.includes(value);
+      switch (what) {
+        case 'weiter': if (fits && nextStep()) primary(); return;
+        case 'zurueck': if (fits) undo(); return;
+        case 'etappe': if (fits && Number.isInteger(value) && value > 0) jump(value); return;
+        case 'pause': if (show && show.paused !== value) togglePause(); return;
+        case 'uhr': if (state.phase === 'werkstatt' && timer.running !== value) timer.toggle(); return;
+        case 'mehr': if (state.phase === 'werkstatt' && settings.minutes) addTime(); return;
+        case 'sperren': return lock(Boolean(value));
+        case 'code':
+          joinOpen = Boolean(value) && state.phase !== 'platz';
+          return render();
+        case 'winken': if (known) wave(value); return;
+        case 'loesen': if (known) release(value); return;
+        case 'loeschen': if (known) remove(value); return;
+        case 'holen': return restore(value);
+      }
+    }
+
+    // Zeile zu einem Roboter: woran das Kind arbeitet und ob es vielleicht Hilfe braucht
+    function workOf(r) {
+      const { task, fails, at } = doing.get(r.rid) || {};
+      if (state.phase !== 'werkstatt' || !task) return {};
+      const title = kit.tasks.includes(task) ? kit.titleOf(task) : kit.own ? kit.own.title : 'Freies Training';
+      const now = kit.tasks.filter(id => kit.stageOf(id) === state.stage);
+      const done = now.filter(id => r.stars[id]).length;
+      const still = state.locked || done === now.length ? 0 : Math.floor((Date.now() - Math.max(at, awakeAt)) / 60000);
+      const help = fails >= STUCK_TRIES || still >= STUCK_MINUTES;
+      return { help, solved: `${done} von ${now.length}`, note: still >= STUCK_MINUTES ? `${title}, seit ${still} Minuten nichts geändert` : fails ? `${title}, ${fails === 1 ? '1 Versuch' : `${fails} Versuche`}` : title };
+    }
+
+    // Alles, was die Leitung auf dem Handy sieht. Beschreibung bei createPanel in leitung.js
+    function deskView() {
+      const title = document.title;
+      if (!state || !$('view-start').hidden) return { view: 'start', title };
+      const { phase, stage } = state;
+      const running = phase === 'show' && show && !show.over;
+      const next = nextStep();
+      const here = present();
+      const inShop = phase === 'werkstatt' && Boolean(settings.minutes);
+      return {
+        view: 'game', title, key: stateKey(), info: phase === 'ende' ? 'Abschluss' : isFinale() ? 'Finale' : `Etappe ${stage} von ${stages.length}`,
+        heading: phase === 'ende' ? 'Geschafft!' : phase === 'werkstatt' ? stages[stage - 1].title : announcement(false)[0],
+        clock: inShop ? timer.save() : running ? { running: !show.paused, left: Math.max(0, show.data.seconds - elapsed()) * 1000, total: show.data.seconds * 1000 } : null,
+        canStop: inShop, main: running ? { label: show.paused ? 'Weiter' : 'Pause', do: 'pause', value: !show.paused } : next && { label: next[0], do: 'weiter', value: null, off: Boolean(next[1]) },
+        locked: Boolean(state.locked), canUndo: history.size > 0, join: phase === 'platz' || phase === 'ende' ? null : joinOpen,
+        stages: [...stages.map((s, i) => ({ label: `Etappe ${i + 1}`, title: s.title, go: `Etappe ${i + 1} beginnen` })),
+          { label: 'Finale', title: finale.map(f => f.title).join(', '), go: 'Finale beginnen', off: !active().some(r => r.program) },
+          { label: 'Abschluss', title: 'Alle Roboter und die Urkunden', go: 'Zum Abschluss' }],
+        stage: phase === 'ende' ? stages.length + 2 : stage, upright: Robbi.isStanding,
+        robots: all().map(r => ({ rid: r.rid, name: r.name, look: r.look, here: here.has(r.rid), stars: starsOf(r), waves: waving.has(r.rid), ...workOf(r) })),
+        bin: (state.bin || []).map(({ rid, robot }) => ({ rid, name: robot.name, look: robot.look }))
+      };
+    }
+
+    // Führt dieses Handy selbst das Spiel, steht die Tafel unter dem Spielfeld.
+    function renderDesk() {
+      if (Fernseher.isDisplay) return;
+      desk.push();
+      $('desk').hidden = !Fernseher.isRemote || !state || $('view-game').hidden;
+      if (!$('desk').hidden) panel.render(deskView());
+    }
+
     // ==================== UHR ====================
     let clockShown = false;
+    // Sind die Geräte gesperrt, läuft die Uhr erst danach los.
+    function startClock() {
+      if (state.locked) state.locked.clock = true;
+      else if (timer.seconds && !timer.running) timer.toggle();
+    }
+    function addTime() {
+      timer.reset(timer.seconds + 120);
+      startClock();
+    }
     const timer = Basis.createTimer(renderTimer, () => { if (!Fernseher.isDisplay) play('zeit'); }, () => { if (state) sync(); });
     function renderTimer() {
       if (state && state.phase === 'show') return;
@@ -389,9 +548,9 @@ window.Werkstatt = (function () {
     }
 
     // ==================== BILD FÜR ALLE ====================
-    function announcement() {
+    function announcement(joining = joinOpen) {
       const stage = stages[state.stage - 1];
-      if (joinOpen) return ['Mitmachen', 'Code scannen, dann geht es auf dem Gerät weiter.'];
+      if (joining) return ['Mitmachen', 'Code scannen, dann geht es auf dem Gerät weiter.'];
       if (state.phase === 'platz') {
         if (!phones.online) return [`Roboter-${PLACE}`, performance.now() - openedAt < SLOW_MS ? 'Verbindung wird aufgebaut …' : 'Keine Verbindung. Dieses Netz sperrt vermutlich die Ports 8884 und 8084. Ein anderes WLAN oder ein Hotspot hilft.'];
         const n = active().length;
@@ -524,28 +683,33 @@ window.Werkstatt = (function () {
       $('end-garage').replaceChildren(...now.robots.map(garageNode));
     }
 
+    // Der Knopf, mit dem es weitergeht: [Beschriftung, gesperrt] oder null, solange ein Auftritt läuft
+    function nextStep() {
+      switch (state.phase) {
+        case 'platz': return [state.stage > 1 ? `Weiter in der ${PLACE}` : `In die ${PLACE}`, !all().length];
+        case 'werkstatt': return [kit.goLabel, !active().some(r => r.program)];
+        case 'show': return show && !show.over ? null : [actsDone() ? 'Zu den Auszeichnungen' : 'Nächste Runde'];
+        case 'preise': return [isFinale() ? 'Zum Abschluss' : state.stage === stages.length ? 'Zum großen Finale' : `Weiter mit Etappe ${state.stage + 1}`];
+        default: return null;
+      }
+    }
+
     function renderControls() {
       if (!state || $('view-game').hidden) return;
       const { phase } = state;
       $('btn-undo').disabled = history.size === 0;
       $('btn-join').hidden = phase === 'platz';
       $('btn-join').textContent = joinOpen ? 'QR-Code schließen' : 'QR-Code';
-      const main = (label, disabled = false) => el('button', { class: 'btn btn-main btn-big', id: 'btn-primary', disabled, onclick: primary }, label);
       const other = (label, onclick, more = '') => el('button', { class: `btn btn-big ${more}`, onclick }, label);
       const buttons = [];
-      if (phase === 'platz') {
-        if (navigator.clipboard) buttons.push(other(copied ? 'Link kopiert' : 'Link kopieren', copyLink));
-        buttons.push(main(state.stage > 1 ? `Weiter in der ${PLACE}` : `In die ${PLACE}`, !all().length));
-      }
-      if (phase === 'werkstatt') {
-        if (settings.minutes) buttons.push(other('', () => timer.toggle(), 'timer'), other('+ 2 Minuten', () => { timer.reset(timer.seconds + 120); timer.toggle(); }));
-        buttons.push(main(kit.goLabel, !active().some(r => r.program)));
-      }
-      if (phase === 'show') {
-        if (show && !show.over) buttons.push(other(show.paused ? 'Weiter' : 'Pause', togglePause));
-        else buttons.push(main(actsDone() ? 'Zu den Auszeichnungen' : 'Nächste Runde'));
-      }
-      if (phase === 'preise') buttons.push(main(isFinale() ? 'Zum Abschluss' : state.stage === stages.length ? 'Zum großen Finale' : `Weiter mit Etappe ${state.stage + 1}`));
+      // Am Rechner nur zum Aufheben, falls das Handy der Leitung gerade schläft.
+      if (state.locked) buttons.push(other('Geräte freigeben', () => lock(false), 'desk-lock is-on'));
+      else if (Fernseher.isRemote) buttons.push(other('Alle herschauen', () => lock(true), 'desk-lock'));
+      if (phase === 'platz' && navigator.clipboard) buttons.push(other(copied ? 'Link kopiert' : 'Link kopieren', copyLink));
+      if (phase === 'werkstatt' && settings.minutes) buttons.push(other('', () => timer.toggle(), 'timer'), other('+ 2 Minuten', addTime));
+      const next = nextStep();
+      if (next) buttons.push(el('button', { class: 'btn btn-main btn-big', id: 'btn-primary', disabled: Boolean(next[1]), onclick: primary }, next[0]));
+      else if (phase === 'show') buttons.push(other(show.paused ? 'Weiter' : 'Pause', togglePause));
       const key = buttons.map(b => `${b.textContent}${b.disabled}${b.className}`).join();
       if ($('actions').dataset.key !== key) {
         $('actions').dataset.key = key;
@@ -579,6 +743,7 @@ window.Werkstatt = (function () {
     function render() {
       draw(snapshot());
       if (!Fernseher.isDisplay) renderControls();
+      renderDesk();
       Fernseher.push();
     }
 
@@ -602,16 +767,18 @@ window.Werkstatt = (function () {
       if (running) $('btn-resume').textContent = `Weiter bei Etappe ${Math.min(saved.stage, stages.length)} (${saved.order.length} Roboter)`;
       $('btn-start').classList.toggle('btn-main', !running);
       $('btn-resume').classList.toggle('btn-main', running);
+      desk.render();
     }
 
     // ==================== EREIGNISSE ====================
     endActions.forEach(({ label, onclick }) => $('btn-end-menu').before(el('button', { class: 'btn btn-big', onclick: () => onclick(all()) }, label)));
+    $('btn-resume').after(desk.button);
     $('btn-start').addEventListener('click', startClicked);
     $('btn-resume').addEventListener('click', resume);
     $('btn-undo').addEventListener('click', undo);
     $('btn-join').addEventListener('click', () => { joinOpen = !joinOpen; render(); });
     $('btn-menu').addEventListener('click', () => { if (show && !show.paused) togglePause(); if (timer.running) timer.toggle(); open('start'); });
-    $('btn-more').addEventListener('click', () => { state.stage = stages.length; goTo('werkstatt'); });
+    $('btn-more').addEventListener('click', () => { state.stage = Math.min(state.stage, stages.length); goTo('werkstatt'); });
     $('btn-end-menu').addEventListener('click', () => open('start'));
     Basis.bindGameKeys({
       active: () => !$('view-game').hidden && !Fernseher.isDisplay, primary, undo,
@@ -626,6 +793,7 @@ window.Werkstatt = (function () {
 
     requestAnimationFrame(paint);
     setInterval(() => { runDemo(); if (document.hidden) advance(); }, 66);
+    setInterval(() => { if (Fernseher.isRemote) renderDesk(); }, 5000);      // „seit 3 Minuten …“
 
     Basis.bindTools();
     Fernseher.connect(id, {
@@ -643,7 +811,7 @@ window.Werkstatt = (function () {
         draw(show ? { ...next, news: news.length ? news : next.news } : next);
         if (next.view === 'game') timer.load(next.timer);
       },
-      onChange: () => { if (state && !$('view-game').hidden) sync(); }
+      onChange: () => { desk.render(); if (state && !$('view-game').hidden) sync(); }
     });
     if (!Fernseher.isDisplay) {
       if (Fernseher.wasPlaying(id) && isRunning(store.get(KEY.game))) resume();

@@ -171,6 +171,14 @@ body.is-shop .tv-strip { height: 34px; padding-block: 0; font-size: 0.85rem; }
 .task-row .star { fill: rgba(255, 255, 255, 0.35); }
 .task-row .star.is-on { fill: var(--star-on); }
 
+/* Alle herschauen oder das Gerät winkt: Die Leitung hat das vom Handy aus eingeschaltet. */
+.front { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; background: var(--team); color: #161616; text-align: center; }
+.front .robbi { width: min(50vw, 42vh); }
+.front h1 { font-size: clamp(2rem, 7vw, 4.4rem); }
+.front p { max-width: 30ch; font-size: clamp(1.1rem, 2.6vw, 1.8rem); text-wrap: balance; }
+.front[data-kind="winken"] .robbi { animation: wink 0.35s ease-in-out infinite alternate; }
+@keyframes wink { from { transform: rotate(-14deg); } to { transform: rotate(14deg) scale(1.08); } }
+
 /* iPad und Handy hochkant: Ring oben, Programm darunter */
 @media (max-aspect-ratio: 1/1) {
   .shop, .is-show .shop { grid-template: auto minmax(0, 4fr) minmax(0, 6fr) / minmax(0, 1fr); }
@@ -320,6 +328,65 @@ body.is-shop .tv-strip { height: 34px; padding-block: 0; font-size: 0.85rem; }
 #view-end.end { max-width: 1700px; padding-top: clamp(16px, 4vh, 50px); }
 .garage.is-end { --room: 60vh; margin: clamp(10px, 2.4vh, 30px) 0 8px; }
 
+/* ==================== LEITUNG AUF DEM HANDY (leitung.js) ==================== */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
+.desk-page .desk { grid-template-rows: auto auto 1fr auto; max-width: 760px; min-height: calc(100dvh - 38px); margin: 0 auto; padding: 14px 16px 0; }
+.desk-page #wait p { margin-top: 12px; }
+.desk-page .desk.is-waiting .btn { opacity: 0.55; }
+.desk[inert] { opacity: 0.45; }
+.desk-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; }
+.desk-head > p { grid-column: 1 / -1; color: var(--ink-soft); font-weight: 600; }
+.desk-head h1 { font-size: 1.65rem; overflow-wrap: anywhere; }
+.desk-head .clock { font-size: 2.4rem; }
+.desk-head > .desk-locked { margin-top: 6px; padding: 8px 14px; border-radius: 10px; background: var(--main); color: var(--main-ink); }
+.desk-clock { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.desk-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.desk .desk-tools .btn, .desk-clock .btn { min-height: 50px; padding: 0.25em 0.5em; font-size: 1rem; line-height: 1.15; }
+.desk-bar { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; padding: 10px 0 12px; background: var(--bg); }
+.desk-bar .btn { min-height: 64px; padding: 0.3em 0.6em; font-size: 1.1rem; line-height: 1.15; }
+.desk-bar .btn:only-child { grid-column: 1 / -1; }
+.desk-bar .desk-lock.is-on { border-color: var(--main); outline: 3px solid var(--main); outline-offset: 2px; }
+
+.desk-list { display: grid; align-content: start; gap: 18px; }
+.desk-list h2 { margin-bottom: 8px; font-size: 1.1rem; }
+.desk-rows { display: grid; gap: 6px; }
+.desk-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 14px 6px 8px; border: 0; border-left: 8px solid transparent; border-radius: 12px; background: var(--panel); color: var(--ink); line-height: 1.2; text-align: left; }
+.desk-row.is-stuck { border-left-color: var(--main); }
+.desk-row .robbi { width: 46px; }
+.desk-row small { display: block; color: var(--ink-soft); font-size: 0.86rem; }
+.desk-row strong { overflow-wrap: anywhere; }
+.desk-solved { text-align: right; white-space: nowrap; }
+[data-group="weg"] .desk-row, [data-group="geloescht"] .desk-row { opacity: 0.72; }
+
+.desk-options { display: grid; gap: 6px; margin-top: 14px; }
+.desk-option { display: grid; grid-template-columns: 5.4em minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; min-height: 50px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); line-height: 1.2; text-align: left; }
+.desk-option span { font-size: 0.95em; }
+.desk-option small { color: var(--ink-soft); }
+.desk-option[aria-pressed="true"] { border-color: var(--main); background: var(--main); color: var(--main-ink); }
+.desk-option[aria-pressed="true"] small { color: inherit; }
+.desk-option:disabled { opacity: 0.45; cursor: default; }
+:is(.desk-stages, .desk-robot) { width: min(94vw, 520px); max-height: 92dvh; padding: 20px; }
+:is(.desk-stages, .desk-robot, .desk-dialog):focus-visible { outline: none; }
+.desk-stages .dialog-actions .btn { min-height: 52px; padding-inline: 0.8em; }
+.desk-stages .dialog-actions .btn-main { flex: 1; }
+.desk-robot-head { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 14px; }
+.desk-robot-head .robbi { width: 84px; }
+.desk-robot ul { margin: 12px 0 18px; padding-left: 1.2em; }
+.desk-robot-actions { display: grid; gap: 8px; }
+.desk-robot-actions .btn { min-height: 48px; }
+
+/* Am Rechner: Knopf im Startmenü und QR-Code */
+.desk-dialog { width: min(92vw, 560px); max-width: none; }
+.desk-qr { display: grid; justify-items: center; margin: 14px 0; }
+.desk-qr .qr { width: min(58vh, 100%); height: auto; }
+
+@media (min-width: 900px) {
+  .desk-page .desk { grid-template: auto auto auto 1fr / minmax(330px, 2fr) minmax(0, 3fr); max-width: 1240px; column-gap: 30px; }
+  .desk-page .desk-list { grid-area: 1 / 2 / span 4; padding-bottom: 20px; }
+  .desk-page .desk-bar { position: static; }
+}
+@media (min-width: 640px) { .desk-rows { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); } }
+
 html.is-remote #view-game.stage, html.is-remote #view-game.stage[data-phase] { grid-template: none; grid-template-columns: minmax(0, 1fr) auto; }
 html.is-remote #view-game > * { grid-area: auto; }
 html.is-remote #view-game > :not(.announce, .clock) { grid-column: 1 / -1; }
@@ -332,6 +399,7 @@ html.is-remote .garage-robot figcaption { font-size: 0.8rem; }
 html.is-remote #view-game .arena { aspect-ratio: 1; max-height: 52vh; }
 html.is-remote #view-game #example { display: none; }
 html.is-remote .prizes { grid-template-columns: minmax(0, 1fr); }
+html.is-remote #view-game > .actions .btn:not(.btn-main) { flex: 1 1 0; min-width: 0; padding: 0.35em 0.5em; line-height: 1.15; }
 @media (max-width: 720px) {
   html:not(.is-display) #view-game.stage, html:not(.is-display) #view-game.stage[data-phase] { grid-template: none; grid-template-columns: minmax(0, 1fr) auto; }
   html:not(.is-display) #view-game > * { grid-area: auto; }

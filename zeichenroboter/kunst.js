@@ -12,7 +12,7 @@ window.Kunst = (function () {
 
   const kit = {
     ...Zeichnung.KIT, icons: Galerie.ICONS, isProgram: Zeichnung.isProgram, sizeOf: Programm.sizeOf, total: KunstPreise.total,
-    tasks: Zeichenschule.TASKS.map(t => t.id), titleOf: id => Zeichenschule.taskOf(id).title,
+    tasks: Zeichenschule.TASKS.map(t => t.id), titleOf: id => Zeichenschule.taskOf(id).title, stageOf: id => Zeichenschule.taskOf(id).stage,
     words: { sensors: 'Welche Figur willst du dazunehmen?', rule: '+ Neue Figur', always: 'Was soll er zeichnen?', when: name => `Woraus besteht ${name}?`, full: 'Hier passt nichts mehr hinein.', up: 'nach oben', remove: 'Figur löschen' },
     hints: { quick: 'Jetzt noch ohne überflüssige Striche!', small: 'Geht es mit weniger Bausteinen?' },
     own: { title: 'Mein Bild', take: 'Als mein Bild nehmen' },
