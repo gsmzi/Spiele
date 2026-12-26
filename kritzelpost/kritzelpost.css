@@ -76,18 +76,29 @@
   text-align: center;
   container-type: size;
 }
-.place strong { max-width: 100%; overflow: hidden; font-size: clamp(0.8rem, min(21cqh, calc(165cqw / var(--len, 8))), 2.7rem); text-overflow: ellipsis; white-space: nowrap; }
+/* Name in einer Zeile oder in zweien, je nachdem, was größer wird (siehe Basis.fitName) */
+.place strong {
+  --high: 21cqh;
+  --half: 12cqh;
+  --room: calc((1cqw - 0.16px) * var(--fit, 170));
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(0.8rem, max(min(var(--room) / var(--one, 9), var(--high)), min(var(--room) / var(--two, 9), var(--half))), 2.7rem);
+}
 .place span { font-size: clamp(0.75rem, min(11cqh, 10cqw), 1.5rem); }
 .place span:empty { display: none; }
 .places.is-many .place span { display: none; }
-.place-picture { height: 52cqh; }
+.place-picture { height: min(52cqh, 78cqw); }   /* bei sechs Teams begrenzt die Breite */
 .place-picture svg { display: block; height: 100%; }
 .place-picture .place-letter, .place[data-state="fertig"] .place-art { display: none; }
 .place[data-state="fertig"] .place-letter { display: block; animation: fold 0.4s cubic-bezier(0.2, 1.5, 0.5, 1); }
 @keyframes fold { from { transform: scale(0.3) rotate(-14deg); } }
 .places.is-lobby .place { height: min(calc((100cqh - (var(--rows, 1) - 1) * 20px) / var(--rows, 1)), 9rem); }
 .places.is-lobby .place-picture { display: none; }
-.places.is-lobby .place strong { font-size: clamp(0.8rem, min(32cqh, calc(165cqw / var(--len, 8))), 2.7rem); }
+.places.is-lobby .place strong { --high: 32cqh; --half: 22cqh; }
 .place[data-state="leer"], .place[data-state="weg"] { opacity: 0.45; }
 .place[data-state="fertig"] { background: var(--panel-deep); color: var(--ink); }
 
@@ -144,7 +155,7 @@
 .postcard header { display: grid; align-content: center; min-height: 27cqw; padding: 3cqw 6cqw; border-radius: var(--round) var(--round) 0 0; background: var(--team); color: var(--on-team); line-height: 1.1; }
 .postcard.is-term header { background: var(--term); color: var(--term-ink); }
 .postcard header small { font-size: 8.5cqw; }
-.postcard header strong { overflow: hidden; font-size: 11.5cqw; text-overflow: ellipsis; white-space: nowrap; }
+.postcard header strong { overflow: hidden; font-size: min(11.5cqw, calc(0.88cqw * var(--fit, 170) / var(--one, 9))); text-overflow: ellipsis; white-space: nowrap; }
 .postcard-body { display: grid; align-items: center; aspect-ratio: 5 / 6; padding: 0; overflow: hidden; border-radius: 0 0 var(--round) var(--round); }
 .postcard[data-kind="text"] .postcard-body { padding: 6cqw 7cqw; }
 /* So groß, dass das längste Wort (--len Zeichen) in eine Zeile passt; --word richtet sich nach der Schrift */

@@ -97,11 +97,17 @@ input::placeholder, textarea::placeholder { color: var(--ink-soft); opacity: 0.7
 
 .team-inputs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: 10px;
   margin-top: 12px;
 }
-.team-input input { border-left: 12px solid var(--team); }
+.team-input { display: flex; align-items: center; gap: 7px; }
+.team-input input { min-width: 0; padding-inline: 0.5em; }
+/* Würfel in der Teamfarbe, macht einen anderen Vorschlag */
+.dice { flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 10px; background: var(--team); color: #1b1b1b; }
+.dice svg { display: block; width: 100%; fill: currentColor; transition: transform 0.15s; }
+.dice:hover svg { transform: rotate(12deg); }
+.dice:active svg { transform: rotate(90deg); }
 
 /* ==================== STARTMENÜ ==================== */
 .start { max-width: 1240px; margin: 0 auto; padding: 28px 28px 0; }
@@ -190,8 +196,12 @@ details textarea { resize: vertical; }
   margin-top: 4px;
 }
 
+/* Braucht ein Name zwei Zeilen, stehen die Punkte aller Teams trotzdem auf einer Höhe. */
 .team {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
   min-width: 0;
   padding: 8px 12px 10px;
   border-radius: 10px;
@@ -200,14 +210,20 @@ details textarea { resize: vertical; }
   text-align: center;
 }
 .team.is-active { border-color: var(--team); }
+/* Haben nur die anderen Knöpfe oder ein Feld unter den Punkten, stehen Name und Punkte oben neben ihren. */
+.scoreboard:has(.bets, .tip) .team:not(:has(.bets, .tip)) { align-content: start; }
 
+/* Lange Namen brechen um und werden erst nach der zweiten Zeile abgeschnitten. */
 .team-name {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   color: var(--team);
   font-weight: 700;
   font-size: clamp(1rem, 1.7vw, 1.6rem);
+  line-height: 1.2;
 }
 
 .team-score { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -246,6 +262,7 @@ html:not(.is-editing-scores) .scoreboard .adjust { display: none; }
   color: var(--ink-soft);
   font-weight: 700;
   font-size: clamp(1rem, 1.7vw, 1.6rem);
+  line-height: 1.2;
 }
 .gain.is-plus { background: var(--team); color: var(--main-ink); }
 

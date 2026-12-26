@@ -219,11 +219,24 @@ button.key:active { background: var(--key-on); color: var(--key-on-ink); }
 }
 .strip.is-active { box-shadow: 0 0 0 clamp(4px, 0.5vw, 8px) var(--band-mark); }
 .strip > .bot { width: 1.7em; height: 1.7em; }
-/* Lange Namen (--len Zeichen) werden kleiner, bevor sie abgeschnitten werden */
-.strip strong { overflow: hidden; font-size: clamp(0.72em, calc((100cqw - 5em) * 1.85 / var(--len, 6)), 1em); text-overflow: ellipsis; white-space: nowrap; }
-@container (max-width: 125px) { .strip-flags::before { content: none; } }
+/* Name in einer Zeile oder in zweien, je nachdem, was größer wird (siehe Basis.fitName) */
+.strip strong {
+  --side: 5em;   /* so viel brauchen Gesicht und Fahnen daneben */
+  --room: calc((100cqw - var(--side)) * var(--fit, 170) / 100);
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(0.6em, max(var(--room) / var(--one, 9), min(var(--room) / var(--two, 9), 0.78em)), 1em);
+  line-height: 1.2;
+}
 .strip-flags { font-size: 0.85em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .strip-flags::before { content: ""; display: inline-block; width: 0.75em; height: 0.8em; margin-right: 0.25em; background: var(--on-team); clip-path: polygon(0 0, 100% 0, 78% 34%, 100% 68%, 18% 68%, 18% 100%, 0 100%); vertical-align: -0.05em; }
+/* sechs Teams nebeneinander: ohne Fähnchen bleibt mehr Platz für den Namen */
+@container (max-width: 9em) {
+  .strip-flags::before { content: none; }
+  .strip strong { --side: 3.8em; }
+}
 .strip-row { grid-column: 1 / -1; min-height: clamp(26px, min(3.4vw, 6.2vh), 66px); }
 .strip-row .slot { height: clamp(26px, min(3.4vw, 6.2vh), 66px); padding: 2px; }
 .strip-row .slot .icon { max-width: 60px; }

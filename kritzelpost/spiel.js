@@ -607,8 +607,7 @@
       render(data) {
         node.style.setProperty('--team', data.color);
         node.dataset.state = data.state;
-        name.textContent = data.name;
-        name.style.setProperty('--len', Math.max(6, data.name.length));
+        Basis.fitName(name, data.name);
         text.textContent = data.text;
       }
     };

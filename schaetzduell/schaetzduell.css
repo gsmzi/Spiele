@@ -102,6 +102,10 @@ input.tip-input.is-invalid { border-color: var(--alert); }
 .marker-label {
   position: absolute;
   left: 24px;
+  display: flex;
+  gap: 0.35em;
+  width: max-content;
+  max-width: calc(50cqw - 26px);
   padding: 0 0.5em;
   border-radius: 8px;
   background: var(--team);
@@ -112,9 +116,9 @@ input.tip-input.is-invalid { border-color: var(--alert); }
   white-space: nowrap;
 }
 .marker.is-flipped .marker-label { left: auto; right: 24px; }
-/* Lange Teamnamen kürzen, damit Zahl und Abstand immer auf den Bildschirm passen */
-.marker-name { display: inline-block; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-.marker-diff { margin-left: 0.6em; font-weight: 400; }
+/* Reicht der Platz nicht, wird nur der Name gekürzt, nie die Zahl oder der Abstand. */
+.marker-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.marker-diff { margin-left: 0.25em; font-weight: 400; }
 .marker.is-dim .marker-label { background: var(--panel); color: var(--team); }
 
 .solution {

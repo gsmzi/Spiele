@@ -71,7 +71,16 @@
   background: var(--team);
   color: #161616;
 }
-.lane-tag strong { overflow: hidden; font-size: clamp(0.95rem, min(2.7vw, 34cqh, calc(33vw / var(--len, 12))), 3.2rem); line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+/* Name in einer Zeile oder in zweien, je nachdem, was größer wird (siehe Basis.fitName) */
+.lane-tag strong {
+  --room: calc(0.155vw * var(--fit, 170));
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(0.95rem, min(2.7vw, max(min(var(--room) / var(--one, 9), 34cqh), min(var(--room) / var(--two, 9), 21cqh))), 3.2rem);
+  line-height: 1.2;
+}
 .lane-info { overflow: hidden; font-size: clamp(0.9rem, min(1.5vw, 17cqh), 1.7rem); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
 .lane-hull { display: flex; gap: 6px; }
 .lane-hull i { flex: 0 1 2.1em; height: clamp(8px, 13cqh, 26px); background: #161616; opacity: 0.18; }
@@ -230,7 +239,8 @@ html.is-remote .board { grid-template-columns: minmax(0, 1fr) !important; }
 .is-remote .stage[data-phase="platz"] .lane-tag strong { display: block; font-size: 1.3rem; }
 .is-remote .stage[data-phase="platz"] .lane-info { font-size: 1.05rem; }
 .is-remote .stage[data-phase="flug"] .board { height: min(64vh, calc(var(--ships, 3) * 130px)); }
-.is-remote .stage[data-phase="flug"] .lane { grid-template-columns: 108px minmax(0, 1fr); }
+.is-remote .stage[data-phase="flug"] .lane { grid-template-columns: 140px minmax(0, 1fr); }
+.is-remote .stage[data-phase="flug"] .lane-tag strong { font-size: clamp(0.7rem, calc(1.1px * var(--fit, 170) / var(--two, 9)), 1.1rem); }
 .is-remote .stage[data-phase="flug"].is-together .lane { grid-template-columns: minmax(0, 1fr); }
 .is-remote .planet { display: none; }
 .is-remote .track { margin-right: 0; }

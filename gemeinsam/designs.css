@@ -66,7 +66,7 @@ html:is([data-design="blau"], [data-design="team"]) .team {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  align-content: center;
+  align-content: end;
   justify-content: space-between;
   column-gap: 10px;
   border: 0;
@@ -216,6 +216,7 @@ html[data-design="team"].has-turn .stage .btn:not(.btn-main, .btn-small, .is-hel
 html[data-design="team"] :is(.announce h1, .end h1) { color: var(--ink); }
 
 html[data-design="team"] .scoreboard { gap: 0; }
+html[data-design="team"] .team-name { font-size: clamp(1rem, min(1.9vw, 10vw / var(--teams, 2)), 2.2rem); }   /* breite Schrift: bei sechs Teams etwas kleiner */
 html[data-design="team"] .team { padding: 12px var(--px) 14px; background: var(--team); }
 html[data-design="team"] .team .adjust { border-color: rgba(0, 0, 0, 0.45); color: var(--ink); }
 html[data-design="team"] .team :is(.bet, .tip-status) { border-color: rgba(0, 0, 0, 0.55); color: var(--ink); }
@@ -287,7 +288,7 @@ html[data-design="kreis"] :is(.announce h1, .prompt-text, a) { color: var(--ink)
 html[data-design="kreis"] .start-actions .btn:not(.btn-main) { border-color: var(--line); }
 
 /* Punkte im Kreis in der Teamfarbe, daneben der Name */
-html[data-design="kreis"] .team { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; padding: 6px; border: 0; border-radius: 40px; background: none; text-align: left; }
+html[data-design="kreis"] .team { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: flex-end; align-content: end; gap: 6px 10px; padding: 6px 10px; border: 0; border-radius: 28px; background: none; text-align: left; }
 html[data-design="kreis"] .team-name { flex: 1 1 7em; color: var(--ink); }
 html[data-design="kreis"] .score { display: grid; min-width: 1.75em; height: 1.75em; padding: 0 0.3em; border-radius: 999px; place-items: center; background: var(--team); font-size: clamp(1.6rem, 2.7vw, 2.9rem); line-height: 1; }
 html[data-design="kreis"] .team > :not(.team-name, .team-score, .gain) { flex: 1 1 100%; margin-top: 0; }

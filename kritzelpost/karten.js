@@ -19,8 +19,10 @@ window.Karten = (function () {
     const hearts = el('div', { class: 'postcard-hearts' });
     const content = kind === 'bild' && data ? Stift.picture(data, { animate })
       : el('p', { class: `postcard-text${data ? '' : ' is-blank'}`, vars: { '--len': longest(data || 'Sprachlos') } }, data || (kind === 'bild' ? 'Der Stift war leer' : 'Sprachlos!'));
+    const who = name ? el('strong') : null;
+    if (who) Basis.fitName(who, name);
     const node = el('article', { class: `postcard${color ? '' : ' is-term'}`, 'data-kind': kind, vars: { '--team': color } },
-      el('header', {}, el('small', {}, call), name ? el('strong', {}, name) : null),
+      el('header', {}, el('small', {}, call), who),
       el('div', { class: 'postcard-body' }, content), hearts);
     return {
       node,

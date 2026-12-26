@@ -1,6 +1,6 @@
 /*
- * Karten für den „Tabu-Sprint“: Zeilen einlesen (mitgelieferte und eigene Begriffe), lange Begriffe
- * auf zwei Zeilen verteilen und ihre Breite schätzen, damit sie möglichst groß auf die Karte passen.
+ * Karten für den „Tabu-Sprint“: Zeilen einlesen (mitgelieferte und eigene Begriffe) und lange Begriffe
+ * auf zwei Zeilen verteilen, damit sie möglichst groß auf die Karte passen.
  */
 window.TabuKarten = (function () {
   'use strict';
@@ -41,15 +41,5 @@ window.TabuKarten = (function () {
     return best.pair;
   }
 
-  // Ungefähre Breite eines Textes in Zeichen: schmale Buchstaben zählen weniger, breite mehr
-  function width(text) {
-    let sum = 0;
-    for (const letter of text) {
-      sum += /[ijlI.,!|' ]/.test(letter) ? 0.5 : /[frt()\-/]/.test(letter) ? 0.7
-        : letter === 'W' ? 2 : /[mwM]/.test(letter) ? 1.5 : /[A-ZÄÖÜ]/.test(letter) ? 1.15 : 1;
-    }
-    return sum;
-  }
-
-  return { parse, lines, width };
+  return { parse, lines };
 })();

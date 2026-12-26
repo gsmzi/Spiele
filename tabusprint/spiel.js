@@ -319,7 +319,7 @@
   }
 
   // Breite des längsten Textes (mindestens min) für die Schriftgröße, siehe --fit in tabusprint.css
-  const longest = (texts, min) => Math.max(min, ...texts.map(TabuKarten.width)).toFixed(1);
+  const longest = (texts, min) => Math.max(min, ...texts.map(Basis.textWidth)).toFixed(1);
 
   function termNode(term) {
     const lines = TabuKarten.lines(term);

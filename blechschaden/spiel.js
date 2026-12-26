@@ -388,8 +388,10 @@
     const fell = who(r => r.fell);
     const flag = who(r => r.flags && !r.home);
     const hit = who(r => r.hits);
-    if (home.length) return [`${list(home)} ${home.length > 1 ? 'sind' : 'ist'} im Ziel!`, `Das Rennen ist nach ${round} ${round === 1 ? 'Runde' : 'Runden'} vorbei.`];
-    if (fell.length) return [`${list(fell)} im Loch!`, 'Neustart an der letzten Fahne.'];
+    const headline = names => Basis.headlineNames(names, 'Roboter');
+    const below = names => (names.length > 2 ? `${list(names)}. ` : '');   // stehen dann nicht in der Überschrift
+    if (home.length) return [`${headline(home)} ${home.length > 1 ? 'sind' : 'ist'} im Ziel!`, `${below(home)}Das Rennen ist nach ${round} ${round === 1 ? 'Runde' : 'Runden'} vorbei.`];
+    if (fell.length) return [`${headline(fell)} im Loch!`, `${below(fell)}Neustart an der letzten Fahne.`];
     if (flag.length) return [flag.length > 1 ? 'Neue Fahnen!' : 'Neue Fahne!', `Geschafft: ${list(flag)}.`];
     if (hit.length) return ['Rums!', `Vom Kurs geschoben: ${list(hit)}.`];
     return ['Alle heil geblieben', 'Niemand ist im Weg gewesen.'];
@@ -497,9 +499,7 @@
       render(data) {
         node.style.setProperty('--team', data.color);
         node.classList.toggle('is-active', Boolean(data.active));
-        name.textContent = data.name;
-        name.title = data.name;
-        name.style.setProperty('--len', data.name.length);
+        Basis.fitName(name, data.name);
         flags.textContent = `${data.flag}/${data.flags}`;
         flags.setAttribute('aria-label', `${data.flag} von ${data.flags} Fahnen`);
         // Nur bei Änderungen neu bauen, beim Fahren wird oft gezeichnet.

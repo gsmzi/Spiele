@@ -118,8 +118,7 @@ window.Buehne = (function () {
       node.dataset.phase = data.phase;
       node.dataset.hull = data.hull;
       node.classList.toggle('is-quiet', Boolean(data.quiet));
-      name.textContent = data.name;
-      name.style.setProperty('--len', Math.max(8, data.name.length));
+      Basis.fitName(name, data.name);
       const devices = data.windows.length;
       info.textContent = data.phase === 'lobby' ? (devices === 1 ? '1 Gerät' : `${devices} Geräte`)
         : data.place && (data.time || all.over) ? (data.time ? `Platz ${data.place}, ${Basis.clockText(Math.round(data.time / 1000))}` : `Platz ${data.place}`)

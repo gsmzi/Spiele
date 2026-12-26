@@ -25,6 +25,8 @@ Die Startseite ist in drei Bereiche gegliedert: Quiz und Raten, Mit Handys und T
 
 Die Punkte zählt jedes Spiel selbst. Wer etwas korrigieren will, tippt auf „Punkte ändern“: Dann erscheinen Plus und Minus bei jedem Team, „Fertig“ versteckt sie wieder.
 
+**Teamnamen:** Jedes Team bekommt von selbst einen Namen wie „Wackeldackel“ oder „Pustekuchen“. Der Würfel in der Teamfarbe macht einen anderen Vorschlag, einen eigenen Namen tippt man einfach darüber. Die Namen gelten für alle Spiele auf dem Gerät. Nach acht Stunden Pause gibt es neue Vorschläge, eingetippte Namen bleiben. Die Liste steht in [`gemeinsam/namen.js`](gemeinsam/namen.js).
+
 **Design:** Auf der Startseite und in jedem Startmenü stehen vier Designs zur Wahl: Original, Blau und Gelb, Teamfarbe (der Bildschirm nimmt die Farbe des Teams an, das dran ist) und Kreis (der große Kreis ist zugleich die Uhr). Die Wahl gilt für alle Spiele auf dem Gerät. Fernseher, Handy und die Handys der Teams zeigen von selbst dasselbe. Die Schriften der drei neuen Designs (Barlow Semi Condensed, Roboto Slab, Cabin) sind frei und liegen mit ihren Lizenzen in [`gemeinsam/schriften/`](gemeinsam/schriften/).
 
 ## Mit Fernseher und Handy
@@ -33,7 +35,7 @@ Alle Spiele lassen sich auf dem Fernseher (oder Beamer) zeigen und mit einem Han
 
 1. Am Fernseher <https://gsmzi.github.io/Spiele/> öffnen. Samsung, LG und Fire TV zeigen gleich die Auswahl für den Fernseher, an anderen Geräten „Fernseher und Handy“ anklicken oder `?tv` an die Adresse hängen.
 2. Ein Spiel aussuchen. Das schaltet Vollbild und Ton ein und zeigt den QR-Code.
-3. Den QR-Code mit der Handykamera scannen, auf dem Handy die Teams eintragen und das Spiel starten.
+3. Den QR-Code mit der Handykamera scannen, auf dem Handy die Zahl der Teams wählen und das Spiel starten.
 
 - **Nur auf dem Handy zu sehen:** die Zielzone bei Wellenlänge (das Handy geht an die Person mit dem Hinweis) und die Antworten beim Familienduell. Wer dort selbst mitraten will, tippt auf „Antworten verdecken“ und lässt das Spiel die Antworten prüfen.
 - **Spiel wechseln:** auf dem Handy „Menü“ und „Alle Spiele“, der Fernseher zieht mit. Umgekehrt geht es am Fernseher mit der Zurück-Taste.
@@ -302,7 +304,7 @@ Zeiten, Weitermachen in der nächsten Woche, der kurze Code und die Tasten sind 
 
 ## Ein neues Spiel hinzufügen
 
-1. Ordner mit `index.html` anlegen und `../gemeinsam/basis.css` sowie `../gemeinsam/basis.js` einbinden. Darin stecken Teams, Punktetafel, Töne, Stoppuhr, Dialog, Vollbild und das zweite Fenster.
+1. Ordner mit `index.html` anlegen und `../gemeinsam/basis.css` sowie `../gemeinsam/basis.js` einbinden. Darin stecken Teams, Punktetafel, Töne, Stoppuhr, Dialog, Vollbild und das zweite Fenster. Bei Spielen mit Teams dazu `../gemeinsam/namen.js` für die Namensvorschläge.
 2. Kachel mit `data-game="ordner"` in der [`index.html`](index.html) im Hauptordner und Zeile in der Tabelle oben ergänzen.
 3. Für Fernseher und Handy zusätzlich `../gemeinsam/funk.js` und `../gemeinsam/fernseher.js` einbinden und das Spiel mit `Fernseher.connect(…)` anschließen (Beschreibung dort, Beispiel am Ende von [`wellenlaenge/spiel.js`](wellenlaenge/spiel.js)).
 

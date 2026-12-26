@@ -152,7 +152,7 @@
 .stage[data-phase="fertig"] .group { cursor: default; animation: none; }
 .group-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-weight: 700; line-height: 1.12; overflow-wrap: anywhere; hyphens: auto; }
 .group-teams { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3em; font-size: clamp(0.85rem, min(1.6cqw, 5cqh), 1.6rem); }
-.chip { max-width: 9em; padding: 0.05em 0.6em; overflow: hidden; border-radius: 0.4em; background: var(--team); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.chip { max-width: min(100%, 14em); padding: 0.05em 0.6em; overflow: hidden; border-radius: 0.4em; background: var(--team); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .group-gain { position: absolute; top: -0.5em; right: 0.5em; padding: 0 0.45em; border-radius: 0.3em; background: var(--main); font-weight: 700; line-height: 1.35; }
 
 /* ==================== FERNSEHER UND HANDY ==================== */

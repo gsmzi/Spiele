@@ -372,7 +372,7 @@
     const [first] = crews;
     const winners = crews.filter(c => c.place === 1).map(c => state.teams[c.team]);
     const title = solo ? (first.home ? 'Zu Hause!' : `Bruchlandung in Sektor ${first.sector}`)
-      : winners.length === 1 ? `${winners[0].name} gewinnt!` : `Gleichstand: ${names(winners)}`;
+      : winners.length === 1 ? `${winners[0].name} gewinnt!` : `Gleichstand: ${Basis.headlineNames(winners.map(team => team.name), 'Teams auf Platz 1')}`;
     return {
       title, solo,
       note: record ? 'Neuer Rekord für diese Mission!' : solo && first.home ? 'Alle sind heil gelandet.' : solo ? `Ihr habt ${Math.round(first.x * 100)} % der Strecke geschafft.` : '',

@@ -257,13 +257,31 @@ window.Basis = (function () {
   // ==================== TEAMS ====================
   const TEAM_COLORS = ['#ff9068', '#6fcfff', '#ffd658', '#93e283', '#d8a6ff', '#ffa8cf'];
 
-  // Eingabe von Teamzahl und Namen; die Namen gelten für alle Spiele gemeinsam.
+  const IDEAS_MS = 8 * 3600 * 1000;   // später spielt wohl eine andere Gruppe, dann gibt es neue Vorschläge
+
+  // Fünf Augen eines Würfels, die Fläche dahinter ist der Knopf in der Teamfarbe
+  const dicePips = () => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+    ...[[7, 7], [17, 7], [12, 12], [7, 17], [17, 17]].map(([cx, cy]) => svg('circle', { cx, cy, r: 2.4 })));
+
+  /*
+   * Eingabe von Teamzahl und Namen, beides gilt für alle Spiele gemeinsam. Jedes Team hat
+   * schon einen Vorschlag aus namen.js: überschreiben, neu würfeln oder einfach behalten.
+   */
   function createTeamSetup(container, { min = 2, max = TEAM_COLORS.length } = {}) {
     const saved = store.get('teams', {}) || {};
-    const names = Array.from({ length: max }, (_, i) => String((saved.names || [])[i] || ''));
+    const read = list => Array.from({ length: max }, (_, i) => String((list || [])[i] || ''));
+    const names = read(saved.names);   // eingetippt, sonst leer
+    const ideas = read(Date.now() - saved.at < IDEAS_MS ? saved.ideas : []);
     let count = Math.min(max, Math.max(min, Number(saved.count) || min));
 
-    const save = () => store.set('teams', { count, names });
+    const save = () => store.set('teams', { count, names, ideas, at: Date.now() });
+    const nameOf = i => names[i].trim() || ideas[i] || `Team ${i + 1}`;
+    function suggest(i) {
+      const taken = names.map((name, j) => name.trim() || ideas[j]).filter(Boolean);
+      ideas[i] = window.Namen && Namen.team ? Namen.team(taken) : '';
+    }
+    ideas.forEach((idea, i) => { if (!idea) suggest(i); });
+    save();
 
     function render() {
       const counts = [];
@@ -273,13 +291,20 @@ window.Basis = (function () {
           onclick: () => { count = n; save(); render(); }
         }, String(n)));
       }
-      const inputs = names.slice(0, count).map((name, i) => {
+      const inputs = names.slice(0, count).map((_, i) => {
         const input = el('input', {
-          type: 'text', maxlength: 24, placeholder: `Team ${i + 1}`, 'aria-label': `Name von Team ${i + 1}`,
-          oninput: e => { names[i] = e.target.value; save(); }
+          type: 'text', maxlength: 24, autocomplete: 'off', 'aria-label': `Name von Team ${i + 1}`,
+          oninput: () => { names[i] = input.value; save(); },
+          onchange: () => { input.value = nameOf(i); },              // leer gelassen: Vorschlag gilt wieder
+          // Vorschlag ganz markieren, dann überschreibt ihn der erste Buchstabe (select() wirkt nicht in jedem Browser)
+          onfocus: () => { if (!names[i]) input.setSelectionRange(0, input.value.length); }
         });
-        input.value = name;
-        return el('label', { class: 'team-input', vars: { '--team': TEAM_COLORS[i] } }, input);
+        const dice = el('button', {
+          class: 'dice', type: 'button', title: 'Anderer Name', 'aria-label': `Anderer Name für Team ${i + 1}`,
+          onclick: () => { names[i] = ''; suggest(i); save(); input.value = nameOf(i); }
+        }, dicePips());
+        input.value = nameOf(i);
+        return el('div', { class: 'team-input', vars: { '--team': TEAM_COLORS[i] } }, dice, input);
       });
       container.replaceChildren(
         el('div', { class: 'choices', role: 'group', 'aria-label': 'Anzahl der Teams' }, ...counts),
@@ -288,11 +313,7 @@ window.Basis = (function () {
 
     render();
     return {
-      getTeams: () => names.slice(0, count).map((name, i) => ({
-        name: name.trim() || `Team ${i + 1}`,
-        color: TEAM_COLORS[i],
-        score: 0
-      }))
+      getTeams: () => names.slice(0, count).map((_, i) => ({ name: nameOf(i), color: TEAM_COLORS[i], score: 0 }))
     };
   }
 
@@ -325,6 +346,33 @@ window.Basis = (function () {
     return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
   }
 
+  // Ungefähre Breite eines Textes in Zeichen: schmale Buchstaben zählen weniger, breite mehr
+  function textWidth(text) {
+    let sum = 0;
+    for (const letter of text) {
+      sum += /[ijlI.,!|' ]/.test(letter) ? 0.5 : /[frt()\-/]/.test(letter) ? 0.7
+        : letter === 'W' ? 2 : /[mwM]/.test(letter) ? 1.5 : /[A-ZÄÖÜ]/.test(letter) ? 1.15 : 1;
+    }
+    return sum;
+  }
+
+  /*
+   * Schreibt einen Namen und dazu, wie breit er ist: --one in einer Zeile, --two die längere von zweien.
+   * Daraus macht das Stylesheet die größte Schrift, die passt: Platz × --fit (je Schriftart) / Breite.
+   */
+  function fitName(node, name) {
+    if (node.title === name) return;
+    const one = textWidth(name);
+    const cuts = [...name.matchAll(/[\s-]/g)].map(({ index }) =>
+      Math.max(textWidth(name.slice(0, index + 1).trim()), textWidth(name.slice(index + 1))));
+    node.textContent = node.title = name;
+    node.style.setProperty('--one', one.toFixed(1));
+    node.style.setProperty('--two', Math.min(one, ...cuts).toFixed(1));
+  }
+
+  // Für Überschriften: Mehr als zwei Namen wären dort zu lang, dann steht nur die Anzahl da.
+  const headlineNames = (names, what) => (names.length > 2 ? `${names.length} ${what}` : listNames(names));
+
   // Rangliste mit geteilten Plätzen bei Gleichstand (1, 1, 3 …)
   function ranking(teams) {
     const sorted = [...teams].sort((a, b) => b.score - a.score);
@@ -335,7 +383,7 @@ window.Basis = (function () {
   function renderRanking(title, list, teams) {
     const rows = ranking(teams);
     const winners = rows.filter(t => t.rank === 1).map(t => t.name);
-    title.textContent = winners.length === 1 ? `Sieg für ${winners[0]}!` : `Gleichstand: ${listNames(winners)}`;
+    title.textContent = winners.length === 1 ? `Sieg für ${winners[0]}!` : `Gleichstand: ${headlineNames(winners, 'Teams auf Platz 1')}`;
     const top = Math.max(1, ...rows.map(t => t.score));
     list.replaceChildren(...rows.map(team =>
       el('li', { class: 'end-row' + (team.rank === 1 ? ' is-first' : ''), vars: { '--team': team.color, '--share': Math.max(0, team.score) / top } },
@@ -596,7 +644,7 @@ window.Basis = (function () {
 
   return {
     store, el, svg, play, addSound, routeSound, bindTools, confirmDialog, confirmNewGame,
-    createTeamSetup, renderScoreboard, renderRanking, listNames, renderChoices, renderModes,
+    createTeamSetup, renderScoreboard, renderRanking, listNames, headlineNames, textWidth, fitName, renderChoices, renderModes,
     createHistory, createSequence, drawUnused, bindGameKeys, nextTipField,
     createTimer, clockText, renderTimerButton,
     createHostLink, createClientLink
